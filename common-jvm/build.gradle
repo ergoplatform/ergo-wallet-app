@@ -21,8 +21,8 @@ dependencies {
     }
 
     api "org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm:$coroutines_version"
-    api "com.github.MrStahlfelge.mosaik:common-runtime:$mosaik_version"
-    api "com.github.MrStahlfelge.mosaik:clientconnector-okhttp:$mosaik_version"
+    api "com.github.andrehafner.mosaik:common-runtime:$mosaik_version"
+    api "com.github.andrehafner.mosaik:clientconnector-okhttp:$mosaik_version"
     
     testImplementation "junit:junit:$junit_version"
     testImplementation "org.mockito.kotlin:mockito-kotlin:$mockito_version"

@@ -35,7 +35,11 @@ object MosaikViewCommon {
 
             is TextField<*> -> TextFieldViewHolder(treeElement)
 
-            is DropDownList -> DropDownViewHolder(treeElement)
+            is DropDownList ->
+                if (mosaikViewElement.style == DropDownList.Style.SEGMENTED)
+                    SegmentedViewHolder(treeElement)
+                else
+                    DropDownViewHolder(treeElement)
 
             is LoadingIndicator -> LoadingIndicatorHolder(treeElement)
 
@@ -128,6 +132,19 @@ open class UiViewHolder(val uiView: UIView, val treeElement: TreeElement) : Mosa
 
     open val handlesClicks: Boolean = false
 }
+
+/**
+ * The color for texts, icons and tinted cards
+ */
+fun ForegroundColor.toUiColor(): UIColor =
+    when (this) {
+        ForegroundColor.PRIMARY -> uiColorErgo
+        ForegroundColor.DEFAULT -> UIColor.label()
+        ForegroundColor.SECONDARY -> UIColor.secondaryLabel()
+        ForegroundColor.SUCCESS -> UIColor.systemGreen()
+        ForegroundColor.WARNING -> UIColor.systemOrange()
+        ForegroundColor.ERROR -> UIColor.systemRed()
+    }
 
 fun Padding.toUiKitSize() =
     when (this) {

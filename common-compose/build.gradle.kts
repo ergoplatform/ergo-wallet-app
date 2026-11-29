@@ -23,7 +23,7 @@ dependencies {
     api(compose.runtime)
     api(compose.foundation)
     api(compose.material)
-    api("com.github.MrStahlfelge.mosaik:common-compose:$mosaik_version")
+    api("com.github.andrehafner.mosaik:common-compose:$mosaik_version")
     api(compose.materialIconsExtended)
     // Needed only for preview.
     implementation(compose.preview)

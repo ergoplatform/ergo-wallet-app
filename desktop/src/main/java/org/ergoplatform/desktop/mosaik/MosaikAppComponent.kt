@@ -20,6 +20,7 @@ import org.ergoplatform.Application
 import org.ergoplatform.compose.tokens.getAppMosaikTokenLabelBuilder
 import org.ergoplatform.desktop.addressbook.AddressBookDialogStateHandler
 import org.ergoplatform.desktop.appVersionString
+import org.ergoplatform.desktop.ui.AppDialog
 import org.ergoplatform.desktop.ui.copyToClipboard
 import org.ergoplatform.desktop.ui.getQrCodeImageBitmap
 import org.ergoplatform.desktop.ui.navigation.NavClientScreenComponent
@@ -202,6 +203,11 @@ class MosaikAppComponent(
 
             DropDownItem = { onClick, content ->
                 DropdownMenuItem(onClick = onClick, content = content)
+            }
+
+            // Mosaik 3: dropdown lists with search, images or details open a list to choose from
+            ChooserDialog = { dismiss, content ->
+                AppDialog(dismiss) { content() }
             }
 
             TokenLabel = getAppMosaikTokenLabelBuilder(
