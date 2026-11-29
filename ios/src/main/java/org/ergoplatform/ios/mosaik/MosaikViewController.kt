@@ -2,6 +2,8 @@ package org.ergoplatform.ios.mosaik
 
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import org.ergoplatform.ergoauth.isErgoAuthRequestUri
 import org.ergoplatform.ios.CrashHandler
@@ -23,6 +25,11 @@ import org.ergoplatform.uilogic.STRING_BUTTON_RETRY
 import org.robovm.apple.coregraphics.CGRect
 import org.robovm.apple.foundation.NSArray
 import org.robovm.apple.uikit.*
+
+/**
+ * How long a backend request may take before the view is covered with the progress overlay
+ */
+private const val LOCK_INDICATOR_DELAY_MS = 300L
 
 class MosaikViewController(
     private val appUrl: String,
@@ -118,7 +125,12 @@ class MosaikViewController(
             }
         }
         viewControllerScope.launch {
-            mosaikRuntime.viewTree.uiLockedState.collect { locked ->
+            // collectLatest: a request answered within the delay never shows the overlay, so
+            // the screen does not flash on every change of an input. The view tree does not
+            // accept clicks during a request either way.
+            mosaikRuntime.viewTree.uiLockedState.collectLatest { locked ->
+                if (locked)
+                    delay(LOCK_INDICATOR_DELAY_MS)
                 if (waitingView.isHidden == locked) runOnMainThread {
                     waitingView.isHidden = !locked
                     if (locked)

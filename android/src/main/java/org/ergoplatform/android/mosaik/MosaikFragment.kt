@@ -5,12 +5,16 @@ import android.os.Bundle
 import android.view.*
 import androidx.activity.OnBackPressedCallback
 import androidx.compose.material.DropdownMenu
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.DropdownMenuItem
+import androidx.compose.material.MaterialTheme
+import androidx.compose.material.Surface
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.PermContactCalendar
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.lifecycleScope
@@ -38,6 +42,7 @@ import org.ergoplatform.android.wallet.addresses.AddressChooserCallback
 import org.ergoplatform.android.wallet.addresses.ChooseAddressListDialogFragment
 import org.ergoplatform.compose.tokens.getAppMosaikTokenLabelBuilder
 import org.ergoplatform.mosaik.MosaikComposeConfig
+import org.ergoplatform.mosaik.MosaikStyleConfig
 import org.ergoplatform.mosaik.MosaikViewTree
 import org.ergoplatform.mosaik.model.MosaikContext
 import org.ergoplatform.mosaik.model.ui.input.ErgAddressInputField
@@ -218,6 +223,18 @@ class MosaikFragment : Fragment(), WalletChooserCallback, AddressChooserCallback
 
             DropDownItem = { onClick, content ->
                 DropdownMenuItem(onClick = onClick, content = content)
+            }
+
+            // Mosaik 3: dropdown lists with search, images or details open a list to choose from
+            ChooserDialog = { dismiss, content ->
+                Dialog(onDismissRequest = dismiss) {
+                    Surface(
+                        shape = RoundedCornerShape(MosaikStyleConfig.cardShapeRadius),
+                        color = MaterialTheme.colors.surface
+                    ) {
+                        content()
+                    }
+                }
             }
 
             TokenLabel = getAppMosaikTokenLabelBuilder(
