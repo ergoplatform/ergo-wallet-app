@@ -273,6 +273,27 @@ class NameServiceTest {
     }
 
     @Test
+    fun paysOnlyANameTheResolverSaysResolvesToo() {
+        // the record box runs to 2,191,710 and the node says 1,928,882, but a node on plain HTTP
+        // could have been made to say a lower height than the resolver saw
+        for ((status, expected) in listOf(
+            "expired" to NameResolution.Status.EXPIRED,
+            "invalid" to NameResolution.Status.INVALID,
+        )) {
+            answers[ACO] = 404 to json(fixture("resolve-aco.json")).apply {
+                addProperty("status", status)
+            }.toString()
+            assertEquals(NameResolution.Unresolved(ACO, expected), resolve(ACO))
+        }
+
+        // nor is a name the directory holds "not registered" on the resolver's word
+        answers[ACO] = 404 to json(fixture("resolve-aco.json")).apply {
+            addProperty("status", "not_registered")
+        }.toString()
+        assertFails(Reason.UNVERIFIED)
+    }
+
+    @Test
     fun rejectsAnExpiryTheContractCantProduce() {
         pointToRecordBox(ACO, forgeBox(ACO_BOX_ID) {
             addProperty("creationHeight", EXPIRY - NameRegistry.MAX_EXPIRY_AHEAD - 1)

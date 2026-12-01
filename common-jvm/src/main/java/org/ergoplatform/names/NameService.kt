@@ -28,7 +28,8 @@ import java.util.concurrent.TimeUnit
  * reads both boxes from its own node and takes every fact from them, so a resolver can't answer
  * anything the chain doesn't say. A box's id is the hash of its contents, so the node, or anyone
  * between it and the wallet, can't alter the boxes the resolver named either: it can only say
- * whether they are unspent, and how high the chain is.
+ * whether they are unspent, and how high the chain is. Since only the node gives the height, a name
+ * pays only if the resolver says it resolves too.
  */
 
 const val DEFAULT_NAME_SERVICE_URL = "https://names.mewfinance.com/api"
@@ -146,11 +147,11 @@ class NameService(
         }
 
         // a 404 says why the name doesn't resolve; one that doesn't isn't from a name resolver
-        if (code !in 200..299 && (code != 404 || body?.string("status") !in UNRESOLVED_STATUSES)) {
+        if (code !in 200..299 && (code != 404 || body?.string("status") !in UNRESOLVED_STATUSES.keys)) {
             throw NameLookupException(Reason.UNAVAILABLE, "Name service answered $code")
         }
 
-        val answer = body?.let(::parseAnswer)
+        val answer = body?.let { parseAnswer(it, resolves = code in 200..299) }
         if (answer == null || answer.name != name) {
             throw NameLookupException(Reason.UNVERIFIED, "Unexpected name service answer")
         }
@@ -202,6 +203,13 @@ class NameService(
             expiryHeight > box.creationHeight.toLong() + NameRegistry.MAX_EXPIRY_AHEAD ->
                 NameResolution.Unresolved(answer.name, Status.INVALID)
 
+            // the directory holds the name and its record checks out
+            answer.status == Status.NOT_REGISTERED -> mismatch("registered name")
+
+            // only the node says how high the chain is, and anyone between the wallet and a node on
+            // plain HTTP could lower it to make an expired name look current
+            answer.status != null -> NameResolution.Unresolved(answer.name, answer.status)
+
             else -> NameResolution.Resolved(answer.name, address, expiryHeight, height)
         }
     }
@@ -238,6 +246,8 @@ class NameService(
      */
     private data class ApiAnswer(
         val name: String,
+        /** Why the name doesn't resolve, as the resolver says in a `404`; `null` if it resolves. */
+        val status: Status?,
         val registry: String,
         /** The registrar box [proof] is against. */
         val registrarBoxId: String,
@@ -247,10 +257,11 @@ class NameService(
         val recordBoxId: String?,
     )
 
-    private fun parseAnswer(body: JsonObject): ApiAnswer? {
+    private fun parseAnswer(body: JsonObject, resolves: Boolean): ApiAnswer? {
         val recordBoxId = body.get("recordBoxId")
         return ApiAnswer(
             name = body.string("name") ?: return null,
+            status = if (resolves) null else UNRESOLVED_STATUSES[body.string("status")] ?: return null,
             registry = body.string("registry") ?: return null,
             registrarBoxId = body.string("registrarBoxId")?.takeIf(HEX_ID_PATTERN::matches)
                 ?: return null,
@@ -263,7 +274,11 @@ class NameService(
     private companion object {
         /** How long the name resolver may take to answer. */
         const val NAME_SERVICE_TIMEOUT_SECONDS = 10L
-        val UNRESOLVED_STATUSES = listOf("not_registered", "expired", "invalid")
+        val UNRESOLVED_STATUSES = mapOf(
+            "not_registered" to Status.NOT_REGISTERED,
+            "expired" to Status.EXPIRED,
+            "invalid" to Status.INVALID,
+        )
         val HEX_ID_PATTERN = Regex("[0-9a-f]{64}")
 
         /** A lookup proof is under a kilobyte for millions of names. */
