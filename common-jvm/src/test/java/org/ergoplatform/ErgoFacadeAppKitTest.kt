@@ -14,6 +14,7 @@ import org.ergoplatform.appkit.Parameters
 import org.ergoplatform.appkit.SigmaProp
 import org.ergoplatform.appkit.SignedTransaction
 import org.ergoplatform.appkit.Transaction
+import org.ergoplatform.sdk.ErgoToken
 import org.ergoplatform.appkit.impl.BlockHeaderImpl
 import org.ergoplatform.appkit.impl.BlockchainContextImpl
 import org.ergoplatform.appkit.impl.BoxAttachmentBuilder
@@ -33,6 +34,7 @@ import org.ergoplatform.transactions.toTransactionInfoBox
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.math.BigInteger
@@ -41,6 +43,63 @@ class ErgoFacadeAppKitTest {
 
     private val testMnemonic =
         "slow silly start wash bundle suffer bulb ancient height spin express remind today effort helmet"
+
+    @Test
+    fun calcBabelFeeAmountRequiresPositiveDeficitTest() {
+        val tokens = listOf(
+            ErgoToken("74251ce2cb4eb2024a1a155e19ad1d1f58ff8b9e6eb034a3bb1fd58802757d23", 10L)
+        )
+        val exactNeededBalance = Parameters.MinChangeValue * 2 + Parameters.MinFee
+
+        // Zero deficit must not trigger Babel Fee swap
+        assertNull(
+            ErgoFacade.calcBabelFeeAmount(
+                amountToSend = Parameters.MinChangeValue,
+                tokensToSend = tokens,
+                feeAmount = Parameters.MinFee,
+                nanoErgBalanceSenders = exactNeededBalance
+            )
+        )
+
+        // Surplus must not trigger Babel Fee swap
+        assertNull(
+            ErgoFacade.calcBabelFeeAmount(
+                amountToSend = Parameters.MinChangeValue,
+                tokensToSend = tokens,
+                feeAmount = Parameters.MinFee,
+                nanoErgBalanceSenders = exactNeededBalance + 1
+            )
+        )
+
+        // Positive deficit with token send and <= MinChangeValue ERG triggers Babel Fee swap
+        assertEquals(
+            1L,
+            ErgoFacade.calcBabelFeeAmount(
+                amountToSend = Parameters.MinChangeValue,
+                tokensToSend = tokens,
+                feeAmount = Parameters.MinFee,
+                nanoErgBalanceSenders = exactNeededBalance - 1
+            )
+        )
+
+        // No tokens or amount above MinChangeValue must not trigger Babel Fee swap
+        assertNull(
+            ErgoFacade.calcBabelFeeAmount(
+                amountToSend = Parameters.MinChangeValue,
+                tokensToSend = emptyList(),
+                feeAmount = Parameters.MinFee,
+                nanoErgBalanceSenders = 0L
+            )
+        )
+        assertNull(
+            ErgoFacade.calcBabelFeeAmount(
+                amountToSend = Parameters.MinChangeValue + 1,
+                tokensToSend = tokens,
+                feeAmount = Parameters.MinFee,
+                nanoErgBalanceSenders = 0L
+            )
+        )
+    }
 
     @Test
     fun mnemonicWordListAndKeyDerivationTest() {

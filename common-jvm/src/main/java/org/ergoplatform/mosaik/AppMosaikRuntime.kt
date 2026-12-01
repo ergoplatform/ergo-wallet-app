@@ -23,6 +23,7 @@ import org.ergoplatform.wallet.getSortedDerivedAddressesList
 import java.math.BigDecimal
 import java.math.RoundingMode
 import java.util.*
+import java.util.concurrent.ConcurrentHashMap
 import kotlin.math.max
 
 abstract class AppMosaikRuntime(
@@ -323,26 +324,20 @@ abstract class AppMosaikRuntime(
 class MosaikGuidManager {
     lateinit var appDatabase: IAppDatabase
 
-    private val guidMap = HashMap<String, String>()
+    private val guidMap = ConcurrentHashMap<String, String>()
 
     /**
      * returns guid for a given hostname from cache map, database or newly calculated
      */
     internal fun getGuidForHost(hostname: String): String {
-        return if (guidMap.containsKey(hostname)) {
-            guidMap[hostname]!!
-        } else {
-            val hostInfo = runBlocking {
-                appDatabase.mosaikDbProvider.getMosaikHostInfo(hostname)
-            }
+        guidMap[hostname]?.let { return it }
 
-            return if (hostInfo != null) {
-                hostInfo.guid
-            } else {
-                val guid = createNewGuid(hostname)
-                guid
-            }
+        val hostInfo = runBlocking {
+            appDatabase.mosaikDbProvider.getMosaikHostInfo(hostname)
         }
+
+        val resolvedGuid = hostInfo?.guid ?: UUID.randomUUID().toString()
+        return guidMap.putIfAbsent(hostname, resolvedGuid) ?: resolvedGuid
     }
 
     private fun createNewGuid(hostname: String): String {

@@ -10,6 +10,7 @@ import org.ergoplatform.uilogic.StringProvider
 import org.ergoplatform.utils.LogUtils
 import org.ergoplatform.utils.getHostname
 import java.util.*
+import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.math.max
 
 object MosaikNotificationSyncManager {
@@ -20,13 +21,20 @@ object MosaikNotificationSyncManager {
         database: IAppDatabase,
         texts: StringProvider,
     ) {
-        if (refreshingNotifications.value) return
-
-        refreshingNotifications.value = true
+        if (!refreshingNotifications.compareAndSet(expect = false, update = true)) return
 
         GlobalScope.launch {
-            updateMosaikNotifications(database, texts)
-            refreshingNotifications.value = false
+            try {
+                updateMosaikNotifications(database, texts)
+            } catch (t: Throwable) {
+                if (t is CancellationException) throw t
+                LogUtils.logDebug(
+                    "MosaikNotifications",
+                    "Error updating notifications", t
+                )
+            } finally {
+                refreshingNotifications.value = false
+            }
         }
     }
 
@@ -35,7 +43,7 @@ object MosaikNotificationSyncManager {
         texts: StringProvider,
         onlyCheckForNew: Boolean = false,
     ): Boolean {
-        var hasNewUnread = false
+        val hasNewUnread = AtomicBoolean(false)
 
         val appsToCheck =
             database.mosaikDbProvider.getAllAppFavoritesByLastVisited().firstOrNull()?.filter {
@@ -73,7 +81,7 @@ object MosaikNotificationSyncManager {
                             val newUnread =
                                 updateNotificationForMosaikApp(connector, appEntry, database)
                             if (newUnread)
-                                hasNewUnread = true
+                                hasNewUnread.set(true)
                         } catch (t: Throwable) {
                             LogUtils.logDebug(
                                 "MosaikNotifications",
@@ -86,7 +94,7 @@ object MosaikNotificationSyncManager {
                 coroutineContext[Job]?.children?.forEach { it.join() }
             }
         }
-        return hasNewUnread
+        return hasNewUnread.get()
     }
 
     private suspend fun updateNotificationForMosaikApp(

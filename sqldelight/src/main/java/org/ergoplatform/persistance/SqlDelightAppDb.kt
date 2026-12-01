@@ -8,6 +8,7 @@ class SqlDelightAppDb(
     val appDatabase: AppDatabase,
 ) : IAppDatabase {
 
+    @Volatile
     var inTransaction = false
 
     /**
