@@ -15,13 +15,15 @@ class SqlDelightWalletProvider(private val sqlDelightAppDb: SqlDelightAppDb) : W
         return if (!sqlDelightAppDb.inTransaction)
             withContext(Dispatchers.IO) {
                 sqlDelightAppDb.inTransaction = true
-                val result: R = appDb.transactionWithResult {
-                    runBlocking {
-                        block.invoke()
+                try {
+                    appDb.transactionWithResult {
+                        runBlocking {
+                            block.invoke()
+                        }
                     }
+                } finally {
+                    sqlDelightAppDb.inTransaction = false
                 }
-                sqlDelightAppDb.inTransaction = false
-                result
             }
         else
             block.invoke()

@@ -14,6 +14,7 @@ import org.ergoplatform.TestStringProvider
 import org.ergoplatform.explorer.client.model.OutputInfo
 import org.ergoplatform.persistance.IAppDatabase
 import org.ergoplatform.persistance.PreferencesProvider
+import org.ergoplatform.persistance.WalletAddress
 import org.ergoplatform.transactions.MessageSeverity
 import org.ergoplatform.transactions.STATIC_ERGO_PAY_URI
 import org.ergoplatform.transactions.TransactionResult
@@ -311,6 +312,69 @@ class ErgoPaySigningUiLogicTest : TestCase() {
             }
 
             server.shutdown()
+        }
+    }
+
+    fun testDynamicWithoutWalletMultiAddress() {
+        val reducedTx =
+            "vAIBsY8KufROXCUQyk05e7UCm4hdh-afd4BXlhyy-i7xo8YAAAACUUCDoXD8c0BxwHdI_0RJQGBmVDF71RaGUSDtcClSqxuW1lsZOJnBVNdbw6VbLTwjEfCfArnW7S2skTyxDDgwgAOAlOvcAwAIzQKya10Oh0WJx8V1Smpq9AgIH___4xEYT0SiW4DH8rxitYSUCQAAwIQ9EAUEAAQADjYQAgSQAQjNAnm-Zn753LusVaBilc6HCwcCm_zbLc4o2VnygVsW-BeY6gLRkqOajMenAXMAcwEQAQIEAtGWgwMBk6OMx7KlcwAAAZPCsqVzAQB0cwJzA4MBCM3urJOxpXMEhJQJAADZptHA6wkACM0CsmtdDodFicfFdUpqavQICB___-MRGE9EoluAx_K8YrWElAkCAPgKAeC00S8AzQKya10Oh0WJx8V1Smpq9AgIH___4xEYT0SiW4DH8rxitZ1PrGY="
+        val multiAddrResponse =
+            "{\"message\":\"Multi-address tx\",\"messageSeverity\":\"INFORMATION\",\"addresses\":[\"${TestUiWallet.firstAddress}\",\"${TestUiWallet.secondAddress}\"],\"reducedTx\":\"$reducedTx\"}"
+        val singleSecondAddrResponse =
+            "{\"message\":\"Second address tx\",\"messageSeverity\":\"INFORMATION\",\"address\":\"${TestUiWallet.secondAddress}\",\"reducedTx\":\"$reducedTx\"}"
+        val foreignAddrResponse =
+            "{\"message\":\"Foreign address tx\",\"messageSeverity\":\"INFORMATION\",\"addresses\":[\"${TestUiWallet.firstAddress}\",\"unknown_foreign_address\"],\"reducedTx\":\"$reducedTx\"}"
+
+        val server = MockWebServer()
+        server.enqueue(MockResponse().setBody(multiAddrResponse))
+        server.enqueue(MockResponse().setBody(singleSecondAddrResponse))
+        server.enqueue(MockResponse().setBody(foreignAddrResponse))
+
+        runBlocking {
+            server.start()
+            try {
+                val url = "ergopay://localhost:${server.port}/"
+
+                // Multi-address request without preselected wallet must load all wallet addresses (-1)
+                buildUiLogic(url, twoAddresses = true, initWithWallet = false).apply {
+                    waitWhileFetching(this)
+                    assertEquals(ErgoPaySigningUiLogic.State.WAIT_FOR_CONFIRMATION, state)
+                    assertNull(derivedAddressIdx)
+                    assertEquals(
+                        listOf(TestUiWallet.firstAddress, TestUiWallet.secondAddress),
+                        getSigningDerivedAddresses()
+                    )
+                }
+
+                // Single derived-address request without preselected wallet must still select that exact index
+                val database = TestUiWallet.getSingleWalletTwoAddressesDbProvider(1)
+                whenever(database.walletDbProvider.loadWalletAddress(TestUiWallet.secondAddress)).thenReturn(
+                    WalletAddress(1, TestUiWallet.firstAddress, 1, TestUiWallet.secondAddress, null)
+                )
+                val singleAddrUiLogic = TestErgoPaySigningUiLogic(database)
+                singleAddrUiLogic.init(
+                    url, -1, -1,
+                    database,
+                    TestPreferencesProvider(),
+                    TestStringProvider()
+                )
+                waitWhileFetching(singleAddrUiLogic)
+                assertEquals(ErgoPaySigningUiLogic.State.WAIT_FOR_CONFIRMATION, singleAddrUiLogic.state)
+                assertEquals(1, singleAddrUiLogic.derivedAddressIdx)
+                assertEquals(
+                    listOf(TestUiWallet.secondAddress),
+                    singleAddrUiLogic.getSigningDerivedAddresses()
+                )
+
+                // Multi-address request containing an address not belonging to the wallet must still fail
+                buildUiLogic(url, twoAddresses = true, initWithWallet = false).apply {
+                    waitWhileFetching(this)
+                    assertEquals(ErgoPaySigningUiLogic.State.DONE, state)
+                    assertEquals(MessageSeverity.ERROR, getDoneSeverity())
+                }
+            } finally {
+                server.shutdown()
+            }
         }
     }
 

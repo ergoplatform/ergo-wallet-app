@@ -8,5 +8,9 @@ fun isMosaikAppUri(uri: String) = uri.startsWith(uriSchemePrefix, true)
 
 fun getMosaikAppHttpUrl(mosaikAppUri: String): String {
     val httpProtocolPrefix = if (isLocalOrIpAddress(mosaikAppUri)) "http://" else "https://"
-    return httpProtocolPrefix + mosaikAppUri.substringAfter(uriSchemePrefix)
+    val urlWithoutPrefix = if (isMosaikAppUri(mosaikAppUri))
+        mosaikAppUri.substring(uriSchemePrefix.length)
+    else
+        mosaikAppUri.substringAfter(uriSchemePrefix)
+    return httpProtocolPrefix + urlWithoutPrefix
 }

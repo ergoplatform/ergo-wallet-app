@@ -273,6 +273,18 @@ object ErgoFacade {
         }
     }
 
+    internal fun calcBabelFeeAmount(
+        amountToSend: Long,
+        tokensToSend: List<ErgoToken>,
+        feeAmount: Long,
+        nanoErgBalanceSenders: Long
+    ): Long? {
+        val babelAmount = Parameters.MinChangeValue * 2 + feeAmount - nanoErgBalanceSenders
+        return if (amountToSend <= Parameters.MinChangeValue && tokensToSend.isNotEmpty()
+            && babelAmount > 0
+        ) babelAmount else null
+    }
+
     /**
      * Prepares and serializes a transaction to be transferred to a cold wallet (EIP19)
      * or used for signing
@@ -296,20 +308,20 @@ object ErgoFacade {
                 prefs.lastBlockHeight = ctx.height.toLong()
 
                 // check if we have to use Babel Fees
-                val babelAmount = Parameters.MinChangeValue * 2 + feeAmount - nanoErgBalanceSenders
-
-                val babelSwap =
-                    if (amountToSend <= Parameters.MinChangeValue && tokensToSend.isNotEmpty()
-                        && babelAmount >= 0
+                val babelSwap = calcBabelFeeAmount(
+                    amountToSend,
+                    tokensToSend,
+                    feeAmount,
+                    nanoErgBalanceSenders
+                )?.let { babelAmount ->
+                    BabelFees.findBabelBox(
+                        tokensToSend,
+                        tokenBalanceSenders,
+                        ctx,
+                        babelAmount,
+                        texts
                     )
-                        BabelFees.findBabelBox(
-                            tokensToSend,
-                            tokenBalanceSenders,
-                            ctx,
-                            babelAmount,
-                            texts
-                        )
-                    else null
+                }
 
                 val unsigned = buildUnsignedTx(
                     BoxOperations.createForSenders(senderAddresses, ctx)

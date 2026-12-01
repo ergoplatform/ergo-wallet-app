@@ -12,21 +12,26 @@ private const val uriSchemePrefix = "ergoauth://"
 fun isErgoAuthRequestUri(uri: String) = uri.startsWith(uriSchemePrefix, true)
 
 fun getErgoAuthRequest(ergoAuthUrl: String): ErgoAuthRequest {
+    if (!isErgoAuthRequestUri(ergoAuthUrl)) {
+        throw IllegalArgumentException("No ergoauth URI provided.")
+    }
+    val urlWithoutPrefix = ergoAuthUrl.substring(uriSchemePrefix.length)
     val httpProtocolPrefix = if (isLocalOrIpAddress(ergoAuthUrl)) "http://" else "https://"
-    val httpUrl = httpProtocolPrefix + ergoAuthUrl.substringAfter(uriSchemePrefix)
+    val httpUrl = httpProtocolPrefix + urlWithoutPrefix
 
     val httpsResponse = fetchHttpsGetStringSync(httpUrl, 30)
     val requestHost =
-        httpProtocolPrefix + ergoAuthUrl.substringAfter(uriSchemePrefix).substringBefore('/')
+        httpProtocolPrefix + urlWithoutPrefix.substringBefore('/')
     val ergoAuthRequest = parseErgoAuthRequestFromJson(
         httpsResponse.first, requestHost,
         httpsResponse.second?.firstOrNull()?.getIssuerOrg()
     )
 
     // check if reply to url matches our http url
-
-    if (ergoAuthRequest.replyToUrl?.take(requestHost.length + 1) != requestHost + "/") {
-        throw IllegalStateException("ErgoAuth reply URL not on host $requestHost")
+    ergoAuthRequest.replyToUrl?.let { replyToUrl ->
+        if (!replyToUrl.startsWith("$requestHost/", ignoreCase = true)) {
+            throw IllegalStateException("ErgoAuth reply URL not on host $requestHost")
+        }
     }
 
     return ergoAuthRequest

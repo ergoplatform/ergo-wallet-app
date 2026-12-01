@@ -265,7 +265,14 @@ abstract class SendFundsUiLogic : SubmitTransactionUiLogic(), FilterTokenListUiL
     }
 
     private fun calcGrossAmount() {
-        grossAmount = feeAmount + amountToSend
+        grossAmount = try {
+            feeAmount + amountToSend
+        } catch (e: ArithmeticException) {
+            if (amountToSend.nanoErgs < 0 && feeAmount.nanoErgs < 0)
+                ErgoAmount(Long.MIN_VALUE)
+            else
+                ErgoAmount(Long.MAX_VALUE)
+        }
         notifyAmountsChanged()
     }
 

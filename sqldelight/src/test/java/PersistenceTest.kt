@@ -9,6 +9,7 @@ import org.ergoplatform.persistance.*
 import org.ergoplatform.uilogic.StringProvider
 import org.ergoplatform.utils.LogUtils
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Test
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.whenever
@@ -55,6 +56,47 @@ class PersistenceTest {
         println(entities2.toString())
 
         assertEquals(entities.size, entities2.size)
+    }
+
+    @Test
+    fun withTransactionResetsInTransactionAfterException() {
+        val appDb = setupDb()
+        val database = appDb.walletDbProvider
+
+        runBlocking {
+            try {
+                database.withTransaction {
+                    database.insertWalletConfig(WalletConfig(0, "Fail1", "addr1", 0, null, false, null))
+                    throw RuntimeException("simulated failure")
+                }
+            } catch (_: RuntimeException) {
+                // expected
+            }
+
+            assertFalse(appDb.inTransaction)
+            assertEquals(0, database.getAllWalletConfigsSynchronous().size)
+
+            // A second failing transaction must still open a real DB transaction and roll back
+            try {
+                database.withTransaction {
+                    database.insertWalletConfig(WalletConfig(0, "Fail2", "addr2", 0, null, false, null))
+                    throw RuntimeException("second simulated failure")
+                }
+            } catch (_: RuntimeException) {
+                // expected
+            }
+
+            assertFalse(appDb.inTransaction)
+            assertEquals(0, database.getAllWalletConfigsSynchronous().size)
+
+            // Subsequent successful transaction persists normally and resets inTransaction
+            database.withTransaction {
+                database.insertWalletConfig(WalletConfig(0, "Ok", "addr3", 0, null, false, null))
+            }
+
+            assertFalse(appDb.inTransaction)
+            assertEquals(1, database.getAllWalletConfigsSynchronous().size)
+        }
     }
 
     fun testObserving() {
