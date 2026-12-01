@@ -204,6 +204,18 @@
     <string name="info_purpose_message_decline">Decline</string>
     <string name="error_purpose_message">Accept the terms before sending the transaction.</string>
     <string name="error_receiver_address">Please enter a valid ERG address</string>
+    <string name="label_name_checking">Checking name…</string>
+    <string name="label_name_resolves_to">Sends to %1$s</string>
+    <string name="hint_name_expires_soon">This name expires in about %1$d days, after which its owner may lose it.</string>
+    <string name="desc_name_resolved">%1$s resolves to %2$s. The wallet checked this on the blockchain.</string>
+    <string name="error_name_checking">Wait until the name is checked</string>
+    <string name="error_name_not_registered">This name isn\'t registered</string>
+    <string name="error_name_expired">This name has expired</string>
+    <string name="error_name_invalid">This name\'s record isn\'t valid</string>
+    <string name="error_name_unavailable">Couldn\'t look up this name right now</string>
+    <string name="error_name_unverified">Couldn\'t confirm this name on the blockchain</string>
+    <string name="error_name_address_changed">This name\'s address changed, so check it and send again</string>
+    <string name="error_name_changed_before_signing">This name\'s address changed. Review the transaction again.</string>
     <string name="error_amount">Please enter a valid amount</string>
     <string name="error_send_transaction">Could not send transaction</string>
     <string name="error_prepare_transaction">Could not prepare transaction</string>
@@ -401,6 +413,7 @@
     <string name="label_node_explorer_api">Explorer API enabled</string>
     <string name="label_node_none_found">No node found. Please check your connection.</string>
     <string name="label_token_verification_url">Token verification service URL</string>
+    <string name="label_name_service_url">Name service URL</string>
     <string name="button_show_debug_info">Show debug information</string>
     <string name="label_ipfs_http_gateway">IPFS HTTP gateway</string>
     <string name="desc_register_handler">You can register this application to handle Ergo specific protocols like ErgoPay and ErgoAuth.</string>

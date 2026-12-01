@@ -54,6 +54,7 @@ class SendFundsComponent(
 
     private val walletAddressState = mutableStateOf<WalletAddress?>(null)
     private val recipientError = mutableStateOf(false)
+    private val receiverNameChangedCount = mutableStateOf(0)
 
     // amountToSend declared below to be able to access uiLogic
     private val amountError = mutableStateOf(false)
@@ -80,6 +81,7 @@ class SendFundsComponent(
                 amountToSend,
                 amountsChangedCount.value,
                 recipientError,
+                receiverNameChangedCount.value,
                 amountError,
                 tokensChosenState.value,
                 tokensError,
@@ -199,6 +201,10 @@ class SendFundsComponent(
 
         override fun notifyAmountsChanged() {
             amountsChangedCount.value = amountsChangedCount.value + 1
+        }
+
+        override fun notifyReceiverNameChanged() {
+            receiverNameChangedCount.value = receiverNameChangedCount.value + 1
         }
 
         override fun notifyBalanceChanged() {

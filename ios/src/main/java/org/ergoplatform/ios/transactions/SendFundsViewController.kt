@@ -12,6 +12,7 @@ import org.ergoplatform.ios.addressbook.ChooseAddressDialogViewController
 import org.ergoplatform.ios.tokens.SendTokenEntryView
 import org.ergoplatform.ios.ui.Body1BoldLabel
 import org.ergoplatform.ios.ui.Body1Label
+import org.ergoplatform.ios.ui.Body2Label
 import org.ergoplatform.ios.ui.CardView
 import org.ergoplatform.ios.ui.CommonButton
 import org.ergoplatform.ios.ui.DEFAULT_MARGIN
@@ -60,6 +61,7 @@ import org.ergoplatform.ios.ui.uiColorErgo
 import org.ergoplatform.ios.ui.widthMatchesSuperview
 import org.ergoplatform.ios.ui.wrapInVerticalScrollView
 import org.ergoplatform.ios.ui.wrapWithTrailingImage
+import org.ergoplatform.transactions.MessageSeverity
 import org.ergoplatform.transactions.TransactionInfo
 import org.ergoplatform.transactions.TransactionResult
 import org.ergoplatform.uilogic.STRING_BUTTON_DONE
@@ -144,6 +146,7 @@ class SendFundsViewController(
             inputReceiver.clearButtonMode = if (value) UITextFieldViewMode.Always else UITextFieldViewMode.Never
             inputReceiver.rightViewMode = if (value) UITextFieldViewMode.Never else UITextFieldViewMode.Always
         }
+    private lateinit var receiverNameHint: UILabel
     private lateinit var inputMessage: EndIconTextField
     private lateinit var inputAmount: EndIconTextField
 
@@ -255,6 +258,15 @@ class SendFundsViewController(
                     setReceiverText(addressWithLabel.address)
                 }, true) {}
             }
+        }
+
+        // the address a name pays, or why it can't be paid
+        receiverNameHint = Body2Label().apply {
+            isHidden = true
+        }
+        val receiverContainer = UIStackView(NSArray(inputReceiver, receiverNameHint)).apply {
+            axis = UILayoutConstraintAxis.Vertical
+            spacing = DEFAULT_MARGIN / 2
         }
 
         inputMessage = EndIconTextField().apply {
@@ -384,7 +396,7 @@ class SendFundsViewController(
                 balanceLabel,
                 readOnlyHint,
                 introLabel,
-                inputReceiver,
+                receiverContainer,
                 inputMessage,
                 inputAmount,
                 otherCurrencyContainer,
@@ -576,6 +588,17 @@ class SendFundsViewController(
 
         override fun onNotifySuggestedFees() {
             feeSuggestionObserver?.invoke()
+        }
+
+        override fun notifyReceiverNameChanged() {
+            runOnMainThread {
+                val hint = getReceiverNameHint(IosStringProvider(texts))
+                receiverNameHint.text = hint?.first
+                receiverNameHint.textColor =
+                    if (hint?.second == MessageSeverity.ERROR) uiColorErgo
+                    else UIColor.secondaryLabel()
+                receiverNameHint.isHidden = hint == null
+            }
         }
 
         override fun notifyAmountsChanged() {

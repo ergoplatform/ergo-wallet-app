@@ -41,6 +41,10 @@ class SendFundsViewModel : SubmitTransactionViewModel() {
     private val _errorMessageLiveData = SingleLiveEvent<String>()
     val errorMessageLiveData: LiveData<String> = _errorMessageLiveData
 
+    // posted when the name entered as receiver was looked up, or replaced
+    private val _receiverNameChanged = MutableLiveData<Unit>()
+    val receiverNameChanged: LiveData<Unit> = _receiverNameChanged
+
     var preparedTxInfo: TransactionInfo? = null
         private set
 
@@ -82,6 +86,10 @@ class SendFundsViewModel : SubmitTransactionViewModel() {
 
         override fun notifyTokensChosenChanged() {
             _tokensChosenLiveData.postValue(tokensChosen.keys.toList())
+        }
+
+        override fun notifyReceiverNameChanged() {
+            _receiverNameChanged.postValue(Unit)
         }
 
         override fun notifyUiLocked(locked: Boolean) {

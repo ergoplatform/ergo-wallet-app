@@ -18,6 +18,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import org.ergoplatform.ApiServiceManager
 import org.ergoplatform.getDefaultExplorerApiUrl
+import org.ergoplatform.isErgoMainNet
 import org.ergoplatform.mosaik.MosaikStyleConfig
 import org.ergoplatform.mosaik.foregroundColor
 import org.ergoplatform.mosaik.labelStyle
@@ -43,6 +44,8 @@ fun ColumnScope.ConnectionSettingsLayout(
         remember { mutableStateOf(TextFieldValue(preferences.prefTokenVerificationUrl)) }
     val ipfsGatewayUrl =
         remember { mutableStateOf(TextFieldValue(preferences.prefIpfsGatewayUrl)) }
+    val nameServiceUrl =
+        remember { mutableStateOf(TextFieldValue(preferences.prefNameServiceUrl)) }
     val preferNodeExplorerApi =
         remember { mutableStateOf(preferences.isPreferNodeExplorer) }
 
@@ -51,6 +54,7 @@ fun ColumnScope.ConnectionSettingsLayout(
         preferences.prefNodeUrl = nodeApiUrl.value.text
         preferences.prefIpfsGatewayUrl = ipfsGatewayUrl.value.text
         preferences.prefTokenVerificationUrl = tokenVerificationUrl.value.text
+        preferences.prefNameServiceUrl = nameServiceUrl.value.text
         preferences.isPreferNodeExplorer = preferNodeExplorerApi.value
 
         // reset api service of NodeConnector to load new settings
@@ -131,6 +135,10 @@ fun ColumnScope.ConnectionSettingsLayout(
 
     ConnectionTextField(tokenVerificationUrl, stringProvider, STRING_LABEL_TOKEN_VERIFICATION_URL)
 
+    // names (alice.erg) are mainnet only
+    if (isErgoMainNet)
+        ConnectionTextField(nameServiceUrl, stringProvider, STRING_LABEL_NAME_SERVICE_URL)
+
     ConnectionTextField(
         ipfsGatewayUrl,
         stringProvider,
@@ -147,6 +155,7 @@ fun ColumnScope.ConnectionSettingsLayout(
                     TextFieldValue(preferences.defaultTokenVerificationUrl)
                 ipfsGatewayUrl.value =
                     TextFieldValue(preferences.defaultIpfsGatewayUrl)
+                nameServiceUrl.value = TextFieldValue(preferences.defaultNameServiceUrl)
                 preferNodeExplorerApi.value = false
             },
             colors = secondaryButtonColors(),

@@ -1,7 +1,9 @@
 package org.ergoplatform.uilogic.transactions
 
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.ergoplatform.*
@@ -9,6 +11,12 @@ import org.ergoplatform.appkit.Address
 import org.ergoplatform.sdk.ErgoToken
 import org.ergoplatform.appkit.Parameters
 import org.ergoplatform.ergoauth.isErgoAuthRequestUri
+import org.ergoplatform.names.NAME_EXPIRY_WARNING_BLOCKS
+import org.ergoplatform.names.NameLookupException
+import org.ergoplatform.names.NameResolution
+import org.ergoplatform.names.NameResolver
+import org.ergoplatform.names.isName
+import org.ergoplatform.names.normalizeName
 import org.ergoplatform.persistance.IAppDatabase
 import org.ergoplatform.persistance.PreferencesProvider
 import org.ergoplatform.persistance.TokenInformation
@@ -21,15 +29,31 @@ import org.ergoplatform.uilogic.tokens.FilterTokenListUiLogic
 import org.ergoplatform.utils.LogUtils
 import org.ergoplatform.utils.formatFiatToString
 import org.ergoplatform.wallet.*
+import java.util.concurrent.atomic.AtomicInteger
 import kotlin.math.max
 
 abstract class SendFundsUiLogic : SubmitTransactionUiLogic(), FilterTokenListUiLogic {
 
+    /** An address, or a name (`alice.erg`) to look up and pay the address of. */
     var receiverAddress: String = ""
         set(value) {
             field = value
             calcGrossAmount()
+            receiverChanged()
         }
+
+    private var nameResolver: NameResolver? = null
+
+    /** The lookup of the name [receiverAddress] holds, `null` while it holds an address. */
+    @Volatile
+    var receiverName: ReceiverName? = null
+        private set
+    private var nameLookupJob: Job? = null
+    private val nameLookupCount = AtomicInteger()
+
+    /** The name the prepared transaction pays, with the address it pays. */
+    @Volatile
+    private var preparedName: NameResolution.Resolved? = null
     var message: String = ""
     val maxMessageLength = 1000 // we allow only 1k characters to be sent - no pollution wanted
 
@@ -73,6 +97,7 @@ abstract class SendFundsUiLogic : SubmitTransactionUiLogic(), FilterTokenListUiL
         paymentRequest: String?
     ) {
         val firstInit = wallet == null
+        nameResolver = ergoApiService.nameResolver
 
         // on first init, we read an send payment request. Don't do it again on device rotation
         // to not mess with user inputs
@@ -294,7 +319,14 @@ abstract class SendFundsUiLogic : SubmitTransactionUiLogic(), FilterTokenListUiL
     }
 
     fun checkCanMakePayment(preferences: PreferencesProvider): CheckCanPayResponse {
-        val receiverOk = isValidErgoAddress(receiverAddress)
+        val name = receiverName
+        // the service or the node may be back, so try again
+        if (name?.lookup is ReceiverName.Lookup.Failed) startNameLookup(name.name, 0)
+
+        val receiverOk = if (name != null)
+            name.lookup?.resolved != null
+        else
+            isValidErgoAddress(receiverAddress)
         val amountOk = getActualAmountToSendNanoErgs() >= Parameters.MinChangeValue
         val tokensOk = tokensChosen.values.none { it.value <= 0 }
         val messageOk = getActualMessageToSend() == null || preferences.sendTxMessages
@@ -336,6 +368,15 @@ abstract class SendFundsUiLogic : SubmitTransactionUiLogic(), FilterTokenListUiL
         notifyUiLocked(true)
 
         coroutineScope.launch {
+            checkBeforeSending(texts)?.let { error ->
+                signingSecrets.clearMemory()
+                preparedTransaction = null
+                transactionInfo = null
+                notifyUiLocked(false)
+                notifyHasErgoTxResult(SigningResult(false, errorMsg = error))
+                return@launch
+            }
+
             val ergoTxResult: SendTransactionResult
             withContext(Dispatchers.IO) {
                 val signingResult = ErgoFacade.signSerializedErgoTx(
@@ -379,10 +420,16 @@ abstract class SendFundsUiLogic : SubmitTransactionUiLogic(), FilterTokenListUiL
         preferences: PreferencesProvider,
         texts: StringProvider
     ): PromptSigningResult {
+        val name = try {
+            resolveReceiverName(texts)
+        } catch (e: ReceiverNameException) {
+            return PromptSigningResult(false, errorMsg = e.message)
+        }
+
         val serializedTx = withContext(Dispatchers.IO) {
             val derivedAddresses = getSigningDerivedAddresses()
             ErgoFacade.prepareSerializedErgoTx(
-                Address.create(receiverAddress),
+                Address.create(name?.address ?: receiverAddress),
                 getActualMessageToSend(),
                 getActualAmountToSendNanoErgs(),
                 tokensChosen.values.toList(),
@@ -394,7 +441,156 @@ abstract class SendFundsUiLogic : SubmitTransactionUiLogic(), FilterTokenListUiL
                 preferences, texts
             )
         }
-        return serializedTx
+        return if (name != null && serializedTx.success)
+            serializedTx.copy(hintMsg = withNameHint(name, serializedTx.hintMsg, texts))
+        else serializedTx
+    }
+
+    private fun receiverChanged() {
+        val name = receiverAddress.takeIf(::isName)?.let(::normalizeName)
+        // same name, keep its lookup
+        if (name == receiverName?.name) return
+
+        if (name != null) startNameLookup(name, NAME_LOOKUP_DELAY_MS)
+        else {
+            nameLookupJob?.cancel()
+            receiverName = null
+            notifyReceiverNameChanged()
+        }
+    }
+
+    private fun startNameLookup(name: String, delayMs: Long) {
+        nameLookupJob?.cancel()
+        receiverName = ReceiverName(name, null)
+        nameLookupJob = coroutineScope.launch {
+            delay(delayMs)
+            lookUpName(name)
+        }
+        notifyReceiverNameChanged()
+    }
+
+    /**
+     * Looks the name up and shows the result while it is still the receiver, unless a later
+     * lookup started since.
+     */
+    private suspend fun lookUpName(name: String): ReceiverName.Lookup {
+        val id = nameLookupCount.incrementAndGet()
+        val lookup = try {
+            val resolver = nameResolver
+                ?: throw NameLookupException(NameLookupException.Reason.UNAVAILABLE, "No resolver")
+            ReceiverName.Lookup.Done(resolver.resolve(name))
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: NameLookupException) {
+            ReceiverName.Lookup.Failed(e.reason)
+        } catch (e: Exception) {
+            LogUtils.logDebug(this.javaClass.simpleName, "Name lookup failed", e)
+            ReceiverName.Lookup.Failed(NameLookupException.Reason.UNAVAILABLE)
+        }
+
+        if (nameLookupCount.get() == id && receiverName?.name == name) {
+            receiverName = ReceiverName(name, lookup)
+            notifyReceiverNameChanged()
+        }
+        return lookup
+    }
+
+    /**
+     * Names can be transferred at any time, so the name the user is about to pay is looked up
+     * again when they send. Returns the name's record, or `null` if the receiver is an address.
+     * Throws [ReceiverNameException] when it doesn't resolve, or resolves to an address other than
+     * the one shown.
+     */
+    internal suspend fun resolveReceiverName(texts: StringProvider): NameResolution.Resolved? {
+        preparedName = null
+        val shown = receiverName ?: return null
+
+        nameLookupJob?.cancel()
+        val lookup = lookUpName(shown.name)
+        val resolved = lookup.resolved
+            ?: throw ReceiverNameException(nameLookupMessage(lookup, texts))
+        val shownAddress = shown.lookup?.resolved?.address
+            ?: throw ReceiverNameException(texts.getString(STRING_ERROR_NAME_CHECKING))
+        if (resolved.address != shownAddress) {
+            throw ReceiverNameException(texts.getString(STRING_ERROR_NAME_ADDRESS_CHANGED))
+        }
+
+        preparedName = resolved
+        return resolved
+    }
+
+    /**
+     * Looks the name the prepared transaction pays up once more after the user confirmed, so a
+     * name transferred while the review was open can't receive the payment meant for its previous
+     * address. Returns why the payment must stop, or `null`.
+     */
+    override suspend fun checkBeforeSending(texts: StringProvider): String? {
+        val prepared = preparedName ?: return null
+
+        val lookup = lookUpName(prepared.name)
+        return when {
+            lookup is ReceiverName.Lookup.Failed -> nameLookupMessage(lookup, texts)
+            lookup.resolved?.address == prepared.address -> null
+            else -> texts.getString(STRING_ERROR_NAME_CHANGED_BEFORE_SIGNING)
+        }
+    }
+
+    /**
+     * Why the receiver can't be paid, to show at the receiver field when [checkCanMakePayment]
+     * reports a receiver error.
+     */
+    fun getReceiverErrorMessage(texts: StringProvider): String {
+        val name = receiverName ?: return texts.getString(STRING_ERROR_RECEIVER_ADDRESS)
+        return name.lookup?.let { nameLookupMessage(it, texts) }
+            ?: texts.getString(STRING_ERROR_NAME_CHECKING)
+    }
+
+    /**
+     * A line to show under the receiver field while it holds a name: the address payments go to,
+     * the lookup's progress, or why the name can't be paid. `null` while it holds an address.
+     */
+    fun getReceiverNameHint(texts: StringProvider): Pair<String, MessageSeverity>? {
+        val lookup = (receiverName ?: return null).lookup
+            ?: return Pair(texts.getString(STRING_LABEL_NAME_CHECKING), MessageSeverity.NONE)
+        val resolved = lookup.resolved
+            ?: return Pair(nameLookupMessage(lookup, texts), MessageSeverity.ERROR)
+
+        val sendsTo = texts.getString(STRING_LABEL_NAME_RESOLVES_TO, resolved.address)
+        val blocksLeft = resolved.expiryHeight - resolved.height
+        return if (blocksLeft <= NAME_EXPIRY_WARNING_BLOCKS) {
+            val days = max(1L, blocksLeft * BLOCK_TIME_MINUTES / MINUTES_PER_DAY)
+            Pair(
+                sendsTo + "\n" + texts.getString(STRING_HINT_NAME_EXPIRES_SOON, days),
+                MessageSeverity.WARNING
+            )
+        } else Pair(sendsTo, MessageSeverity.NONE)
+    }
+
+    private fun nameLookupMessage(lookup: ReceiverName.Lookup, texts: StringProvider): String =
+        texts.getString(
+            when (lookup) {
+                is ReceiverName.Lookup.Failed ->
+                    if (lookup.reason == NameLookupException.Reason.UNVERIFIED)
+                        STRING_ERROR_NAME_UNVERIFIED
+                    else STRING_ERROR_NAME_UNAVAILABLE
+
+                is ReceiverName.Lookup.Done -> when ((lookup.result as? NameResolution.Unresolved)?.status) {
+                    null -> STRING_ERROR_NAME_CHECKING // resolved, not an error
+                    NameResolution.Status.NOT_REGISTERED -> STRING_ERROR_NAME_NOT_REGISTERED
+                    NameResolution.Status.EXPIRED -> STRING_ERROR_NAME_EXPIRED
+                    NameResolution.Status.INVALID -> STRING_ERROR_NAME_INVALID
+                }
+            }
+        )
+
+    private fun withNameHint(
+        name: NameResolution.Resolved,
+        hint: Pair<String, MessageSeverity>?,
+        texts: StringProvider
+    ): Pair<String, MessageSeverity> {
+        val nameHint = texts.getString(STRING_DESC_NAME_RESOLVED, name.name, name.address)
+        return if (hint == null) Pair(nameHint, MessageSeverity.INFORMATION)
+        else Pair(nameHint + "\n" + hint.first, hint.second)
     }
 
     /**
@@ -532,12 +728,27 @@ abstract class SendFundsUiLogic : SubmitTransactionUiLogic(), FilterTokenListUiL
         }
     }
 
+    /** [receiverName] changed: a name was entered, looked up, or replaced by an address. */
+    abstract fun notifyReceiverNameChanged()
     abstract fun notifyTokensChosenChanged()
     abstract fun notifyAmountsChanged()
     abstract fun notifyBalanceChanged()
     abstract fun showErrorMessage(message: String)
     abstract fun onNotifySuggestedFees()
     abstract fun notifyHasPreparedTx(preparedTx: TransactionInfo)
+
+    /** A name entered as receiver, and its lookup (`null` while it runs for the first time). */
+    data class ReceiverName(val name: String, val lookup: Lookup?) {
+        sealed class Lookup {
+            data class Done(val result: NameResolution) : Lookup()
+            data class Failed(val reason: NameLookupException.Reason) : Lookup()
+
+            val resolved: NameResolution.Resolved?
+                get() = (this as? Done)?.result as? NameResolution.Resolved
+        }
+    }
+
+    internal class ReceiverNameException(message: String) : Exception(message)
 
     data class CheckCanPayResponse(
         val canPay: Boolean,
@@ -546,4 +757,11 @@ abstract class SendFundsUiLogic : SubmitTransactionUiLogic(), FilterTokenListUiL
         val amountError: Boolean,
         val tokenError: Boolean
     )
+
+    private companion object {
+        /** Wait until the user stops typing before looking a name up. */
+        const val NAME_LOOKUP_DELAY_MS = 400L
+        const val BLOCK_TIME_MINUTES = 2L
+        const val MINUTES_PER_DAY = 24L * 60
+    }
 }

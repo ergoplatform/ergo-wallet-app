@@ -4,6 +4,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import org.ergoplatform.ApiServiceManager
 import org.ergoplatform.getDefaultExplorerApiUrl
+import org.ergoplatform.isErgoMainNet
 import org.ergoplatform.ios.ui.*
 import org.ergoplatform.uilogic.*
 import org.ergoplatform.uilogic.settings.SettingsUiLogic
@@ -16,6 +17,7 @@ class ConnectionSettingsViewController : ViewControllerWithKeyboardLayoutGuide()
     private lateinit var explorerApiInput: UITextField
     private lateinit var nodeApiInput: UITextField
     private lateinit var tokenVerificationInput: UITextField
+    private lateinit var nameServiceInput: UITextField
     private lateinit var ipfsGatewayInput: UITextField
     private lateinit var nodeDetectionState: UIStackView
     private lateinit var preferNodeApiSwitch: UISwitch
@@ -45,6 +47,7 @@ class ConnectionSettingsViewController : ViewControllerWithKeyboardLayoutGuide()
             prefs.prefNodeUrl = nodeApiInput.text
             prefs.prefExplorerApiUrl = explorerApiInput.text
             prefs.prefTokenVerificationUrl = tokenVerificationInput.text
+            prefs.prefNameServiceUrl = nameServiceInput.text
             prefs.prefIpfsGatewayUrl = ipfsGatewayInput.text
             prefs.isPreferNodeExplorer = preferNodeApiSwitch.isOn
 
@@ -109,12 +112,30 @@ class ConnectionSettingsViewController : ViewControllerWithKeyboardLayoutGuide()
             returnKeyType = UIReturnKeyType.Next
             delegate = object : UITextFieldDelegateAdapter() {
                 override fun shouldReturn(textField: UITextField?): Boolean {
-                    ipfsGatewayInput.becomeFirstResponder()
+                    (if (isErgoMainNet) nameServiceInput else ipfsGatewayInput).becomeFirstResponder()
                     return true
                 }
             }
             text = prefs.prefTokenVerificationUrl
             clearButtonMode = UITextFieldViewMode.Always
+        }
+
+        // names (alice.erg) are mainnet only
+        val nameServiceLabel = Body1Label().apply {
+            text = texts.get(STRING_LABEL_NAME_SERVICE_URL)
+            isHidden = !isErgoMainNet
+        }
+        nameServiceInput = EndIconTextField().apply {
+            returnKeyType = UIReturnKeyType.Next
+            delegate = object : UITextFieldDelegateAdapter() {
+                override fun shouldReturn(textField: UITextField?): Boolean {
+                    ipfsGatewayInput.becomeFirstResponder()
+                    return true
+                }
+            }
+            text = prefs.prefNameServiceUrl
+            clearButtonMode = UITextFieldViewMode.Always
+            isHidden = !isErgoMainNet
         }
 
         val ipfsGatewayTitle = Body1Label().apply {
@@ -142,6 +163,7 @@ class ConnectionSettingsViewController : ViewControllerWithKeyboardLayoutGuide()
                 nodeApiInput.text = prefs.getDefaultNodeApiUrl()
                 explorerApiInput.text = getDefaultExplorerApiUrl()
                 tokenVerificationInput.text = prefs.defaultTokenVerificationUrl
+                nameServiceInput.text = prefs.defaultNameServiceUrl
                 ipfsGatewayInput.text = prefs.defaultIpfsGatewayUrl
                 preferNodeApiSwitch.isOn = false
             }
@@ -160,6 +182,8 @@ class ConnectionSettingsViewController : ViewControllerWithKeyboardLayoutGuide()
                     nodeDetectionState,
                     tokenVerificationLabel,
                     tokenVerificationInput,
+                    nameServiceLabel,
+                    nameServiceInput,
                     ipfsGatewayTitle,
                     ipfsGatewayInput,
                     buttonContainer
@@ -174,6 +198,7 @@ class ConnectionSettingsViewController : ViewControllerWithKeyboardLayoutGuide()
                 setCustomSpacing(DEFAULT_MARGIN * 2, preferNodeApiContainer)
                 setCustomSpacing(DEFAULT_MARGIN, nodeDetectionState)
                 setCustomSpacing(DEFAULT_MARGIN * 2, tokenVerificationInput)
+                setCustomSpacing(DEFAULT_MARGIN * 2, nameServiceInput)
             }
 
         val scrollView = stackView.wrapInVerticalScrollView()

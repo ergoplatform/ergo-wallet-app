@@ -38,6 +38,8 @@ import org.ergoplatform.getSerializedXpubKeyFromMnemonic
 import org.ergoplatform.isErgoMainNet
 import org.ergoplatform.isValidErgoAddress
 import org.ergoplatform.loadAppKitMnemonicWordList
+import org.ergoplatform.names.isName
+import org.ergoplatform.names.lookUpNameInDirectory
 import org.ergoplatform.persistance.AppDatabase
 import org.ergoplatform.persistance.DbInitializer
 import org.ergoplatform.persistance.ENC_TYPE_PASSWORD
@@ -72,6 +74,13 @@ import javax.net.ssl.TrustManagerFactory
  */
 object IosMobiVmSmokeTest {
 
+    /** Mainnet at height 1,928,882: the registrar's R5, and the proof of aco.erg against it. */
+    private const val MEW_DIRECTORY =
+        "645c4ffd656fcec9087542907f1734df9b4d1313d9f8e2778978b1746e853e13e40803200120"
+    private const val MEW_PROOF_ACO =
+        "038b3e72d80c5eb4c18347e80f0a62621686201577851c047f82c77a97777c69de03059f58b68caf3e215e0168015379b8a1b208421959ab8068674e5c8f803f556503132db97d3d1880e2538b18376fe4a971564101dd0773b6b1c746087f1767f39602e3bbb003683cfb35aece15dc70baaea5bd20e134f0e184452021e60ed8de546fe5552eb105440dc5f6c5e4b44332fd8090bcb81d0942bb4e9b63561193e0025366b069fcfb7316046a0f3cfda6e98d5ed727d97fcb8c7f8007303ae1985f4172038f3ccf2bda87252d1b89db941741abb7a80b9f80634af4dc64f97cff5b17a8d2010331c73dc8972a3eb8a5b8986686e8e3bbe1a3e6f958d8839405d7e5c01d8e37bfff03d978c3b61135f39b6ecf9044ddbfc11e5ccc87f561b5cb57f68443b05bbd9666ff0100ff0438"
+    private const val MEW_TOKEN_ACO = "66b069fcfb7316046a0f3cfda6e98d5ed727d97fcb8c7f8007303ae1985f4172"
+
     private const val TEST_MNEMONIC =
         "slow silly start wash bundle suffer bulb ancient height spin express remind today effort helmet"
 
@@ -90,6 +99,7 @@ object IosMobiVmSmokeTest {
             verifyTlsAndSecurityProviders()
             verifyScala212AppKitAndSigmaProving()
             verifySqliteAndSqlDelightPersistence()
+            verifyMewNamesChecks()
 
             println("[IosMobiVmSmokeTest] ALL MobiVM 3.0.0 + Scala 2.12 + AppKit 6.0.1 checks PASSED!")
             System.out.flush()
@@ -297,6 +307,24 @@ object IosMobiVmSmokeTest {
             isErgoMainNet = prevMainNet
         }
         println("[IosMobiVmSmokeTest] Scala 2.12 + AppKit 6.0.1 + Sigma 6.0.6 proving OK")
+    }
+
+    private fun verifyMewNamesChecks() {
+        val prevMainNet = isErgoMainNet
+        try {
+            isErgoMainNet = true
+            // the name rule counts emoji by code point and writes their DNS form (Punycode)
+            check(isName("Aco.ERG") && isName("\uD83D\uDC31.erg") && !isName("\uD83C\uDD30.erg"))
+            check(!isName("\uD83D\uDC31".repeat(64) + ".erg"))
+
+            // Registrar V6's directory on mainnet (scrypto AVL verifier, blake2b256)
+            check(lookUpNameInDirectory(MEW_DIRECTORY, MEW_PROOF_ACO, "aco.erg") == MEW_TOKEN_ACO)
+            val forged = MEW_PROOF_ACO.replaceRange(100, 102, "00")
+            check(runCatching { lookUpNameInDirectory(MEW_DIRECTORY, forged, "aco.erg") }.isFailure)
+        } finally {
+            isErgoMainNet = prevMainNet
+        }
+        println("[IosMobiVmSmokeTest] Mew Names directory proof OK")
     }
 
     private fun verifySqliteAndSqlDelightPersistence() {

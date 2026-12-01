@@ -4,6 +4,10 @@ import org.ergoplatform.api.*
 import org.ergoplatform.appkit.Address
 import org.ergoplatform.explorer.client.DefaultApi
 import org.ergoplatform.explorer.client.model.*
+import org.ergoplatform.names.DEFAULT_NAME_SERVICE_URL
+import org.ergoplatform.names.NameResolver
+import org.ergoplatform.names.NameService
+import org.ergoplatform.names.NodeNameChain
 import org.ergoplatform.persistance.PreferencesProvider
 import org.ergoplatform.restapi.client.*
 import retrofit2.Call
@@ -16,7 +20,8 @@ open class ApiServiceManager(
     private val defaultApi: DefaultApi,
     private val nodeApiUrl: String,
     val preferNodeAsExplorer: Boolean,
-    private val tokenVerificationApi: TokenVerificationApi
+    private val tokenVerificationApi: TokenVerificationApi,
+    private val nameServiceUrl: String = DEFAULT_NAME_SERVICE_URL,
 ) : ErgoExplorerApi, TokenVerificationApi, ErgoNodeApi {
 
     private val nodeTransactionsApi by lazy {
@@ -27,6 +32,14 @@ open class ApiServiceManager(
     }
     private val nodeBlockchainApi by lazy {
         buildRetrofitForNode(BlockchainApi::class.java, nodeApiUrl)
+    }
+    private val nodeInfoApi by lazy {
+        buildRetrofitForNode(InfoApi::class.java, nodeApiUrl)
+    }
+
+    /** Resolves Mew Names, checking every answer against this node. */
+    open val nameResolver: NameResolver by lazy {
+        NameService(nameServiceUrl, NodeNameChain(nodeBoxesApi, nodeInfoApi))
     }
 
     fun getTotalBalanceForAddress(publicAddress: String, useNode: Boolean): Call<TotalBalance> =
@@ -138,7 +151,8 @@ open class ApiServiceManager(
                     defaultApi,
                     preferences.prefNodeUrl,
                     preferences.isPreferNodeExplorer,
-                    tokenVerificationApi
+                    tokenVerificationApi,
+                    preferences.prefNameServiceUrl,
                 )
             }
             return ergoApiService!!

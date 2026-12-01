@@ -2,6 +2,7 @@ package org.ergoplatform.persistance
 
 import org.ergoplatform.getDefaultExplorerApiUrl
 import org.ergoplatform.isErgoMainNet
+import org.ergoplatform.names.DEFAULT_NAME_SERVICE_URL
 
 const val NAME_SHAREDPREFS = "ergowallet"
 const val KEY_FIAT_CURRENCY = "fiatCurrency"
@@ -13,6 +14,7 @@ const val KEY_EXPLORER_API_URL = "explorerApiUrl"
 const val KEY_PREFER_NODE_EXPLORER = "preferNodeExplorerApi"
 const val KEY_IPFS_GATEWAY_URL = "ipfsGatewayUrl"
 const val KEY_TOKEN_VERIFY_URL = "tokenVerificationUrl"
+const val KEY_NAME_SERVICE_URL = "nameServiceUrl"
 const val KEY_DOWNLOAD_NFT_CONTENT = "downloadNftContent"
 const val KEY_SEND_TX_MESSAGES = "sendTxMessages"
 const val KEY_INPUT_FIAT_AMOUNT = "inputFiatAmount"
@@ -147,6 +149,15 @@ abstract class PreferencesProvider {
             }
 
             saveString(KEY_TOKEN_VERIFY_URL, tokenVerificationUrl)
+        }
+
+    val defaultNameServiceUrl = DEFAULT_NAME_SERVICE_URL
+
+    /** Root of the name resolver's API, which serves `/v1/resolve`. */
+    var prefNameServiceUrl: String
+        get() = getString(KEY_NAME_SERVICE_URL, DEFAULT_NAME_SERVICE_URL)
+        set(value) {
+            saveString(KEY_NAME_SERVICE_URL, value.trim().ifEmpty { DEFAULT_NAME_SERVICE_URL })
         }
 
     var lastRefreshMs: Long

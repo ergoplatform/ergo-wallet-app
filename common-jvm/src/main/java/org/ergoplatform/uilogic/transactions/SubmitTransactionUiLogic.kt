@@ -102,6 +102,12 @@ abstract class SubmitTransactionUiLogic {
 
         notifyUiLocked(true)
         coroutineScope.launch {
+            checkBeforeSending(texts)?.let { error ->
+                notifyUiLocked(false)
+                notifyHasErgoTxResult(SendTransactionResult(false, errorMsg = error))
+                return@launch
+            }
+
             val ergoTxResult: SendTransactionResult
             withContext(Dispatchers.IO) {
                 val signingResult = coldSigningResponseFromQrChunks(qrCodes)
@@ -119,6 +125,12 @@ abstract class SubmitTransactionUiLogic {
         }
 
     }
+
+    /**
+     * Runs after the user confirmed the transaction, right before it is signed or, for a cold
+     * wallet, sent. Returns why it must not be sent, or `null` to go on.
+     */
+    open suspend fun checkBeforeSending(texts: StringProvider): String? = null
 
     protected suspend fun transactionSubmitted(
         ergoTxResult: SendTransactionResult,

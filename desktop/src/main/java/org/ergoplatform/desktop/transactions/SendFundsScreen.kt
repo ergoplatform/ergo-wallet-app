@@ -27,6 +27,7 @@ import org.ergoplatform.mosaik.labelStyle
 import org.ergoplatform.mosaik.model.ui.text.LabelStyle
 import org.ergoplatform.persistance.WalletAddress
 import org.ergoplatform.persistance.WalletConfig
+import org.ergoplatform.transactions.MessageSeverity
 import org.ergoplatform.uilogic.*
 import org.ergoplatform.uilogic.transactions.SendFundsUiLogic
 import org.ergoplatform.wallet.isReadOnly
@@ -40,6 +41,7 @@ fun SendFundsScreen(
     amountToSend: MutableState<TextFieldValue>,
     amountsChangedCount: Int,
     recipientError: MutableState<Boolean>,
+    receiverNameChangedCount: Int,
     amountError: MutableState<Boolean>,
     tokensChosen: List<String>,
     tokensError: MutableState<Boolean>,
@@ -123,6 +125,11 @@ fun SendFundsScreen(
                 }
 
                 val readOnly = addressLabelState.value != null
+                // the address a name pays, or why it can't be paid
+                val nameHint = remember(receiverNameChangedCount, recipientAddressString) {
+                    uiLogic.getReceiverNameHint(Application.texts)
+                }
+                val nameError = nameHint?.second == MessageSeverity.ERROR
 
                 OutlinedTextField(
                     addressLabelState.value?.let { TextFieldValue(it) } ?: recipientAddress.value,
@@ -135,7 +142,7 @@ fun SendFundsScreen(
                     },
                     Modifier.fillMaxWidth().padding(top = defaultPadding / 2),
                     singleLine = true,
-                    isError = recipientError.value,
+                    isError = recipientError.value || nameError,
                     label = { Text(Application.texts.getString(STRING_LABEL_RECEIVER_ADDRESS)) },
                     colors = appTextFieldColors(),
                     trailingIcon = {
@@ -151,6 +158,16 @@ fun SendFundsScreen(
                     },
                     readOnly = readOnly,
                 )
+
+                nameHint?.let { (message, _) ->
+                    Text(
+                        message,
+                        Modifier.padding(horizontal = defaultPadding / 2),
+                        style = labelStyle(LabelStyle.BODY2),
+                        color = if (nameError) MaterialTheme.colors.error
+                        else MosaikStyleConfig.secondaryLabelColor,
+                    )
+                }
 
                 OutlinedTextField(
                     purposeMessage.value,

@@ -35,6 +35,7 @@ import org.ergoplatform.persistance.IAddressWithLabel
 import org.ergoplatform.persistance.TokenPrice
 import org.ergoplatform.persistance.WalletToken
 import org.ergoplatform.tokens.isSingularToken
+import org.ergoplatform.transactions.MessageSeverity
 import org.ergoplatform.utils.formatTokenPriceToString
 import org.ergoplatform.wallet.addresses.getAddressLabel
 import org.ergoplatform.wallet.getNumOfAddresses
@@ -112,6 +113,9 @@ class SendFundsFragment : SubmitTransactionFragment(), ChooseAddressDialogCallba
         viewModel.tokensChosenLiveData.observe(viewLifecycleOwner, {
             refreshTokensList()
         })
+        viewModel.receiverNameChanged.observe(viewLifecycleOwner) {
+            showReceiverNameHint()
+        }
         viewModel.errorMessageLiveData.observe(viewLifecycleOwner, {
             MaterialAlertDialogBuilder(requireContext())
                 .setMessage(it)
@@ -345,7 +349,9 @@ class SendFundsFragment : SubmitTransactionFragment(), ChooseAddressDialogCallba
         val checkResponse = viewModel.uiLogic.checkCanMakePayment(Preferences(requireContext()))
 
         if (checkResponse.receiverError) {
-            binding.tvReceiver.error = getString(R.string.error_receiver_address)
+            binding.tvReceiver.error = viewModel.uiLogic.getReceiverErrorMessage(
+                AndroidStringProvider(requireContext())
+            )
             binding.tvReceiver.editText?.requestFocus()
         }
         if (checkResponse.messageError) {
@@ -424,6 +430,18 @@ class SendFundsFragment : SubmitTransactionFragment(), ChooseAddressDialogCallba
         tvReceiverShowsLabel = false
         binding.tvReceiver.editText?.setText(recipientAddress)
         checkRecipientLabel()
+    }
+
+    /** Shows the address a name entered as receiver pays, or why it can't be paid. */
+    private fun showReceiverNameHint() {
+        val hint = viewModel.uiLogic.getReceiverNameHint(AndroidStringProvider(requireContext()))
+        if (hint?.second == MessageSeverity.ERROR) {
+            binding.tvReceiver.helperText = null
+            binding.tvReceiver.error = hint.first
+        } else {
+            binding.tvReceiver.error = null
+            binding.tvReceiver.helperText = hint?.first
+        }
     }
 
     private fun checkRecipientLabel() {
