@@ -39,7 +39,7 @@ open class ApiServiceManager(
 
     /** Resolves Mew Names, checking every answer against this node. */
     open val nameResolver: NameResolver by lazy {
-        NameService(nameServiceUrl, NodeNameChain(nodeBoxesApi, nodeInfoApi))
+        NameService(nameServiceUrl, NodeNameChain({ nodeBoxesApi }, { nodeInfoApi }))
     }
 
     fun getTotalBalanceForAddress(publicAddress: String, useNode: Boolean): Call<TotalBalance> =

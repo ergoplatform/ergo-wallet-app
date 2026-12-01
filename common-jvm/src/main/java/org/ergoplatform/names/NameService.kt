@@ -26,7 +26,9 @@ import java.util.concurrent.TimeUnit
  * Finance's by default, or any server running its open-source service) points to the registrar
  * box and the name's record box, with a proof from the registrar's directory of names. The wallet
  * reads both boxes from its own node and takes every fact from them, so a resolver can't answer
- * anything the chain doesn't say.
+ * anything the chain doesn't say. A box's id is the hash of its contents, so the node, or anyone
+ * between it and the wallet, can't alter the boxes the resolver named either: it can only say
+ * whether they are unspent, and how high the chain is.
  */
 
 const val DEFAULT_NAME_SERVICE_URL = "https://names.mewfinance.com/api"
@@ -93,7 +95,10 @@ interface NameResolver {
     suspend fun resolve(input: String): NameResolution
 }
 
-/** A confirmed, unspent box as the wallet's node reports it. Registers are serialized, in hex. */
+/**
+ * A confirmed, unspent box as the wallet's node reports it. [boxId] is computed from the box's
+ * contents, not copied from the node's answer. Registers are serialized, in hex.
+ */
 data class NameChainBox(
     val boxId: String,
     val ergoTree: String,

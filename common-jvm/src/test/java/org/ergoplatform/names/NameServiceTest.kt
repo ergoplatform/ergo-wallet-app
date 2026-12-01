@@ -9,8 +9,11 @@ import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
 import okhttp3.mockwebserver.RecordedRequest
 import org.ergoplatform.ApiServiceManager
+import org.ergoplatform.appkit.impl.InputBoxImpl
+import org.ergoplatform.appkit.impl.ScalaBridge
 import org.ergoplatform.isErgoMainNet
 import org.ergoplatform.names.NameLookupException.Reason
+import org.ergoplatform.restapi.client.ErgoTransactionOutput
 import org.ergoplatform.restapi.client.InfoApi
 import org.ergoplatform.restapi.client.UtxoApi
 import org.junit.After
@@ -19,6 +22,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Before
 import org.junit.Test
+import org.mockito.kotlin.mock
 import java.security.MessageDigest
 
 /**
@@ -88,8 +92,8 @@ class NameServiceTest {
         return NameService(
             resolverUrl,
             NodeNameChain(
-                ApiServiceManager.buildRetrofitForNode(UtxoApi::class.java, nodeUrl),
-                ApiServiceManager.buildRetrofitForNode(InfoApi::class.java, nodeUrl),
+                { ApiServiceManager.buildRetrofitForNode(UtxoApi::class.java, nodeUrl) },
+                { ApiServiceManager.buildRetrofitForNode(InfoApi::class.java, nodeUrl) },
             )
         )
     }
@@ -197,53 +201,68 @@ class NameServiceTest {
     }
 
     @Test
+    fun rejectsABoxAlteredOnItsWayFromTheNode() {
+        // aco.erg's record box with hq3r.erg's address, under the id the resolver named
+        editBox(ACO_BOX_ID) { register("R5", box(HQ3R_BOX_ID)["additionalRegisters"].asJsonObject["R5"].asString) }
+        assertFails(Reason.UNVERIFIED)
+        boxes[ACO_BOX_ID] = fixture("record-box-aco.json")
+
+        editBox(REGISTRAR_BOX_ID) { addProperty("value", 1_000_000_000L) }
+        assertFails(Reason.UNVERIFIED)
+    }
+
+    @Test
     fun rejectsAForgedRecordBox() {
         // the same contract and registers, but a token minted to look like the record NFT
-        editBox(ACO_BOX_ID) {
+        pointToRecordBox(ACO, forgeBox(ACO_BOX_ID) {
             add("assets", JsonArray().apply {
                 add(JsonObject().apply {
                     addProperty("tokenId", "ee".repeat(32))
                     addProperty("amount", 1)
                 })
             })
-        }
+        })
         assertFails(Reason.UNVERIFIED)
     }
 
     @Test
     fun rejectsARecordBoxNotGuardedByTheRecordContract() {
         // the record NFT in a box anyone holding the key can spend
-        editBox(ACO_BOX_ID) { addProperty("ergoTree", P2PK_TREE) }
+        pointToRecordBox(ACO, forgeBox(ACO_BOX_ID) { addProperty("ergoTree", P2PK_TREE) })
         assertFails(Reason.UNVERIFIED)
     }
 
     @Test
     fun rejectsARecordForAnotherName() {
-        editBox(ACO_BOX_ID) { register("R7", box(HQ3R_BOX_ID)["additionalRegisters"].asJsonObject["R7"].asString) }
+        pointToRecordBox(ACO, forgeBox(ACO_BOX_ID) {
+            register("R7", box(HQ3R_BOX_ID)["additionalRegisters"].asJsonObject["R7"].asString)
+        })
         assertFails(Reason.UNVERIFIED)
     }
 
     @Test
     fun rejectsARecordWithoutAPayableAddress() {
-        editBox(ACO_BOX_ID) { register("R5", "0e0100") }
+        pointToRecordBox(ACO, forgeBox(ACO_BOX_ID) { register("R5", "0e0100") })
         assertFails(Reason.UNVERIFIED)
     }
 
     @Test
     fun rejectsARegistrarThatIsNotTheRegistry() {
-        editBox(REGISTRAR_BOX_ID) {
+        val forged = forgeBox(REGISTRAR_BOX_ID) {
             getAsJsonArray("assets").add(JsonObject().apply {
                 addProperty("tokenId", "ee".repeat(32))
                 addProperty("amount", 5)
             })
         }
+        editAnswer(ACO) { addProperty("registrarBoxId", forged) }
         assertFails(Reason.UNVERIFIED)
     }
 
     @Test
     fun rejectsARegistrarWithAnotherDirectory() {
         val directory = box(REGISTRAR_BOX_ID)["additionalRegisters"].asJsonObject["R5"].asString
-        editBox(REGISTRAR_BOX_ID) { register("R5", directory.replaceRange(10, 12, "00")) }
+        val forged = forgeBox(REGISTRAR_BOX_ID) { register("R5", directory.replaceRange(10, 12, "00")) }
+        editAnswer(ACO) { addProperty("registrarBoxId", forged) }
         assertFails(Reason.UNVERIFIED)
     }
 
@@ -255,9 +274,9 @@ class NameServiceTest {
 
     @Test
     fun rejectsAnExpiryTheContractCantProduce() {
-        editBox(ACO_BOX_ID) {
+        pointToRecordBox(ACO, forgeBox(ACO_BOX_ID) {
             addProperty("creationHeight", EXPIRY - NameRegistry.MAX_EXPIRY_AHEAD - 1)
-        }
+        })
         assertEquals(NameResolution.Unresolved(ACO, NameResolution.Status.INVALID), resolve(ACO))
     }
 
@@ -297,6 +316,20 @@ class NameServiceTest {
     }
 
     @Test
+    fun failsTheLookupNotTheCallerOnANodeUrlThatIsNotValid() {
+        // Connection settings take a node URL without a scheme
+        val resolver = ApiServiceManager(
+            mock(), "127.0.0.1:9053", false, mock(), server.url("/api").toString()
+        ).nameResolver
+        try {
+            runBlocking { resolver.resolve(ACO) }
+            fail("Resolved without a node")
+        } catch (e: NameLookupException) {
+            assertEquals(Reason.UNAVAILABLE, e.reason)
+        }
+    }
+
+    @Test
     fun asksTheResolverInSettings() {
         val result = runBlocking { service(server.url("/other/api/").toString()).resolve(ACO) }
         assertEquals(ACO_ADDRESS, (result as NameResolution.Resolved).address)
@@ -322,9 +355,27 @@ class NameServiceTest {
         answers[name] = code to json(body).apply(edit).toString()
     }
 
+    /** Changes a box but serves it under its old id, as a node or a connection to it could. */
     private fun editBox(boxId: String, edit: JsonObject.() -> Unit) {
         boxes[boxId] = box(boxId).apply(edit).toString()
     }
+
+    /**
+     * A copy of a box with [edit] made, served under the id its contents hash to, like a box anyone
+     * can make on chain. Returns its id.
+     */
+    private fun forgeBox(boxId: String, edit: JsonObject.() -> Unit): String {
+        val forged = box(boxId).apply(edit)
+        val output = Gson().fromJson(forged, ErgoTransactionOutput::class.java)
+        val id = InputBoxImpl(ScalaBridge.isoErgoTransactionOutput().to(output)).id.toString()
+        assertTrue(id != boxId)
+        boxes[id] = forged.apply { addProperty("boxId", id) }.toString()
+        return id
+    }
+
+    /** The resolver points [name] to [boxId], a box it didn't get from the registrar's directory. */
+    private fun pointToRecordBox(name: String, boxId: String) =
+        editAnswer(name) { addProperty("recordBoxId", boxId) }
 
     private fun JsonObject.register(register: String, value: String) =
         getAsJsonObject("additionalRegisters").addProperty(register, value)

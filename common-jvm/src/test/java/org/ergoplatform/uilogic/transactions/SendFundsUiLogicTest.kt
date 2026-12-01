@@ -184,6 +184,29 @@ class SendFundsUiLogicTest {
         }
     }
 
+    @Test
+    fun opensWithANodeUrlThatIsNotValid() {
+        runBlocking {
+            // Connection settings take a node URL without a scheme; nothing here is reachable
+            val apiServiceManager = ApiServiceManager(
+                mock(), "127.0.0.1:9053", false, mock(), "http://127.0.0.1:9/api"
+            )
+            val uiLogic = TestSendFundsUiLogic()
+            uiLogic.initWallet(
+                TestUiWallet.getSingleWalletSingleAddressDbProvider(1), apiServiceManager, 1, 0, null
+            )
+            delay(100)
+            uiLogic.setAmountToSendErg(ErgoAmount(Parameters.MinChangeValue))
+
+            uiLogic.receiverAddress = ADDRESS_A
+            assertTrue(uiLogic.checkCanMakePayment(TestPreferencesProvider()).canPay)
+
+            uiLogic.receiverAddress = NAME
+            waitForLookup()
+            assertEquals(STRING_ERROR_NAME_UNAVAILABLE, uiLogic.getReceiverErrorMessage(texts))
+        }
+    }
+
     private suspend fun waitForLookup() = delay(600)
 
     private fun resolved(name: String, address: String) =
