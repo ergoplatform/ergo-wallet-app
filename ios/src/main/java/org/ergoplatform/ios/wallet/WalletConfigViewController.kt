@@ -155,8 +155,11 @@ class WalletConfigViewController(private val walletId: Int) : ViewControllerWith
     private fun onDisplayXpubClicked() {
         uiLogic.wallet?.secretStorage?.let {
             startAuthFlow(uiLogic.wallet!!) { signingSecrets ->
-                val xpubkey = getSerializedXpubKeyFromMnemonic(signingSecrets)
-                signingSecrets.clearMemory()
+                val xpubkey = try {
+                    getSerializedXpubKeyFromMnemonic(signingSecrets)
+                } finally {
+                    signingSecrets.clearMemory()
+                }
                 displayXpub(xpubkey)
             }
         } ?: uiLogic.wallet?.extendedPublicKey?.let {
@@ -172,7 +175,11 @@ class WalletConfigViewController(private val walletId: Int) : ViewControllerWith
         uiLogic.wallet?.let {
             startAuthFlow(it) { signingSecrets ->
                 val texts = getAppDelegate().texts
-                val mnemonic = signingSecrets.mnemonic.toStringUnsecure()
+                val mnemonic = try {
+                    signingSecrets.mnemonic.toStringUnsecure()
+                } finally {
+                    signingSecrets.clearMemory()
+                }
                 val alert =
                     UIAlertController(texts.get(STRING_BUTTON_DISPLAY_MNEMONIC), mnemonic, UIAlertControllerStyle.Alert)
                 alert.addAction(UIAlertAction(texts.get(STRING_BUTTON_COPY), UIAlertActionStyle.Default) {

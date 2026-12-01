@@ -131,10 +131,12 @@ class MosaikViewController(
             mosaikRuntime.viewTree.uiLockedState.collectLatest { locked ->
                 if (locked)
                     delay(LOCK_INDICATOR_DELAY_MS)
-                if (waitingView.isHidden == locked) runOnMainThread {
-                    waitingView.isHidden = !locked
-                    if (locked)
-                        view.endEditing(true)
+                runOnMainThread {
+                    if (waitingView.isHidden == locked) {
+                        waitingView.isHidden = !locked
+                        if (locked)
+                            view.endEditing(true)
+                    }
                 }
             }
         }

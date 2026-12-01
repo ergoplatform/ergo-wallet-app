@@ -174,11 +174,12 @@ class SaveWalletFragmentDialog : FullScreenFragmentDialog(), PasswordDialogCallb
     private fun saveToDbAndNavigateToWallet(encType: Int, secretStorage: ByteArray) {
 
         val context = requireContext()
+        val displayName = binding.inputWalletName.editText!!.text.toString()
         GlobalScope.launch(Dispatchers.IO) {
             // make sure not to use dialog context within this block
             viewModel.uiLogic!!.suspendSaveToDb(
                 RoomWalletDbProvider(AppDatabase.getInstance(context)),
-                binding.inputWalletName.editText!!.text.toString(),
+                displayName,
                 encType,
                 secretStorage
             )

@@ -106,7 +106,10 @@ class TransactionInfoViewController(
                 }
 
             } else runOnMainThread {
-                buildSimpleAlertController("", prompt.errorMsg!!, appDelegate.texts)
+                presentViewController(
+                    buildSimpleAlertController("", prompt.errorMsg!!, appDelegate.texts),
+                    true
+                ) {}
             }
         }
     }

@@ -198,10 +198,11 @@ class SaveWalletViewController(
 
     @OptIn(DelicateCoroutinesApi::class)
     private fun saveToDbAndDismissController(encType: Int, secretStorage: ByteArray) {
+        val displayName = nameInputField.text ?: ""
         GlobalScope.launch(Dispatchers.IO) {
             val appDelegate = getAppDelegate()
             uiLogic.suspendSaveToDb(
-                appDelegate.database.walletDbProvider, nameInputField.text,
+                appDelegate.database.walletDbProvider, displayName,
                 encType, secretStorage
             )
         }
