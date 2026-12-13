@@ -10,7 +10,6 @@ import org.ergoplatform.ios.tokens.ThumbnailContainer
 import org.ergoplatform.ios.ui.*
 import org.ergoplatform.mosaik.LabelFormatter
 import org.ergoplatform.mosaik.TreeElement
-import org.ergoplatform.mosaik.model.ui.ForegroundColor
 import org.ergoplatform.mosaik.model.ui.MarkDown
 import org.ergoplatform.mosaik.model.ui.layout.HAlignment
 import org.ergoplatform.mosaik.model.ui.text.*
@@ -40,7 +39,7 @@ class LabelViewHolder(treeElement: TreeElement, mosaikViewElement: StyleableText
     init {
         labelView.apply {
             setLabelText(LabelFormatter.getFormattedText(mosaikViewElement, treeElement))
-            textColor = mosaikViewElement.textColor.toTextUiColor()
+            textColor = mosaikViewElement.textColor.toUiColor()
             setTextLabelProperties(mosaikViewElement)
 
             if (isExpandable) {
@@ -94,13 +93,6 @@ class LabelViewHolder(treeElement: TreeElement, mosaikViewElement: StyleableText
         get() = isExpandable || super.handlesClicks
 }
 
-private fun ForegroundColor.toTextUiColor() =
-    when (this) {
-        ForegroundColor.PRIMARY -> uiColorErgo
-        ForegroundColor.DEFAULT -> UIColor.label()
-        ForegroundColor.SECONDARY -> UIColor.secondaryLabel()
-    }
-
 private fun LabelStyle.toUiLabelView() =
     when (this) {
         LabelStyle.BODY1 -> Body1Label()
@@ -110,7 +102,21 @@ private fun LabelStyle.toUiLabelView() =
         LabelStyle.BODY2BOLD -> Body2BoldLabel()
         LabelStyle.HEADLINE1 -> Headline1Label()
         LabelStyle.HEADLINE2 -> Headline2Label()
+        LabelStyle.CAPTION -> CaptionLabel()
+        LabelStyle.MONOSPACE -> MonospaceLabel()
     }
+
+private class CaptionLabel : ThemedLabel() {
+    override fun getFontSize() = 13.0
+}
+
+private class MonospaceLabel : ThemedLabel() {
+    override fun getFontSize() = 15.0
+
+    init {
+        font = UIFont.getMonospacedSystemFont(getFontSize(), UIFontWeight.Regular.value())
+    }
+}
 
 private fun UILabel.setTextLabelProperties(mosaikViewElement: TextLabel<*>) {
     numberOfLines = mosaikViewElement.maxLines.toLong()
@@ -153,6 +159,10 @@ class ButtonHolder(treeElement: TreeElement) : UiViewHolder(
             Button.ButtonStyle.PRIMARY -> PrimaryButton(text)
             Button.ButtonStyle.SECONDARY -> CommonButton(text)
             Button.ButtonStyle.TEXT -> TextButton(text)
+            Button.ButtonStyle.DESTRUCTIVE -> CommonButton(text).apply {
+                backgroundColor = UIColor.systemRed()
+                setTitleColor(UIColor.white(), UIControlState.Normal)
+            }
         }.apply {
             val padding = DEFAULT_MARGIN / 2
             layoutMargins = UIEdgeInsets(padding, padding, padding, padding)

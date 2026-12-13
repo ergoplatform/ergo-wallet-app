@@ -93,11 +93,7 @@ class IconImageViewHolder(
             fixedHeight(size)
             fixedWidth(size)
             enforceKeepIntrinsicWidth()
-            tintColor = when (mosaikViewElement.tintColor) {
-                ForegroundColor.PRIMARY -> uiColorErgo
-                ForegroundColor.DEFAULT -> UIColor.label()
-                ForegroundColor.SECONDARY -> UIColor.secondaryLabel()
-            }
+            tintColor = mosaikViewElement.tintColor.toUiColor()
 
             image = mosaikViewElement.iconType.getUiImage()
         }
@@ -129,6 +125,13 @@ fun IconType.getUiImage() = getIosSystemImage(
         IconType.QR_CODE -> IMAGE_QR_CODE
         IconType.QR_SCAN -> IMAGE_QR_SCAN
         IconType.SEARCH -> IMAGE_SEARCH
+        IconType.CHECK -> "checkmark"
+        IconType.CHECK_CIRCLE -> "checkmark.circle"
+        IconType.CLOCK -> "clock"
+        IconType.OPEN_EXTERNAL -> IMAGE_OPEN_BROWSER
+        IconType.SWAP_VERTICAL -> "arrow.up.arrow.down"
+        IconType.LOCK -> "lock"
+        IconType.CHART -> "chart.bar"
     },
     UIImageSymbolScale.Small
 )

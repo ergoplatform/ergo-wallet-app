@@ -1,6 +1,7 @@
 package org.ergoplatform
 
 import junit.framework.TestCase
+import java.util.concurrent.CancellationException
 
 class ErgoFacadeNodeRetryTest : TestCase() {
 
@@ -49,12 +50,52 @@ class ErgoFacadeNodeRetryTest : TestCase() {
         val lastFailure = IllegalArgumentException("last")
 
         try {
-            sendToFirstAvailableNode(listOf("preferred", "fallback")) {
+            sendToFirstAvailableNode<String>(listOf("preferred", "fallback")) {
                 if (it == "preferred") throw firstFailure else throw lastFailure
             }
             fail("Expected the final node failure")
-        } catch (t: Throwable) {
+        } catch (t: IllegalArgumentException) {
             assertSame(lastFailure, t)
+        }
+    }
+
+    fun testNoConfiguredNodesDoesNotTryToSend() {
+        val nodes = buildNodeBroadcastSequence(" ", listOf("", " / "))
+        try {
+            sendToFirstAvailableNode(nodes) { fail("Unexpected send") }
+            fail("Expected a configuration error")
+        } catch (e: IllegalStateException) {
+            assertEquals("No node URL configured", e.message)
+        }
+    }
+
+    fun testCancellationDoesNotBroadcastToAnotherNode() {
+        val attemptedNodes = mutableListOf<String>()
+        val cancelled = CancellationException("cancelled")
+        try {
+            sendToFirstAvailableNode<String>(listOf("preferred", "fallback")) {
+                attemptedNodes.add(it)
+                throw cancelled
+            }
+            fail("Expected cancellation")
+        } catch (e: CancellationException) {
+            assertSame(cancelled, e)
+        }
+        assertEquals(listOf("preferred"), attemptedNodes)
+    }
+
+    fun testInterruptionStopsRetriesAndPreservesInterruptFlag() {
+        try {
+            sendToFirstAvailableNode<String>(listOf("preferred", "fallback")) {
+                if (it == "preferred") throw InterruptedException()
+                fail("Unexpected fallback after interruption")
+                "tx-id"
+            }
+            fail("Expected interruption")
+        } catch (e: InterruptedException) {
+            assertTrue(Thread.currentThread().isInterrupted)
+        } finally {
+            Thread.interrupted()
         }
     }
 }

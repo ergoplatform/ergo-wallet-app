@@ -1,5 +1,6 @@
 package org.ergoplatform.ios.mosaik
 
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
@@ -195,7 +196,14 @@ class DropDownViewHolder(treeElement: TreeElement) :
     private val entriesList = mosaikElement.entries.map { Pair(it.key, it.value) }
 
     private var currentSelectedInPicker = -1
-    private val isActionController = entriesList.size < 5
+
+    // with details, images or search the entries are chosen from a list
+    private val isChooser = mosaikElement.opensChooser()
+    private val isActionController = !isChooser && entriesList.size < 5
+    private val selectedImageView = if (mosaikElement.entryImages.isNotEmpty())
+        UIImageView(CGRect(6.0, 0.0, 26.0, 26.0)).apply {
+            contentMode = UIViewContentMode.ScaleAspectFit
+        } else null
 
     init {
         val stackView = uiView as UIStackView
@@ -219,7 +227,22 @@ class DropDownViewHolder(treeElement: TreeElement) :
                 ): Boolean = false
 
                 override fun shouldBeginEditing(textField: UITextField?): Boolean {
-                    return if (isActionController) {
+                    return if (isChooser) {
+                        val mosaikRuntime = treeElement.viewTree.mosaikRuntime as MosaikViewController.IosMosaikRuntime
+                        mosaikRuntime.viewController.presentViewController(
+                            MosaikChooserViewController(
+                                mosaikElement,
+                                treeElement.currentValue as? String,
+                                loadImage = { url, scope -> mosaikRuntime.downloadImage(url, scope) },
+                                onChoose = { key ->
+                                    currentSelectedInPicker = entriesList.indexOfFirst { it.first == key }
+                                    elementSelected()
+                                }
+                            ), true
+                        ) {}
+
+                        false
+                    } else if (isActionController) {
                         val mosaikRuntime = treeElement.viewTree.mosaikRuntime as MosaikViewController.IosMosaikRuntime
                         val uac = UIAlertController(
                             mosaikRuntime.formatString(StringConstant.PleaseChoose),
@@ -250,8 +273,33 @@ class DropDownViewHolder(treeElement: TreeElement) :
             })
         }
 
-        if (!isActionController)
+        if (!isActionController && !isChooser)
             setupPicker()
+
+        selectedImageView?.let { imageView ->
+            // the image of the selected entry is shown in front of its text
+            val container = UIView(CGRect(0.0, 0.0, 38.0, 26.0))
+            container.addSubview(imageView)
+            textFieldView.leftView = container
+            textFieldView.leftViewMode = UITextFieldViewMode.Always
+            showSelectedImage()
+        }
+    }
+
+    private fun showSelectedImage() {
+        val imageView = selectedImageView ?: return
+        val url = (treeElement.currentValue as? String)?.let { mosaikElement.entryImages[it] }
+        imageView.image = null
+        if (url != null) viewCoroutineScope().launch(Dispatchers.IO) {
+            val image = loadMosaikEntryImage(url, 26.0) { imageUrl, scope ->
+                treeElement.viewTree.mosaikRuntime.downloadImage(imageUrl, scope)
+            }
+            runOnMainThread {
+                // the selection may have changed meanwhile
+                if ((treeElement.currentValue as? String)?.let { mosaikElement.entryImages[it] } == url)
+                    imageView.image = image
+            }
+        }
     }
 
     private fun setupPicker() {
@@ -277,6 +325,7 @@ class DropDownViewHolder(treeElement: TreeElement) :
     private fun elementSelected() {
         treeElement.changeValueFromInput(entriesList.getOrNull(currentSelectedInPicker)?.first)
         textFieldView.text = treeElement.currentValueAsString
+        showSelectedImage()
     }
 
     override fun isFillMaxWidth(): Boolean = true
@@ -301,6 +350,43 @@ class DropDownViewHolder(treeElement: TreeElement) :
             return entriesList.size.toLong()
         }
     }
+}
+
+/**
+ * A dropdown list with style SEGMENTED: all entries next to each other
+ */
+class SegmentedViewHolder(treeElement: TreeElement) :
+    UiViewHolder(UIView(CGRect.Zero()), treeElement) {
+
+    init {
+        val mosaikElement = treeElement.element as DropDownList
+        val entriesList = mosaikElement.entries.map { Pair(it.key, it.value) }
+
+        val segmentedControl = UISegmentedControl(CGRect.Zero())
+        entriesList.forEachIndexed { index, (_, title) ->
+            segmentedControl.insertSegment(title, index.toLong(), false)
+        }
+        val currentValue = treeElement.currentValue
+        val selectedIndex = entriesList.indexOfFirst { it.first == currentValue }
+        if (selectedIndex >= 0)
+            segmentedControl.selectedSegment = selectedIndex.toLong()
+        segmentedControl.selectedSegmentTintColor = uiColorErgo
+        segmentedControl.isEnabled = mosaikElement.isEnabled
+        segmentedControl.addOnValueChangedListener {
+            mosaikViewController.lastViewInteracted = segmentedControl
+            entriesList.getOrNull(segmentedControl.selectedSegment.toInt())?.let { (key, _) ->
+                treeElement.changeValueFromInput(key)
+            }
+        }
+
+        uiView.layoutMargins = UIEdgeInsets(DEFAULT_MARGIN / 2, 0.0, DEFAULT_MARGIN / 2, 0.0)
+        uiView.addSubview(segmentedControl)
+        segmentedControl.edgesToSuperview()
+    }
+
+    override fun isFillMaxWidth(): Boolean = true
+
+    override val handlesClicks: Boolean get() = true
 }
 
 class CheckboxViewHolder(treeElement: TreeElement) :

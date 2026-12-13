@@ -2,9 +2,11 @@ package org.ergoplatform
 
 import org.ergoplatform.api.OkHttpSingleton
 import org.ergoplatform.appkit.*
+import org.ergoplatform.sdk.ErgoToken
 import org.ergoplatform.appkit.babelfee.BabelFeeOperations
 import org.ergoplatform.appkit.impl.InputBoxImpl
 import org.ergoplatform.appkit.impl.UnsignedTransactionImpl
+import org.ergoplatform.sdk.JavaHelpers
 import org.ergoplatform.explorer.client.model.TransactionInfo
 import org.ergoplatform.persistance.PreferencesProvider
 import org.ergoplatform.persistance.WalletToken
@@ -15,12 +17,13 @@ import org.ergoplatform.utils.LogUtils
 import org.ergoplatform.utils.getMessageOrName
 import org.ergoplatform.wallet.boxes.`ErgoBoxSerializer$`
 import org.ergoplatform.wallet.mnemonic.WordList
-import org.ergoplatform.wallet.secrets.ExtendedPublicKey
-import scala.collection.JavaConversions
+import org.ergoplatform.sdk.wallet.secrets.ExtendedPublicKey;
+import scala.collection.JavaConverters
 import sigmastate.interpreter.HintsBag
-import sigmastate.serialization.`SigmaSerializer$`
+import sigma.serialization.`SigmaSerializer$`
 import java.nio.charset.StandardCharsets
 import java.util.HashMap
+import java.util.concurrent.CancellationException
 import kotlin.math.max
 
 const val MNEMONIC_WORDS_COUNT = 15
@@ -50,6 +53,11 @@ internal fun <T> sendToFirstAvailableNode(
     nodeUrls.forEach { nodeUrl ->
         try {
             return send(nodeUrl)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: InterruptedException) {
+            Thread.currentThread().interrupt()
+            throw e
         } catch (e: Exception) {
             lastFailure = e
         }
@@ -133,7 +141,7 @@ fun getSerializedXpubKeyFromMnemonic(signingSecrets: SigningSecrets) =
  * loads the word list used to generate new mnemonics into a list
  */
 fun loadAppKitMnemonicWordList(): List<String> {
-    return JavaConversions.seqAsJavaList(WordList.load(Mnemonic.LANGUAGE_ID_ENGLISH).get().words())
+    return JavaConverters.seqAsJavaList(WordList.load(Mnemonic.LANGUAGE_ID_ENGLISH).get().words())
 }
 
 object ErgoFacade {
@@ -484,9 +492,9 @@ object ErgoFacade {
 
     fun refreshNodeList(prefs: PreferencesProvider) {
         val nodeUrl = prefs.prefNodeUrl
-        val peersApi = ApiServiceManager.buildRetrofitForNode(PeersApi::class.java, nodeUrl)
 
         try {
+            val peersApi = ApiServiceManager.buildRetrofitForNode(PeersApi::class.java, nodeUrl)
             val peerUrlList = peersApi.connectedPeers.execute().body()!!.map { it.restApiUrl }
             val openPeers = peerUrlList.filter { !it.isNullOrBlank() && it != nodeUrl }.distinct()
             val peersStringList =
@@ -503,7 +511,7 @@ object ErgoFacade {
     private fun getColdErgoClient() = ColdErgoClient(
         getErgoNetworkType(),
         Parameters.ColdClientMaxBlockCost,
-        Parameters.ColdClientBlockVersion
+        4 // Parameters.ColdClientBlockVersion is 3 in appkit 6.0.1; see ergoplatform/ergo-appkit#278
     )
 
     /**
@@ -523,7 +531,7 @@ object ErgoFacade {
                 ergoClient.execute { ctx ->
                     prefs.lastBlockHeight = ctx.height.toLong()
                     val signedTx = ctx.parseSignedTransaction(signedTxSerialized)
-                    val txId = ctx.sendTransaction(signedTx).trim('"')
+                    val txId = ctx.sendTransaction(signedTx).trim().trim('"').trim()
                     if (txId.isEmpty())
                         throw IllegalStateException("Node returned an empty transaction id")
                     SendTransactionResult(true, txId, signedTx)
