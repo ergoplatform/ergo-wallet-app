@@ -6,7 +6,7 @@
     android:layout_marginHorizontal="@dimen/activity_horizontal_margin"
     android:orientation="vertical">
 
-    <androidx.cardview.widget.CardView
+    <com.google.android.material.card.MaterialCardView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginVertical="@dimen/half_horizontal_margin"
@@ -23,7 +23,7 @@
                 layout="@layout/entry_address_transaction" />
         </FrameLayout>
 
-    </androidx.cardview.widget.CardView>
+    </com.google.android.material.card.MaterialCardView>
 
     <TextView
         android:id="@+id/desc_load_all"

@@ -14,7 +14,7 @@
         android:visibility="gone"
         tools:visibility="visible">
 
-        <androidx.cardview.widget.CardView
+        <com.google.android.material.card.MaterialCardView
             style="@style/width_match_parent_max_500"
             android:layout_height="wrap_content"
             android:layout_gravity="center"
@@ -126,7 +126,7 @@
                     android:text="@string/desc_save_device_encrypted" />
 
             </LinearLayout>
-        </androidx.cardview.widget.CardView>
+        </com.google.android.material.card.MaterialCardView>
     </androidx.core.widget.NestedScrollView>
 
     <ProgressBar

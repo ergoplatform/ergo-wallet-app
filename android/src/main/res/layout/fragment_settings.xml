@@ -81,7 +81,7 @@
             app:layout_constraintTop_toBottomOf="@id/screen_header"
             app:layout_constraintWidth_max="@dimen/horizontal_max_width">
 
-            <androidx.cardview.widget.CardView
+            <com.google.android.material.card.MaterialCardView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content">
 
@@ -108,9 +108,9 @@
                         android:layout_marginHorizontal="@dimen/activity_vertical_margin"
                         tools:text="@string/button_display_currency" />
                 </LinearLayout>
-            </androidx.cardview.widget.CardView>
+            </com.google.android.material.card.MaterialCardView>
 
-            <androidx.cardview.widget.CardView
+            <com.google.android.material.card.MaterialCardView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="@dimen/activity_vertical_margin">
@@ -137,9 +137,9 @@
                         android:layout_marginHorizontal="@dimen/activity_vertical_margin"
                         tools:text="@string/button_balance_notif_never" />
                 </LinearLayout>
-            </androidx.cardview.widget.CardView>
+            </com.google.android.material.card.MaterialCardView>
 
-            <androidx.cardview.widget.CardView
+            <com.google.android.material.card.MaterialCardView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="@dimen/activity_vertical_margin">
@@ -189,9 +189,9 @@
                             android:text="@string/button_dark_mode_night" />
                     </androidx.appcompat.widget.LinearLayoutCompat>
                 </LinearLayout>
-            </androidx.cardview.widget.CardView>
+            </com.google.android.material.card.MaterialCardView>
 
-            <androidx.cardview.widget.CardView
+            <com.google.android.material.card.MaterialCardView
                 android:id="@+id/container_nft"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -246,9 +246,9 @@
                         android:layout_marginHorizontal="@dimen/activity_vertical_margin"
                         android:text="@string/button_download_content_on" />
                 </androidx.appcompat.widget.LinearLayoutCompat>
-            </androidx.cardview.widget.CardView>
+            </com.google.android.material.card.MaterialCardView>
 
-            <androidx.cardview.widget.CardView
+            <com.google.android.material.card.MaterialCardView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="@dimen/activity_vertical_margin">
@@ -287,9 +287,9 @@
                         android:layout_marginHorizontal="@dimen/activity_vertical_margin"
                         android:text="@string/button_download_content_on" />
                 </androidx.appcompat.widget.LinearLayoutCompat>
-            </androidx.cardview.widget.CardView>
+            </com.google.android.material.card.MaterialCardView>
 
-            <androidx.cardview.widget.CardView
+            <com.google.android.material.card.MaterialCardView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="@dimen/activity_vertical_margin"
@@ -318,9 +318,9 @@
                         android:text="@string/button_connection_settings" />
 
                 </LinearLayout>
-            </androidx.cardview.widget.CardView>
+            </com.google.android.material.card.MaterialCardView>
 
-            <androidx.cardview.widget.CardView
+            <com.google.android.material.card.MaterialCardView
                 android:id="@+id/container_debug_information"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -341,7 +341,7 @@
                         android:layout_marginHorizontal="@dimen/activity_vertical_margin"
                         android:text="@string/button_show_debug_info" />
                 </FrameLayout>
-            </androidx.cardview.widget.CardView>
+            </com.google.android.material.card.MaterialCardView>
         </LinearLayout>
     </androidx.constraintlayout.widget.ConstraintLayout>
 </androidx.core.widget.NestedScrollView>

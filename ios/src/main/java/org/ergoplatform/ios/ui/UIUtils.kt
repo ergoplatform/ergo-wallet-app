@@ -80,7 +80,10 @@ const val FONT_SIZE_HEADLINE2 = 24.0
 const val FONT_SIZE_TEXTBUTTON = 20.0
 
 // See https://developer.apple.com/design/human-interface-guidelines/ios/visual-design/color/#system-colors
-val uiColorErgo get() = UIColor.systemRed()
+// Brand orange of ergoplatform.org (#ff5e18). Errors keep using UIColor.systemRed()
+val uiColorErgo get() = UIColor(1.0, 0.369, 0.094, 1.0)
+// text and icons on top of a uiColorErgo fill
+val uiColorOnErgo get() = UIColor(0.067, 0.067, 0.067, 1.0)
 val ergoLogoImage get() = UIImage.getImage("ergologo")
 val ergoLogoFilledImage get() = UIImage.getImage("ergologofilled")
 val tokenLogoImage get() = UIImage.getImage("tokenlogo")

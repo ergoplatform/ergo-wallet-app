@@ -31,7 +31,10 @@ fun AppComposeTheme(content: @Composable () -> Unit) {
             secondary = colorResource(id = R.color.primary),
             surface = colorResource(id = R.color.cardview_background),
             onSurface = colorResource(id = R.color.text_color),
-            error = colorResource(id = R.color.primary),
+            error = colorResource(id = R.color.error),
+            background = colorResource(id = R.color.windowbackground),
+            onPrimary = colorResource(id = R.color.onbrand),
+            onSecondary = colorResource(id = R.color.onbrand),
             isLight = LocalContext.current.resources.getBoolean(R.bool.isLight)
         ),
         typography = MaterialTheme.typography.copy(
@@ -57,14 +60,14 @@ private fun prepareMosaikConfig() {
         primaryLabelColor = colorResource(id = R.color.primary)
         secondaryLabelColor = colorResource(id = R.color.darkgrey)
         defaultLabelColor = colorResource(id = R.color.text_color)
-        primaryButtonTextColor = colorResource(id = R.color.textcolor)
+        primaryButtonTextColor = colorResource(id = R.color.onbrand)
         secondaryButtonTextColor = colorResource(id = R.color.textcolor)
         secondaryButtonColor = colorResource(id = R.color.secondary)
-        textButtonTextColor = colorResource(id = R.color.primary)
+        textButtonTextColor = colorResource(id = R.color.primary_text)
         textButtonColorDisabled = secondaryLabelColor
         textFieldBackgroundColor = colorResource(id = R.color.cardview_background)
-        cardShapeRadius = 10.dp
-        buttonShapeRadius = 16.dp
+        cardShapeRadius = 16.dp
+        buttonShapeRadius = 24.dp
         buttonPadding = PaddingValues(defaultPadding, 10.dp)
     }
 }

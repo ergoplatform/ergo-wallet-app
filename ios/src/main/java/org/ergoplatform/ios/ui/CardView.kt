@@ -12,7 +12,8 @@ open class CardView : UIView(CGRect.Zero()) {
     init {
         contentView.apply {
             this.layer.setMasksToBounds(true)
-            this.layer.cornerRadius = 6.0
+            this.layer.cornerRadius = 16.0
+            this.backgroundColor = UIColor.secondarySystemBackground()
             this.layer.borderWidth = 1.0
             this.layer.borderColor = defaultBorderColor
         }

@@ -7,7 +7,7 @@ open class CommonButton(caption: String, image: UIImage? = null) :
 
     init {
         contentEdgeInsets = UIEdgeInsets(8.0, 12.0, 8.0, 12.0)
-        layer.cornerRadius = 12.0
+        layer.cornerRadius = 20.0
         layer.setMasksToBounds(false)
 
         setTitleColor(UIColor.label(), UIControlState.Normal)
@@ -40,5 +40,7 @@ class PrimaryButton(caption: String, image: UIImage? = null) : CommonButton(capt
 
     init {
         backgroundColor = uiColorErgo
+        setTitleColor(uiColorOnErgo, UIControlState.Normal)
+        tintColor = uiColorOnErgo
     }
 }

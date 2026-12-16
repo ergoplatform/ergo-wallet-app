@@ -7,7 +7,7 @@
     android:fitsSystemWindows="true"
     tools:context=".wallet.RestoreWalletFragmentDialog">
 
-    <androidx.cardview.widget.CardView
+    <com.google.android.material.card.MaterialCardView
         style="@style/width_match_parent_max_500"
         android:layout_height="wrap_content"
         android:layout_gravity="center"
@@ -87,5 +87,5 @@
                 android:text="@string/menu_add_wallet" />
 
         </LinearLayout>
-    </androidx.cardview.widget.CardView>
+    </com.google.android.material.card.MaterialCardView>
 </androidx.core.widget.NestedScrollView>
