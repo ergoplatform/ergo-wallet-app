@@ -12,6 +12,15 @@
         android:background="?attr/colorSurface"
         android:orientation="vertical">
 
+        <!-- Title row. The activity's transparent toolbar with the add wallet button lies on top of it -->
+        <TextView
+            style="@style/TextAppearance.App.Headline1"
+            android:layout_width="match_parent"
+            android:layout_height="?attr/actionBarSize"
+            android:gravity="center_vertical"
+            android:paddingHorizontal="@dimen/activity_horizontal_margin"
+            android:text="@string/title_wallets" />
+
         <!-- Balance hero: total over all wallets and the main actions. Shown when there is a wallet -->
         <com.google.android.material.card.MaterialCardView
             android:id="@+id/hero_card"
@@ -19,7 +28,6 @@
             android:layout_height="wrap_content"
             android:layout_gravity="center_horizontal"
             android:layout_marginHorizontal="@dimen/activity_horizontal_margin"
-            android:layout_marginTop="@dimen/activity_horizontal_margin"
             android:visibility="gone"
             tools:visibility="visible">
 

@@ -43,6 +43,9 @@ fun EntryAddressTransactionBinding.bindData(
         txHeader.ergAmount.toStringTrimTrailingZeros()
     )
     txPurpose.text = txHeader.message
+    txDirection.setImageResource(
+        if (txHeader.ergAmount.nanoErgs < 0) R.drawable.ic_send_24 else R.drawable.ic_received_24
+    )
     labelTransactionState.text = txHeader.getTransactionStateString(stringProvider)
 
     transactionTokenEntries.apply {

@@ -22,6 +22,20 @@
         app:layout_constraintTop_toTopOf="parent"
         tools:text="tx date" />
 
+    <!-- arrow down for incoming, arrow up for outgoing -->
+    <ImageView
+        android:id="@+id/tx_direction"
+        android:layout_width="24dp"
+        android:layout_height="24dp"
+        android:background="@drawable/bg_hero_action"
+        android:contentDescription="@null"
+        android:padding="4dp"
+        android:src="@drawable/ic_received_24"
+        app:layout_constraintBottom_toBottomOf="@id/label_transaction_state"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="@id/label_transaction_state"
+        app:tint="@color/text_color" />
+
     <TextView
         android:id="@+id/label_transaction_state"
         style="@style/TextAppearance.App.Body1"
@@ -29,9 +43,10 @@
         android:layout_height="wrap_content"
         android:ellipsize="end"
         android:maxLines="1"
-        android:textColor="?attr/colorSecondary"
+        android:layout_marginStart="8dp"
+        android:textColor="@color/primary_text"
         android:textStyle="bold"
-        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintStart_toEndOf="@id/tx_direction"
         app:layout_constraintTop_toTopOf="parent"
         tools:text="Submitted" />
 
