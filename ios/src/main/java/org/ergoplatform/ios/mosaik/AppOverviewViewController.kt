@@ -69,7 +69,7 @@ class AppOverviewViewController : ViewControllerWithKeyboardLayoutGuide() {
 
         favoritesList = AppItemStackView()
         container.addSubview(favoritesList)
-        favoritesList.topToBottomOf(favoritesLabel).leftToLeftOf(favoritesLabel, DEFAULT_MARGIN)
+        favoritesList.topToBottomOf(favoritesLabel, DEFAULT_MARGIN).leftToLeftOf(favoritesLabel, DEFAULT_MARGIN)
             .rightToRightOf(favoritesLabel, DEFAULT_MARGIN)
 
         val lastVisitedLabel = Body1BoldLabel().apply {
@@ -81,7 +81,7 @@ class AppOverviewViewController : ViewControllerWithKeyboardLayoutGuide() {
             .rightToRightOf(favoritesLabel)
         lastVisitedList = AppItemStackView()
         container.addSubview(lastVisitedList)
-        lastVisitedList.topToBottomOf(lastVisitedLabel).leftToLeftOf(favoritesList).rightToRightOf(favoritesList)
+        lastVisitedList.topToBottomOf(lastVisitedLabel, DEFAULT_MARGIN).leftToLeftOf(favoritesList).rightToRightOf(favoritesList)
 
         suggestionsLabel = Body1BoldLabel().apply {
             text = texts.get(STRING_TITLE_SUGGESTIONS)
@@ -93,7 +93,7 @@ class AppOverviewViewController : ViewControllerWithKeyboardLayoutGuide() {
             .rightToRightOf(favoritesLabel)
         suggestionsList = AppItemStackView()
         container.addSubview(suggestionsList)
-        suggestionsList.topToBottomOf(suggestionsLabel).leftToLeftOf(favoritesList).rightToRightOf(favoritesList)
+        suggestionsList.topToBottomOf(suggestionsLabel, DEFAULT_MARGIN).leftToLeftOf(favoritesList).rightToRightOf(favoritesList)
         suggestionsList.bottomToSuperview()
         suggestionsList.isHidden = true
 
