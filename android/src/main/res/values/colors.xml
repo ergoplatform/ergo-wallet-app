@@ -15,4 +15,5 @@
     <color name="hairline">#dddbd6</color>
     <color name="darkgrey">#555555</color>
     <color name="error">#c62828</color>
+    <color name="pending_background">#ffe9df</color>
 </resources>

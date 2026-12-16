@@ -19,6 +19,7 @@ const val KEY_INPUT_FIAT_AMOUNT = "inputFiatAmount"
 const val KEY_LASTREFRESH = "lastRefreshMs"
 const val KEY_LASTNODELISTREFRESH = "lastNodeListRefresh"
 const val KEY_MOSAIK_ENABLED = "enableMosaik"
+const val KEY_WALLET_HERO_COLLAPSED = "walletHeroCollapsed"
 const val KEY_BALANCE_SYNC_INTERVAL = "balanceCheckInterval"
 const val FIAT_CURRENCY_DEFAULT = "usd"
 
@@ -120,6 +121,15 @@ abstract class PreferencesProvider {
         get() = getBoolean(KEY_DOWNLOAD_NFT_CONTENT, false)
         set(value) {
             saveBoolean(KEY_DOWNLOAD_NFT_CONTENT, value)
+        }
+
+    /**
+     * true when the user collapsed the balance hero on the wallet overview to the balance only
+     */
+    var walletHeroCollapsed: Boolean
+        get() = getBoolean(KEY_WALLET_HERO_COLLAPSED, false)
+        set(value) {
+            saveBoolean(KEY_WALLET_HERO_COLLAPSED, value)
         }
 
     var mosaikEnabled: Boolean

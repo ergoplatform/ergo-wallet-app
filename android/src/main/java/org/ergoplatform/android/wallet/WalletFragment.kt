@@ -100,6 +100,11 @@ class WalletFragment : Fragment(), WalletChooserCallback {
         binding.buttonHeroScan.setOnClickListener { (requireActivity() as? MainActivity)?.scanQrCode() }
         binding.buttonHeroReceive.setOnClickListener { onBalanceHeroAction(false) }
         binding.buttonHeroSend.setOnClickListener { onBalanceHeroAction(true) }
+        binding.heroCollapse.setOnClickListener {
+            val prefs = Preferences(requireContext())
+            prefs.walletHeroCollapsed = !prefs.walletHeroCollapsed
+            updateBalanceHero()
+        }
 
         val nodeConnector = WalletStateSyncManager.getInstance()
         val rotateAnimation =
@@ -173,9 +178,14 @@ class WalletFragment : Fragment(), WalletChooserCallback {
     private fun updateBalanceHero() {
         val binding = _binding ?: return
         val hasWallets = lastWalletList.isNotEmpty()
+        val collapsed = Preferences(requireContext()).walletHeroCollapsed
         binding.heroCard.visibility = if (hasWallets) View.VISIBLE else View.GONE
-        // the hero has its own scan button
-        binding.buttonScan.visibility = if (hasWallets) View.GONE else View.VISIBLE
+        binding.heroActions.visibility = if (collapsed) View.GONE else View.VISIBLE
+        binding.heroCollapse.setImageResource(
+            if (collapsed) R.drawable.ic_chevron_down_24 else R.drawable.ic_chevron_up_24
+        )
+        // the expanded hero has its own scan button
+        binding.buttonScan.visibility = if (hasWallets && !collapsed) View.GONE else View.VISIBLE
         if (!hasWallets) return
 
         val totalBalance = ErgoAmount(lastWalletList.sumOf { it.getBalanceForAllAddresses() })

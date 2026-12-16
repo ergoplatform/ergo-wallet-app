@@ -10,4 +10,5 @@
     <color name="cardview_background">#1a1a19</color>
     <color name="hairline">#2e2e2c</color>
     <color name="error">#ff6b60</color>
+    <color name="pending_background">#3a1d10</color>
 </resources>

@@ -89,6 +89,7 @@ class WalletViewController : CoroutineViewController() {
         header.onScanClicked = { startQrScan() }
         header.onReceiveClicked = { startFromBalanceHero(false) }
         header.onSendClicked = { startFromBalanceHero(true) }
+        header.onCollapseChanged = { updateHeaderHeight() }
         tableView.tableHeaderView = header
         tableView.tableHeaderView.backgroundColor = UIColor.systemBackground()
     }
@@ -186,12 +187,18 @@ class WalletViewController : CoroutineViewController() {
             hasDataToShow = true
             tableView.reloadData()
 
-            // the header is higher when the balance hero is shown
-            val headerHeight = header.bindWallets(shownData)
-            if (header.frame.height != headerHeight) {
-                header.frame = CGRect(0.0, 0.0, header.frame.width, headerHeight)
-                tableView.tableHeaderView = header
-            }
+            updateHeaderHeight()
+        }
+    }
+
+    /**
+     * The header's height depends on whether the balance hero is shown and whether it is collapsed
+     */
+    private fun updateHeaderHeight() {
+        val headerHeight = header.bindWallets(shownData)
+        if (header.frame.height != headerHeight) {
+            header.frame = CGRect(0.0, 0.0, header.frame.width, headerHeight)
+            tableView.tableHeaderView = header
         }
     }
 
@@ -252,7 +259,7 @@ class WalletViewController : CoroutineViewController() {
     }
 
     @CustomClass
-    class HeaderView : UIView(CGRect(0.0, 0.0, 0.0, STATUS_ROW_HEIGHT)) {
+    class HeaderView : UIView(CGRect(0.0, 0.0, 0.0, STATUS_ROW_HEIGHT + HERO_MARGIN)) {
         // Balance hero: total over all wallets and the main actions, shown when there is a wallet
         private val heroCard = UIView(CGRect.Zero())
         private val totalBalanceView = ErgoAmountView(true, FONT_SIZE_HEADLINE1)
@@ -261,6 +268,9 @@ class WalletViewController : CoroutineViewController() {
         var onReceiveClicked: (() -> Unit)? = null
         var onSendClicked: (() -> Unit)? = null
         var onScanClicked: (() -> Unit)? = null
+        var onCollapseChanged: (() -> Unit)? = null
+        private val collapseButton = UIImageView()
+        private lateinit var heroButtonRow: UIView
 
         // logo, ERG price and last sync time
         private val statusRow = UIView(CGRect.Zero())
@@ -322,7 +332,7 @@ class WalletViewController : CoroutineViewController() {
             addSubview(heroCard)
             heroCard.topToSuperview(topInset = HERO_MARGIN)
                 .widthMatchesSuperview(inset = HERO_MARGIN, maxWidth = MAX_WIDTH)
-                .fixedHeight(HERO_HEIGHT)
+                .bottomToSuperview(bottomInset = STATUS_ROW_HEIGHT)
 
             val captionLabel = Body2Label().apply {
                 text = texts.get(STRING_LABEL_TOTAL_BALANCE)
@@ -351,8 +361,24 @@ class WalletViewController : CoroutineViewController() {
                 spacing = 4.0
                 setCustomSpacing(14.0, totalFiatLabel)
             }
+            heroButtonRow = buttonRow
             heroCard.addSubview(heroStack)
             heroStack.topToSuperview(topInset = 16.0).widthMatchesSuperview(inset = 16.0)
+
+            // collapses the hero to the balance only
+            collapseButton.apply {
+                contentMode = UIViewContentMode.Center
+                tintColor = UIColor.secondaryLabel()
+                isUserInteractionEnabled = true
+                addGestureRecognizer(UITapGestureRecognizer {
+                    val prefs = getAppDelegate().prefs
+                    prefs.walletHeroCollapsed = !prefs.walletHeroCollapsed
+                    onCollapseChanged?.invoke()
+                })
+            }
+            heroCard.addSubview(collapseButton)
+            collapseButton.topToSuperview(topInset = 4.0).rightToSuperview(inset = 4.0)
+                .fixedWidth(40.0).fixedHeight(40.0)
         }
 
         private fun buildHeroAction(caption: String, imageName: String, primary: Boolean, action: () -> Unit): UIView {
@@ -385,11 +411,17 @@ class WalletViewController : CoroutineViewController() {
          * @return height the header needs
          */
         fun bindWallets(wallets: List<Wallet>): Double {
+            val collapsed = getAppDelegate().prefs.walletHeroCollapsed
             heroCard.isHidden = wallets.isEmpty()
+            heroButtonRow.isHidden = collapsed
+            collapseButton.image = getIosSystemImage(
+                if (collapsed) "chevron.down" else "chevron.up", UIImageSymbolScale.Small, 18.0
+            )
             totalBalance = ErgoAmount(wallets.sumOf { it.getBalanceForAllAddresses() })
             totalBalanceView.setErgoAmount(totalBalance)
             refreshFiatValue()
-            return if (wallets.isEmpty()) STATUS_ROW_HEIGHT else HERO_MARGIN + HERO_HEIGHT + STATUS_ROW_HEIGHT
+            return HERO_MARGIN + STATUS_ROW_HEIGHT +
+                    (if (wallets.isEmpty()) 0.0 else if (collapsed) HERO_HEIGHT_COLLAPSED else HERO_HEIGHT)
         }
 
         fun updateLastRefreshLabel() {
@@ -421,6 +453,7 @@ class WalletViewController : CoroutineViewController() {
             const val STATUS_ROW_HEIGHT = 70.0
             const val HERO_MARGIN = 12.0
             const val HERO_HEIGHT = 216.0
+            const val HERO_HEIGHT_COLLAPSED = 124.0
             const val HERO_BUTTON_SIZE = 52.0
         }
     }

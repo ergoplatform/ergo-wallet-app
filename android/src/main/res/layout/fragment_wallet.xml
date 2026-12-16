@@ -37,14 +37,37 @@
                 android:orientation="vertical"
                 android:padding="20dp">
 
-                <TextView
-                    android:layout_width="wrap_content"
+                <LinearLayout
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:letterSpacing="0.08"
-                    android:text="@string/label_total_balance"
-                    android:textAllCaps="true"
-                    android:textColor="@color/darkgrey"
-                    android:textSize="12sp" />
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:letterSpacing="0.08"
+                        android:text="@string/label_total_balance"
+                        android:textAllCaps="true"
+                        android:textColor="@color/darkgrey"
+                        android:textSize="12sp" />
+
+                    <!-- collapses the hero to the balance only -->
+                    <ImageView
+                        android:id="@+id/hero_collapse"
+                        android:layout_width="40dp"
+                        android:layout_height="40dp"
+                        android:layout_marginTop="-10dp"
+                        android:layout_marginEnd="-10dp"
+                        android:background="?attr/selectableItemBackgroundBorderless"
+                        android:clickable="true"
+                        android:contentDescription="@null"
+                        android:focusable="true"
+                        android:padding="8dp"
+                        android:src="@drawable/ic_chevron_up_24"
+                        app:tint="@color/darkgrey" />
+                </LinearLayout>
 
                 <org.fabiomsr.moneytextview.MoneyTextView
                     android:id="@+id/total_balance"
@@ -70,6 +93,7 @@
                     tools:visibility="visible" />
 
                 <LinearLayout
+                    android:id="@+id/hero_actions"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="18dp"
