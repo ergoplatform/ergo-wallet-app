@@ -5,6 +5,8 @@ import android.view.LayoutInflater
 import android.view.View
 import android.widget.LinearLayout
 import org.ergoplatform.TokenAmount
+import org.ergoplatform.tokens.getTokenAvatarRgb
+import org.ergoplatform.tokens.getTokenAvatarText
 import org.ergoplatform.android.R
 import org.ergoplatform.android.databinding.EntryWalletTokenBinding
 import org.ergoplatform.android.databinding.EntryWalletTokenDetailsBinding
@@ -39,29 +41,10 @@ fun inflateAndBindTokenView(
     val displayName = itemBinding.labelTokenName.text.toString()
     itemBinding.tokenAvatar.text = getTokenAvatarText(displayName)
     itemBinding.tokenAvatar.backgroundTintList =
-        ColorStateList.valueOf(getTokenAvatarColor(walletToken.tokenId ?: displayName))
+        ColorStateList.valueOf(0xFF000000.toInt() or getTokenAvatarRgb(walletToken.tokenId ?: displayName))
     itemBinding.tokenAvatar.visibility = View.VISIBLE
 }
 
-private val tokenAvatarColors = intArrayOf(
-    0xFF1F5FBF.toInt(), 0xFF6B3FB5.toInt(), 0xFF0F6B63.toInt(), 0xFF9C2F6B.toInt(),
-    0xFF8A5A00.toInt(), 0xFF2F6B2A.toInt(), 0xFF3D4A9C.toInt(), 0xFF7A3B2E.toInt()
-)
-
-/**
- * @return one of a fixed set of colors, always the same for a given token id.
- *         All colors are dark enough for white text.
- */
-fun getTokenAvatarColor(tokenId: String): Int =
-    tokenAvatarColors[(tokenId.hashCode() and 0x7fffffff) % tokenAvatarColors.size]
-
-/**
- * @return up to two characters to show in a token's avatar circle
- */
-fun getTokenAvatarText(tokenName: String): String {
-    val lettersAndDigits = tokenName.filter { it.isLetterOrDigit() }
-    return (if (lettersAndDigits.isEmpty()) "?" else lettersAndDigits.take(2)).uppercase()
-}
 
 class WalletDetailsTokenEntryView(
     val binding: EntryWalletTokenDetailsBinding,

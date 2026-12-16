@@ -3,6 +3,8 @@ package org.ergoplatform.ios.transactions
 import com.badlogic.gdx.utils.I18NBundle
 import org.ergoplatform.ios.tokens.TokenEntryView
 import org.ergoplatform.ios.ui.*
+import org.ergoplatform.persistance.TX_STATE_SUBMITTED
+import org.ergoplatform.persistance.TX_STATE_WAITING
 import org.ergoplatform.uilogic.STRING_LABEL_ERG_AMOUNT
 import org.ergoplatform.uilogic.transactions.AddressTransactionWithTokens
 import org.ergoplatform.uilogic.transactions.getTransactionStateString
@@ -14,6 +16,11 @@ class AddressTransactionEntryView : UIView(CGRect.Zero()) {
     private val stateLabel = Body1BoldLabel().apply {
         textColor = uiColorErgoText
         numberOfLines = 1
+    }
+    // arrow down for incoming, arrow up for outgoing
+    private val directionImage = UIImageView().apply {
+        contentMode = UIViewContentMode.Center
+        tintColor = UIColor.label()
     }
     private val dateLabel = Body1Label().apply {
         numberOfLines = 1
@@ -35,7 +42,13 @@ class AddressTransactionEntryView : UIView(CGRect.Zero()) {
         addSubview(tokensList)
         addSubview(stateLabel)
         addSubview(dateLabel)
-        stateLabel.topToSuperview().leftToSuperview().enforceKeepIntrinsicWidth()
+        addSubview(directionImage)
+        directionImage.topToSuperview().leftToSuperview().fixedWidth(22.0).fixedHeight(22.0)
+        stateLabel.apply {
+            layer.cornerRadius = 8.0
+            layer.setMasksToBounds(true)
+        }
+        stateLabel.topToSuperview().leftToRightOf(directionImage, inset = DEFAULT_MARGIN).enforceKeepIntrinsicWidth()
         dateLabel.topToSuperview().rightToSuperview().leftToRightOf(stateLabel)
         labelErgAmount.topToBottomOf(stateLabel, DEFAULT_MARGIN).leftToSuperview(inset = DEFAULT_MARGIN * 2)
             .enforceKeepIntrinsicWidth()
@@ -53,7 +66,15 @@ class AddressTransactionEntryView : UIView(CGRect.Zero()) {
         )
         labelPurpose.text = (txHeader.message ?: "").ifBlank { " " } // use at least a space to ensure height > 0
         dateLabel.text = if (txHeader.timestamp > 0) millisecondsToLocalTime(txHeader.timestamp) else ""
-        stateLabel.text = txHeader.getTransactionStateString(IosStringProvider(texts))
+        directionImage.image = getIosSystemImage(
+            if (txHeader.ergAmount.nanoErgs < 0) "arrow.up.right" else "arrow.down.left",
+            UIImageSymbolScale.Small, 16.0
+        )
+        // transactions that are not confirmed yet show their state on a tinted background
+        val pending = txHeader.state == TX_STATE_SUBMITTED || txHeader.state == TX_STATE_WAITING
+        val stateText = txHeader.getTransactionStateString(IosStringProvider(texts))
+        stateLabel.text = if (pending) " $stateText " else stateText
+        stateLabel.backgroundColor = if (pending) uiColorErgo.addAlpha(0.18) else UIColor.clear()
 
         tokensList.apply {
             clearArrangedSubviews()
