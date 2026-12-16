@@ -62,7 +62,7 @@ class AddReadOnlyWalletViewController : ViewControllerWithKeyboardLayoutGuide() 
         errorLabel.textColor = UIColor.systemRed()
 
         val labelDisplayName = Body1BoldLabel().apply {
-            textColor = uiColorErgo
+            textColor = uiColorErgoText
             text = texts.get(STRING_LABEL_WALLET_NAME)
         }
 

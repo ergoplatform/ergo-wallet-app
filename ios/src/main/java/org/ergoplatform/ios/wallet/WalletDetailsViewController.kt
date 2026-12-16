@@ -17,6 +17,7 @@ import org.ergoplatform.ios.transactions.ErgoPaySigningViewController
 import org.ergoplatform.ios.transactions.ReceiveToWalletViewController
 import org.ergoplatform.ios.transactions.SendFundsViewController
 import org.ergoplatform.ios.transactions.TransactionInfoViewController
+import org.ergoplatform.ios.ui.uiColorErgoText
 import org.ergoplatform.ios.ui.Body1BoldLabel
 import org.ergoplatform.ios.ui.Body1Label
 import org.ergoplatform.ios.ui.CardView
@@ -421,7 +422,7 @@ class WalletDetailsViewController(private val walletId: Int) : CoroutineViewCont
             }
             val balanceTitle = Body1BoldLabel().apply {
                 text = texts.get(STRING_TITLE_WALLET_BALANCE)
-                textColor = uiColorErgo
+                textColor = uiColorErgoText
             }
 
             val stackView = UIStackView(
@@ -488,7 +489,7 @@ class WalletDetailsViewController(private val walletId: Int) : CoroutineViewCont
             }
             val tokensTitle = Body1BoldLabel().apply {
                 text = texts.get(STRING_LABEL_TOKENS)
-                textColor = uiColorErgo
+                textColor = uiColorErgoText
                 numberOfLines = 1
             }
 
@@ -601,7 +602,7 @@ class WalletDetailsViewController(private val walletId: Int) : CoroutineViewCont
                 }
             val transactionsTitle = Body1BoldLabel().apply {
                 text = texts.get(STRING_TITLE_TRANSACTIONS)
-                textColor = uiColorErgo
+                textColor = uiColorErgoText
             }
 
             contentView.apply {
@@ -672,7 +673,7 @@ class WalletDetailsViewController(private val walletId: Int) : CoroutineViewCont
                     }.apply {
                         text = texts.get(STRING_TRANSACTIONS_VIEW_MORE)
                         textAlignment = NSTextAlignment.Center
-                        textColor = uiColorErgo
+                        textColor = uiColorErgoText
                     }
                     val lastSeperator = createHorizontalSeparator()
                     transactionStack.addArrangedSubview(lastSeperator)

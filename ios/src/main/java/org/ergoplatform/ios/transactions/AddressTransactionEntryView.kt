@@ -12,7 +12,7 @@ import org.robovm.apple.uikit.*
 
 class AddressTransactionEntryView : UIView(CGRect.Zero()) {
     private val stateLabel = Body1BoldLabel().apply {
-        textColor = uiColorErgo
+        textColor = uiColorErgoText
         numberOfLines = 1
     }
     private val dateLabel = Body1Label().apply {

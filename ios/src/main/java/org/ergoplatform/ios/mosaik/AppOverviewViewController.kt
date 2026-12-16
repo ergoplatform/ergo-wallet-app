@@ -61,7 +61,7 @@ class AppOverviewViewController : ViewControllerWithKeyboardLayoutGuide() {
 
         val favoritesLabel = Body1BoldLabel().apply {
             text = texts.get(STRING_TITLE_FAVORITES)
-            textColor = uiColorErgo
+            textColor = uiColorErgoText
         }
         container.addSubview(favoritesLabel)
         favoritesLabel.topToBottomOf(inputAddress, DEFAULT_MARGIN * 3)
@@ -74,7 +74,7 @@ class AppOverviewViewController : ViewControllerWithKeyboardLayoutGuide() {
 
         val lastVisitedLabel = Body1BoldLabel().apply {
             text = texts.get(STRING_TITLE_LAST_VISITED)
-            textColor = uiColorErgo
+            textColor = uiColorErgoText
         }
         container.addSubview(lastVisitedLabel)
         lastVisitedLabel.topToBottomOf(favoritesList, DEFAULT_MARGIN * 3).leftToLeftOf(favoritesLabel)
@@ -85,7 +85,7 @@ class AppOverviewViewController : ViewControllerWithKeyboardLayoutGuide() {
 
         suggestionsLabel = Body1BoldLabel().apply {
             text = texts.get(STRING_TITLE_SUGGESTIONS)
-            textColor = uiColorErgo
+            textColor = uiColorErgoText
             isHidden = true
         }
         container.addSubview(suggestionsLabel)
@@ -195,7 +195,7 @@ class AppOverviewViewController : ViewControllerWithKeyboardLayoutGuide() {
         init {
             layoutMargins = UIEdgeInsets.Zero()
             titleLabel.apply {
-                textColor = uiColorErgo
+                textColor = uiColorErgoText
                 numberOfLines = 1
             }
             appIconImage.contentMode = UIViewContentMode.ScaleAspectFit

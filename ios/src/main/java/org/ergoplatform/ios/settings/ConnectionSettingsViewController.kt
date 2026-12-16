@@ -223,7 +223,7 @@ class ConnectionSettingsViewController : ViewControllerWithKeyboardLayoutGuide()
                 // show error message
                 val errorLabel = Body1Label().apply {
                     text = texts.get(STRING_LABEL_NODE_NONE_FOUND)
-                    textColor = uiColorErgo
+                    textColor = uiColorErgoText
                     textAlignment = NSTextAlignment.Center
                 }
                 nodeDetectionState.addArrangedSubview(errorLabel)

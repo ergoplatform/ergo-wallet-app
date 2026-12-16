@@ -28,7 +28,7 @@ class BoxViewHolder(
                 this.widthMatchesSuperview().superViewWrapsHeight()
 
                 this.layer.setMasksToBounds(true)
-                this.layer.cornerRadius = 6.0
+                this.layer.cornerRadius = 16.0
                 this.layer.borderWidth = 1.0
                 val tint = (treeElement.element as Card).tint
                 if (tint == ForegroundColor.DEFAULT) {

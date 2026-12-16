@@ -16,6 +16,7 @@ import org.robovm.apple.coreimage.CIContext
 import org.robovm.apple.coreimage.CIFilter
 import org.robovm.apple.foundation.*
 import org.robovm.apple.uikit.*
+import org.robovm.objc.block.Block1
 import org.robovm.objc.Selector
 
 
@@ -91,6 +92,16 @@ fun appHeadlineFont(size: Double): UIFont =
 // See https://developer.apple.com/design/human-interface-guidelines/ios/visual-design/color/#system-colors
 // Brand orange of ergoplatform.org (#ff5e18). Errors keep using UIColor.systemRed()
 val uiColorErgo get() = UIColor(1.0, 0.369, 0.094, 1.0)
+// Brand color for text: the orange is too light to read on a white background, so light mode
+// uses the darker ember shade (#b93a00) and dark mode the lighter one (#ff8a55), as on ergoplatform.org
+val uiColorErgoText: UIColor by lazy {
+    UIColor(Block1<UITraitCollection, UIColor> { traits ->
+        if (traits.userInterfaceStyle == UIUserInterfaceStyle.Dark)
+            UIColor(1.0, 0.541, 0.333, 1.0)
+        else
+            UIColor(0.725, 0.227, 0.0, 1.0)
+    })
+}
 // text and icons on top of a uiColorErgo fill
 val uiColorOnErgo get() = UIColor(0.067, 0.067, 0.067, 1.0)
 val ergoLogoImage get() = UIImage.getImage("ergologo")
@@ -217,7 +228,7 @@ fun buildAddressSelectorView(
 ): TrailingImageView<UILabel> {
     val addressNameLabel = Body1BoldLabel().apply {
         numberOfLines = 1
-        textColor = uiColorErgo
+        textColor = uiColorErgoText
     }
     @Suppress("UNCHECKED_CAST")
     return addressNameLabel.wrapWithTrailingImage(

@@ -72,7 +72,7 @@ abstract class AddressCell : AbstractTableViewCell(ADDRESS_CELL) {
         nameLabel.topToSuperview(true).leftToRightOf(addressIndexLabel, DEFAULT_MARGIN)
             .rightToSuperview(true, DEFAULT_MARGIN)
         nameLabel.apply {
-            textColor = uiColorErgo
+            textColor = uiColorErgoText
             numberOfLines = 1
         }
 

@@ -25,7 +25,7 @@ open class TextButton(caption: String, bold: Boolean = true, fontSize: Double = 
     UIButton(UIButtonType.System) {
     init {
         titleLabel?.font = appFont(fontSize, bold)
-        setTitleColor(uiColorErgo, UIControlState.Normal)
+        setTitleColor(uiColorErgoText, UIControlState.Normal)
         setTitleColor(UIColor.secondaryLabel(), UIControlState.Highlighted)
         setTitleColor(UIColor.systemGray(), UIControlState.Disabled)
         setTitle(

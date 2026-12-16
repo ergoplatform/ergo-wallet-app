@@ -21,7 +21,7 @@ open class TextFieldViewHolder(treeElement: TreeElement) :
     protected val textFieldView = EndIconTextField()
     private val labelView = Body2Label()
     private val errorView = Body2Label().apply {
-        textColor = uiColorErgo
+        textColor = uiColorErgoText
     }
 
     protected val stackView = uiView as UIStackView

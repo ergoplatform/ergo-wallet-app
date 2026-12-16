@@ -16,7 +16,7 @@ class TransactionBoxEntryView(private val vc: UIViewController) : UIView(CGRect.
 
     private val labelBoxAddress = Body1BoldLabel().apply {
         numberOfLines = 1
-        textColor = uiColorErgo
+        textColor = uiColorErgoText
         lineBreakMode = NSLineBreakMode.TruncatingMiddle
         isUserInteractionEnabled = true
         addGestureRecognizer(UITapGestureRecognizer {

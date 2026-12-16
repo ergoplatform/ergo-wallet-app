@@ -130,7 +130,7 @@ class ChooseFeeAmountViewController(
 
         private val titleLabel = Body1BoldLabel().apply {
             text = feeSuggestion.getExecutionSpeedText(stringProvider)
-            textColor = uiColorErgo
+            textColor = uiColorErgoText
             textAlignment = NSTextAlignment.Center
         }
 

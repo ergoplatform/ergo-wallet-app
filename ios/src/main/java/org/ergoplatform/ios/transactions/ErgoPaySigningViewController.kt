@@ -35,7 +35,7 @@ class ErgoPaySigningViewController(
     private val stateDoneContainer = StateDoneContainer()
     private val walletAddressLabel = Body2BoldLabel().apply {
         numberOfLines = 1
-        textColor = uiColorErgo
+        textColor = uiColorErgoText
         textAlignment = NSTextAlignment.Center
     }
 

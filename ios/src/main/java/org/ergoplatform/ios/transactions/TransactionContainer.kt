@@ -32,11 +32,11 @@ abstract class TransactionContainer(
     abstract val descOutboxes: String?
 
     private val titleInboxesLabel = Body1BoldLabel().apply {
-        textColor = uiColorErgo
+        textColor = uiColorErgoText
     }
     private val descInboxesLabel = Body2Label()
     private val titleOutboxesLabel = Body1BoldLabel().apply {
-        textColor = uiColorErgo
+        textColor = uiColorErgoText
     }
     private val descOutboxesLabel = Body2Label()
 
@@ -153,7 +153,7 @@ open class SigningTransactionContainer(
 
     private val switchReducedModeLabel = Body2BoldLabel().apply {
         textAlignment = NSTextAlignment.Center
-        textColor = uiColorErgo
+        textColor = uiColorErgoText
         isUserInteractionEnabled = true
         addGestureRecognizer(UITapGestureRecognizer {
             shownTi?.let {

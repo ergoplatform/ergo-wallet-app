@@ -10,6 +10,7 @@ import org.ergoplatform.addressbook.getAddressLabelFromDatabase
 import org.ergoplatform.getExplorerTxUrl
 import org.ergoplatform.ios.addressbook.ChooseAddressDialogViewController
 import org.ergoplatform.ios.tokens.SendTokenEntryView
+import org.ergoplatform.ios.ui.uiColorErgoText
 import org.ergoplatform.ios.ui.appFont
 import org.ergoplatform.ios.ui.Body1BoldLabel
 import org.ergoplatform.ios.ui.Body1Label
@@ -346,7 +347,7 @@ class SendFundsViewController(
             text = texts.get(STRING_ERROR_TOKEN_AMOUNT)
             isHidden = true
             textAlignment = NSTextAlignment.Center
-            textColor = uiColorErgo
+            textColor = uiColorErgoText
         }
 
         sendButton = PrimaryButton(
