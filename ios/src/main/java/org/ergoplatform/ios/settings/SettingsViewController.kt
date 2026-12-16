@@ -45,7 +45,7 @@ class SettingsViewController : CoroutineViewController() {
         val moreInfo = UITextView(CGRect.Zero()).apply {
             setHtmlText(texts.get(STRING_DESC_ABOUT_MOREINFO))
             textAlignment = NSTextAlignment.Center
-            font = UIFont.getSystemFont(FONT_SIZE_BODY1, UIFontWeight.Regular)
+            font = appFont(FONT_SIZE_BODY1)
         }
 
 
@@ -129,7 +129,7 @@ class SettingsViewController : CoroutineViewController() {
         val coingeckoLabel = UITextView(CGRect.Zero()).apply {
             setHtmlText(texts.get(STRING_DESC_COINGECKO))
             textAlignment = NSTextAlignment.Center
-            font = UIFont.getSystemFont(FONT_SIZE_BODY1, UIFontWeight.Regular)
+            font = appFont(FONT_SIZE_BODY1)
         }
         fiatCurrencyContainer.addSubview(coingeckoLabel)
         fiatCurrencyContainer.addSubview(changeFiatCurrencyButton)
@@ -148,7 +148,7 @@ class SettingsViewController : CoroutineViewController() {
         val descTokenVerification = UITextView(CGRect.Zero()).apply {
             setHtmlText(texts.get(STRING_DESC_TOKEN_VERIFICATION))
             textAlignment = NSTextAlignment.Center
-            font = UIFont.getSystemFont(FONT_SIZE_BODY1, UIFontWeight.Regular)
+            font = appFont(FONT_SIZE_BODY1)
         }
         val descNftDownload = Body1Label().apply {
             text = texts.get(STRING_DESC_DOWNLOAD_CONTENT)
@@ -188,7 +188,7 @@ class SettingsViewController : CoroutineViewController() {
         val descAppLock = UITextView(CGRect.Zero()).apply {
             setHtmlText(texts.get(STRING_DESC_APP_LOCK))
             textAlignment = NSTextAlignment.Center
-            font = UIFont.getSystemFont(FONT_SIZE_BODY1, UIFontWeight.Regular)
+            font = appFont(FONT_SIZE_BODY1)
         }
         val getButtonLabel = {
             texts.get(

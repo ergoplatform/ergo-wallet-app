@@ -11,7 +11,7 @@ class EndIconTextField: UITextField(CGRect.Zero()) {
     private var customAction: Runnable? = null
 
     init {
-        font = UIFont.getSystemFont(FONT_SIZE_BODY1, UIFontWeight.Regular)
+        font = appFont(FONT_SIZE_BODY1)
         layer.borderWidth = 1.0
         layer.cornerRadius = 4.0
         layer.borderColor = UIColor.systemGray().cgColor

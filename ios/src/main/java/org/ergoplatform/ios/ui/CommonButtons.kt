@@ -24,8 +24,7 @@ open class CommonButton(caption: String, image: UIImage? = null) :
 open class TextButton(caption: String, bold: Boolean = true, fontSize: Double = FONT_SIZE_TEXTBUTTON) :
     UIButton(UIButtonType.System) {
     init {
-        titleLabel?.font =
-            UIFont.getSystemFont(fontSize, if (bold) UIFontWeight.Semibold else UIFontWeight.Regular)
+        titleLabel?.font = appFont(fontSize, bold)
         setTitleColor(uiColorErgo, UIControlState.Normal)
         setTitleColor(UIColor.secondaryLabel(), UIControlState.Highlighted)
         setTitleColor(UIColor.systemGray(), UIControlState.Disabled)

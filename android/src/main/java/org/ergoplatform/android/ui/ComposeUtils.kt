@@ -4,12 +4,15 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.material.LocalContentAlpha
 import androidx.compose.material.LocalContentColor
 import androidx.compose.material.MaterialTheme
+import androidx.compose.material.Typography
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -19,6 +22,13 @@ import org.ergoplatform.compose.settings.defaultPadding
 import org.ergoplatform.mosaik.MosaikStyleConfig
 import org.ergoplatform.mosaik.labelStyle
 import org.ergoplatform.mosaik.model.ui.text.LabelStyle
+
+private val interFontFamily = FontFamily(
+    Font(R.font.inter_regular, FontWeight.Normal),
+    Font(R.font.inter_medium, FontWeight.Medium),
+    Font(R.font.inter_semibold, FontWeight.SemiBold),
+    Font(R.font.inter_bold, FontWeight.Bold),
+)
 
 @Composable
 fun AppComposeTheme(content: @Composable () -> Unit) {
@@ -37,12 +47,12 @@ fun AppComposeTheme(content: @Composable () -> Unit) {
             onSecondary = colorResource(id = R.color.onbrand),
             isLight = LocalContext.current.resources.getBoolean(R.bool.isLight)
         ),
-        typography = MaterialTheme.typography.copy(
-            body1 = labelStyle(LabelStyle.BODY1),
+        typography = Typography(defaultFontFamily = interFontFamily).copy(
+            body1 = labelStyle(LabelStyle.BODY1).copy(fontFamily = interFontFamily),
             button = TextStyle(
+                fontFamily = interFontFamily,
                 fontSize = 18.sp,
                 fontWeight = FontWeight.SemiBold,
-                letterSpacing = 18.sp.times(0.0892857143)
             ),
         ),
     ) {

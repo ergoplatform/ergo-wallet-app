@@ -10,6 +10,7 @@ import org.ergoplatform.addressbook.getAddressLabelFromDatabase
 import org.ergoplatform.getExplorerTxUrl
 import org.ergoplatform.ios.addressbook.ChooseAddressDialogViewController
 import org.ergoplatform.ios.tokens.SendTokenEntryView
+import org.ergoplatform.ios.ui.appFont
 import org.ergoplatform.ios.ui.Body1BoldLabel
 import org.ergoplatform.ios.ui.Body1Label
 import org.ergoplatform.ios.ui.CardView
@@ -204,7 +205,7 @@ class SendFundsViewController(
             layer.borderWidth = 1.0
             layer.cornerRadius = 4.0
             layer.borderColor = uiColorErgo.cgColor
-            font = UIFont.getSystemFont(FONT_SIZE_BODY1, UIFontWeight.Semibold)
+            font = appFont(FONT_SIZE_BODY1, true)
 
         }
 

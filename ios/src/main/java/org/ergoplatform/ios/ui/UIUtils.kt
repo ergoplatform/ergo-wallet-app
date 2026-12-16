@@ -79,6 +79,15 @@ const val FONT_SIZE_HEADLINE1 = 30.0
 const val FONT_SIZE_HEADLINE2 = 24.0
 const val FONT_SIZE_TEXTBUTTON = 20.0
 
+// Bundled fonts (resources/fonts, registered with UIAppFonts in Info.plist.xml).
+// Falls back to the system font when a font can't be loaded.
+fun appFont(size: Double, bold: Boolean = false): UIFont =
+    UIFont.getFont(if (bold) "Inter-SemiBold" else "Inter-Regular", size)
+        ?: UIFont.getSystemFont(size, if (bold) UIFontWeight.Semibold else UIFontWeight.Regular)
+
+fun appHeadlineFont(size: Double): UIFont =
+    UIFont.getFont("SpaceGrotesk-Bold", size) ?: UIFont.getSystemFont(size, UIFontWeight.Semibold)
+
 // See https://developer.apple.com/design/human-interface-guidelines/ios/visual-design/color/#system-colors
 // Brand orange of ergoplatform.org (#ff5e18). Errors keep using UIColor.systemRed()
 val uiColorErgo get() = UIColor(1.0, 0.369, 0.094, 1.0)
@@ -227,7 +236,7 @@ fun buildAddressSelectorView(
 
 fun createTextview(): UITextView {
     val textView = UITextView(CGRect.Zero())
-    textView.font = UIFont.getSystemFont(FONT_SIZE_BODY1, UIFontWeight.Regular)
+    textView.font = appFont(FONT_SIZE_BODY1)
     textView.layer.borderWidth = 1.0
     textView.layer.cornerRadius = 4.0
     textView.layer.borderColor = UIColor.systemGray().cgColor

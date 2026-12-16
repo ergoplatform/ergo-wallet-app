@@ -85,7 +85,7 @@ class RestoreWalletViewController : ViewControllerWithKeyboardLayoutGuide() {
         // invoked from empty cell. Moving it to here works.
         wordListHint.apply {
             setHtmlText(getAppDelegate().texts.get(STRING_LABEL_RESTORE_WALLET_WORD_LIST))
-            font = UIFont.getSystemFont(FONT_SIZE_BODY1, UIFontWeight.Regular)
+            font = appFont(FONT_SIZE_BODY1)
         }
     }
 

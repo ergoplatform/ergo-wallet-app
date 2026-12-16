@@ -211,7 +211,7 @@ class MarkDownHolder(treeElement: TreeElement) : UiViewHolder(UITextView(CGRect.
         ).generateHtml()
 
         (uiView as UITextView).apply {
-            font = UIFont.getSystemFont(FONT_SIZE_BODY1, UIFontWeight.Regular)
+            font = appFont(FONT_SIZE_BODY1)
 
             // html is generated with <body><p>...</p></body> frame
             // we have to change to <span ...>...</span> to not render unnecessary vertical space

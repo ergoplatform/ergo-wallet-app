@@ -12,6 +12,9 @@
         <item name="android:colorBackground">@color/windowbackground</item>
         <item name="colorError">@color/error</item>
         <item name="android:textColor">@color/text_color</item>
+        <!-- Inter for body text, Space Grotesk for headlines (see TextAppearance.App.Headline*) -->
+        <item name="android:fontFamily">@font/inter</item>
+        <item name="fontFamily">@font/inter</item>
         <item name="android:windowBackground">@color/windowbackground</item>
 
         <!-- Status bar color. -->
@@ -104,7 +107,11 @@
         <item name="cornerSize">50%</item>
     </style>
 
-    <style name="TextAppearance.App.Button" parent="TextAppearance.MaterialComponents.Button"></style>
+    <style name="TextAppearance.App.Button" parent="TextAppearance.MaterialComponents.Button">
+        <item name="android:fontFamily">@font/inter_semibold</item>
+        <item name="fontFamily">@font/inter_semibold</item>
+        <item name="android:letterSpacing">0</item>
+    </style>
 
     <style name="TextAppearance.App.Fiat" parent="TextAppearance.App.Body1">
         <item name="android:textColor">@color/darkgrey</item>
@@ -120,16 +127,22 @@
 
     <style name="TextAppearance.App.Headline1" parent="">
         <item name="android:textStyle">bold</item>
+        <item name="android:fontFamily">@font/space_grotesk</item>
+        <item name="fontFamily">@font/space_grotesk</item>
         <item name="android:textSize">@dimen/headline1_textsize</item>
     </style>
 
     <style name="TextAppearance.App.TitleBar" parent="">
         <item name="android:textStyle">bold</item>
+        <item name="android:fontFamily">@font/space_grotesk</item>
+        <item name="fontFamily">@font/space_grotesk</item>
         <item name="android:textSize">@dimen/titlebar_textsize</item>
     </style>
 
     <style name="TextAppearance.App.Headline2" parent="">
         <item name="android:textStyle">bold</item>
+        <item name="android:fontFamily">@font/space_grotesk</item>
+        <item name="fontFamily">@font/space_grotesk</item>
         <item name="android:textSize">@dimen/headline2_textsize</item>
     </style>
 
