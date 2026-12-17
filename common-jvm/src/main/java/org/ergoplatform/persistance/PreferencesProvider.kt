@@ -24,7 +24,10 @@ const val KEY_HIDE_BALANCES = "hideBalances"
 const val KEY_BALANCE_SYNC_INTERVAL = "balanceCheckInterval"
 const val FIAT_CURRENCY_DEFAULT = "usd"
 
-private const val DEFAULT_IPFS_GATEWAY = "https://cloudflare-ipfs.com/"
+// "ipfs/" and the content id are appended to the gateway url
+private const val DEFAULT_IPFS_GATEWAY = "https://ipfs.orbitor.dev/"
+// former default, the service was discontinued
+private const val RETIRED_IPFS_GATEWAY = "https://cloudflare-ipfs.com/"
 private const val DEFAULT_TOKEN_VERIFY_URL = "https://api.tokenjay.app/"
 
 abstract class PreferencesProvider {
@@ -106,7 +109,10 @@ abstract class PreferencesProvider {
 
     var prefIpfsGatewayUrl: String
         // alts: https://gateway.pinata.cloud https://ipfs.best-practice.se
-        get() = getString(KEY_IPFS_GATEWAY_URL, DEFAULT_IPFS_GATEWAY)
+        get() = getString(KEY_IPFS_GATEWAY_URL, DEFAULT_IPFS_GATEWAY).let {
+            // installs that saved the former default move to the new one
+            if (it == RETIRED_IPFS_GATEWAY) DEFAULT_IPFS_GATEWAY else it
+        }
         set(value) {
             var ipfsGatewayUrl = value
             if (ipfsGatewayUrl.isEmpty()) {

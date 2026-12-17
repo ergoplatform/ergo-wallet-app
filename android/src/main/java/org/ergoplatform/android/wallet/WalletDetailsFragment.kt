@@ -1,5 +1,9 @@
 package org.ergoplatform.android.wallet
 
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import org.ergoplatform.android.persistence.AndroidCacheFiles
+import org.ergoplatform.tokens.NftContentCache
 import android.R.attr.button
 import android.animation.LayoutTransition
 import android.content.Context
@@ -94,6 +98,14 @@ class WalletDetailsFragment : Fragment(), AddressChooserCallback {
                 )
             ) {
                 binding.swipeRefreshLayout.isRefreshing = false
+            }
+        }
+        viewLifecycleOwner.lifecycleScope.launch {
+            // an NFT picture was downloaded on the token screen: show it on its tile
+            NftContentCache.lastCachedTokenId.collect { tokenId ->
+                if (tokenId != null) {
+                    nftTileImages[tokenId]?.let { loadNftTilePicture(tokenId, null, it) }
+                }
             }
         }
         viewLifecycleOwner.lifecycleScope.launch {
@@ -255,6 +267,7 @@ class WalletDetailsFragment : Fragment(), AddressChooserCallback {
         binding.walletTokenEntries.apply {
             removeAllViews()
             tokensViewList.clear()
+            nftTileImages.clear()
             if (wallet.walletConfig.unfoldTokens) {
                 val tokenInfoMap = walletDetailsViewModel.uiLogic.tokenInformation
                 // tokens already known to be NFTs are shown as a grid of tiles below the list
@@ -301,22 +314,10 @@ class WalletDetailsFragment : Fragment(), AddressChooserCallback {
                     rowTokens.forEach { (token, tokenInfo) ->
                         val tile = EntryWalletNftBinding.inflate(layoutInflater, row, false)
                         tile.labelNftName.text = tokenInfo.displayName
-                        val thumbnailBytes = tokenInfo.thumbnailBytes
-                        var thumbnailShown = false
-                        if (thumbnailBytes != null) {
-                            try {
-                                tile.imgNft.setImageBitmap(
-                                    decodeSampledBitmapFromByteArray(thumbnailBytes, 300, 300)
-                                )
-                                tile.imgNft.scaleType = ImageView.ScaleType.CENTER_CROP
-                                thumbnailShown = true
-                            } catch (t: Throwable) {
-                                // fall back to the type icon
-                            }
-                        }
-                        if (!thumbnailShown) {
-                            tile.imgNft.setImageResource(getThumbnailDrawableId(tokenInfo.thumbnailType))
-                        }
+                        // icon for the kind of NFT until a picture is available
+                        tile.imgNft.setImageResource(getThumbnailDrawableId(tokenInfo.thumbnailType))
+                        nftTileImages[token.tokenId!!] = tile.imgNft
+                        loadNftTilePicture(token.tokenId!!, tokenInfo.thumbnailBytes, tile.imgNft)
                         tile.root.setOnClickListener {
                             findNavController().navigateSafe(
                                 WalletDetailsFragmentDirections.actionNavigationWalletDetailsToTokenInformationDialogFragment(
@@ -378,6 +379,33 @@ class WalletDetailsFragment : Fragment(), AddressChooserCallback {
 
     // list of token views currently in view
     private val tokensViewList = ArrayList<WalletDetailsTokenEntryView>()
+
+    // image views of the NFT grid by token id
+    private val nftTileImages = HashMap<String, ImageView>()
+
+    /**
+     * Shows the picture of an NFT on its grid tile: the thumbnail stored with the token
+     * information, or the content the user downloaded before (see NftContentCache).
+     * Reading and decoding is done off the main thread.
+     */
+    private fun loadNftTilePicture(tokenId: String, thumbnailBytes: ByteArray?, imageView: ImageView) {
+        val appContext = requireContext().applicationContext
+        viewLifecycleOwner.lifecycleScope.launch {
+            val bitmap = withContext(Dispatchers.IO) {
+                try {
+                    (thumbnailBytes ?: NftContentCache.read(AndroidCacheFiles(appContext), tokenId))?.let {
+                        decodeSampledBitmapFromByteArray(it, 300, 300)
+                    }
+                } catch (t: Throwable) {
+                    null
+                }
+            }
+            if (bitmap != null && nftTileImages[tokenId] === imageView) {
+                imageView.setImageBitmap(bitmap)
+                imageView.scaleType = ImageView.ScaleType.CENTER_CROP
+            }
+        }
+    }
 
     private fun onTokenInfoChanged(tokenInfoHashMap: HashMap<String, TokenInformation>) {
         // token info changed, or we have the last call from another view instance

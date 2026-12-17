@@ -1,5 +1,9 @@
 package org.ergoplatform.ios.wallet
 
+import kotlinx.coroutines.Dispatchers
+import org.ergoplatform.ios.IosCacheManager
+import org.ergoplatform.tokens.NftContentCache
+import org.ergoplatform.ios.ui.scaleToSize
 import com.badlogic.gdx.utils.I18NBundle
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -210,6 +214,11 @@ class WalletDetailsViewController(private val walletId: Int) : CoroutineViewCont
                     )
                 }
                 updateRefreshState()
+            }
+        }
+        viewControllerScope.launch {
+            NftContentCache.lastCachedTokenId.collect { tokenId ->
+                if (tokenId != null) runOnMainThread { tokenContainer.onNftContentCached(tokenId) }
             }
         }
         viewControllerScope.launch {
@@ -552,6 +561,7 @@ class WalletDetailsViewController(private val walletId: Int) : CoroutineViewCont
 
             tokensListStack.clearArrangedSubviews()
             tokensDetailViewMap.clear()
+            nftTileImages.clear()
             val listExpanded = uiLogic.wallet?.walletConfig?.unfoldTokens == true
             tokenValueLabel.text = ""
             if (listExpanded) {
@@ -618,6 +628,44 @@ class WalletDetailsViewController(private val walletId: Int) : CoroutineViewCont
             filterButton.isHidden = !listExpanded
         }
 
+        // image views of the NFT grid by token id
+        private val nftTileImages = HashMap<String, UIImageView>()
+
+        /**
+         * An NFT picture was downloaded on the token screen: show it on its tile
+         */
+        fun onNftContentCached(tokenId: String) {
+            nftTileImages[tokenId]?.let { loadNftTilePicture(tokenId, null, it) }
+        }
+
+        /**
+         * Shows the picture of an NFT on its grid tile: the thumbnail stored with the token
+         * information, or the content the user downloaded before (see NftContentCache).
+         * Reading and scaling is done off the main thread.
+         */
+        private fun loadNftTilePicture(tokenId: String, thumbnailBytes: ByteArray?, imageView: UIImageView) {
+            viewControllerScope.launch(Dispatchers.IO) {
+                val picture = try {
+                    (thumbnailBytes ?: NftContentCache.read(IosCacheManager(), tokenId))?.let { bytes ->
+                        val image = UIImage(NSData(bytes))
+                        // tiles are small, keep a scaled down copy only
+                        val scale = 240.0 / maxOf(image.size.width, image.size.height, 1.0)
+                        if (scale < 1.0)
+                            image.scaleToSize(image.size.width * scale, image.size.height * scale) ?: image
+                        else image
+                    }
+                } catch (t: Throwable) {
+                    null
+                }
+                if (picture != null) runOnMainThread {
+                    if (nftTileImages[tokenId] === imageView) {
+                        imageView.image = picture
+                        imageView.contentMode = UIViewContentMode.ScaleAspectFill
+                    }
+                }
+            }
+        }
+
         fun addTokenInfo(tokenInformation: TokenInformation) {
             tokensDetailViewMap[tokenInformation.tokenId]?.bindWalletToken(tokenInformation)
         }
@@ -626,13 +674,9 @@ class WalletDetailsViewController(private val walletId: Int) : CoroutineViewCont
          * Tile of the NFT grid: stored thumbnail when there is one, an icon for the kind of NFT otherwise
          */
         private fun buildNftTile(tokenInformation: TokenInformation, onClick: () -> Unit): UIView {
-            val thumbnail = try {
-                tokenInformation.thumbnailBytes?.let { bytes -> UIImage(NSData(bytes)) }
-            } catch (t: Throwable) {
-                null
-            }
+            // icon for the kind of NFT until a picture is available
             val imageView = UIImageView(
-                thumbnail ?: getIosSystemImage(
+                getIosSystemImage(
                     when (tokenInformation.thumbnailType) {
                         THUMBNAIL_TYPE_NFT_AUDIO -> IMAGE_MUSIC_NOTE
                         THUMBNAIL_TYPE_NFT_VID -> IMAGE_VIDEO_PLAY
@@ -640,13 +684,15 @@ class WalletDetailsViewController(private val walletId: Int) : CoroutineViewCont
                     }, UIImageSymbolScale.Medium
                 )
             ).apply {
-                contentMode = if (thumbnail != null) UIViewContentMode.ScaleAspectFill else UIViewContentMode.Center
+                contentMode = UIViewContentMode.Center
                 tintColor = UIColor.label()
                 backgroundColor = UIColor.systemBackground()
                 layer.cornerRadius = 12.0
                 layer.setMasksToBounds(true)
             }
             imageView.fixedHeight(72.0)
+            nftTileImages[tokenInformation.tokenId] = imageView
+            loadNftTilePicture(tokenInformation.tokenId, tokenInformation.thumbnailBytes, imageView)
 
             val nameLabel = Body2Label().apply {
                 text = tokenInformation.displayName

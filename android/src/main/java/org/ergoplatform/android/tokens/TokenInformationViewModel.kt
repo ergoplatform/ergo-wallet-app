@@ -1,5 +1,6 @@
 package org.ergoplatform.android.tokens
 
+import org.ergoplatform.android.persistence.AndroidCacheFiles
 import android.content.Context
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
@@ -20,6 +21,7 @@ class TokenInformationViewModel : ViewModel() {
     val downloadState: LiveData<TokenInformationModelLogic.StateDownload> get() = _downloadState
 
     fun init(tokenId: String, ctx: Context) {
+        uiLogic.cacheFileManager = AndroidCacheFiles(ctx.applicationContext)
         uiLogic.init(tokenId, AppDatabase.getInstance(ctx), Preferences(ctx))
     }
 

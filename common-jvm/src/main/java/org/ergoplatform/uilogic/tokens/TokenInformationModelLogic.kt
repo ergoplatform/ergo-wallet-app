@@ -1,5 +1,7 @@
 package org.ergoplatform.uilogic.tokens
 
+import org.ergoplatform.persistance.CacheFileManager
+import org.ergoplatform.tokens.NftContentCache
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -17,6 +19,11 @@ import java.security.MessageDigest
 
 abstract class TokenInformationModelLogic {
     abstract val coroutineScope: CoroutineScope
+
+    /**
+     * Set this before calling [init] to keep downloaded NFT content, so it is downloaded only once
+     */
+    var cacheFileManager: CacheFileManager? = null
 
     var initialized = false
         private set
@@ -91,7 +98,11 @@ abstract class TokenInformationModelLogic {
             downloadState = StateDownload.RUNNING
             onDownloadStateUpdated()
             try {
-                val responseBytes = fetchHttpGetWithListener(
+                val tokenId = tokenInformation?.tokenId
+                val cachedContent = tokenId?.let { id ->
+                    cacheFileManager?.let { NftContentCache.read(it, id) }
+                }
+                val responseBytes = cachedContent ?: fetchHttpGetWithListener(
                     eip4Token!!.getHttpContentLink(preferencesProvider)!!,
                     object : ProgressListener {
                         override fun update(bytesRead: Long, contentLength: Long, done: Boolean) {
@@ -111,6 +122,11 @@ abstract class TokenInformationModelLogic {
                     } catch (t: Throwable) {
                         null
                     }
+                }
+
+                // content that does not match its hash is not kept
+                if (cachedContent == null && tokenId != null && sha256Check != false) {
+                    cacheFileManager?.let { NftContentCache.save(it, tokenId, responseBytes) }
                 }
 
                 onDownloadStateUpdated()
