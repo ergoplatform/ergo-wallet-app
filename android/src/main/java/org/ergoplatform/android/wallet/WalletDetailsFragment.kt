@@ -108,6 +108,8 @@ class WalletDetailsFragment : Fragment(), AddressChooserCallback {
             NftContentCache.lastCachedTokenId.collect { tokenId ->
                 if (tokenId != null) {
                     nftTileImages[tokenId]?.let { loadNftTilePicture(tokenId, null, it) }
+                    // it has a picture now and leaves the group of NFTs without one
+                    if (nftTokenIdsWithoutPicture.contains(tokenId)) scheduleTokenListRebuild()
                 }
             }
         }
@@ -369,6 +371,8 @@ class WalletDetailsFragment : Fragment(), AddressChooserCallback {
                 val (nftsWithoutPicture, nftsToShowFirst) = nftTokens.partition {
                     NftContentCache.hasNoPicture(cacheFiles, it.second)
                 }
+                nftTokenIdsWithoutPicture.clear()
+                nftsWithoutPicture.forEach { nftTokenIdsWithoutPicture.add(it.first.tokenId!!) }
                 addNftRows(nftsToShowFirst, 0)
                 if (nftsWithoutPicture.isNotEmpty()) {
                     val headline = TextView(requireContext()).apply {
@@ -432,6 +436,9 @@ class WalletDetailsFragment : Fragment(), AddressChooserCallback {
 
     // image views of the NFT grid by token id
     private val nftTileImages = HashMap<String, ImageView>()
+
+    // NFTs currently shown in the group "No image available"
+    private val nftTokenIdsWithoutPicture = HashSet<String>()
 
     /**
      * Shows the picture of an NFT on its grid tile: the thumbnail stored with the token

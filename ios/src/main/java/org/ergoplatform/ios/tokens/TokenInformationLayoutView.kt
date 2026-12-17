@@ -186,7 +186,7 @@ class TokenInformationLayoutView(private val vc: TokenInformationViewController)
         val thumbnailContainer = ThumbnailContainer(90.0)
         val contentLinkLabel = Body1Label().apply {
             textAlignment = NSTextAlignment.Left
-            numberOfLines = 3
+            numberOfLines = 5
             lineBreakMode = NSLineBreakMode.TruncatingMiddle
             lineBreakStrategy = NSLineBreakStrategy.None
         }

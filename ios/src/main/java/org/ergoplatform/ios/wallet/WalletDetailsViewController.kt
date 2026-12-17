@@ -564,6 +564,7 @@ class WalletDetailsViewController(private val walletId: Int) : CoroutineViewCont
             tokensListStack.clearArrangedSubviews()
             tokensDetailViewMap.clear()
             nftTileImages.clear()
+            nftTokenIdsWithoutPicture.clear()
             val listExpanded = uiLogic.wallet?.walletConfig?.unfoldTokens == true
             tokenValueLabel.text = ""
             if (listExpanded) {
@@ -581,9 +582,10 @@ class WalletDetailsViewController(private val walletId: Int) : CoroutineViewCont
                         val tile = buildNftTile(knownTokenInfo) {
                             presentViewController(TokenInformationViewController(tokenId, it.amount), true) {}
                         }
-                        if (NftContentCache.hasNoPicture(nftCacheManager, knownTokenInfo))
+                        if (NftContentCache.hasNoPicture(nftCacheManager, knownTokenInfo)) {
                             nftTilesWithoutPicture.add(tile)
-                        else
+                            nftTokenIdsWithoutPicture.add(tokenId)
+                        } else
                             nftTiles.add(tile)
                         return@forEach
                     }
@@ -662,7 +664,12 @@ class WalletDetailsViewController(private val walletId: Int) : CoroutineViewCont
          */
         fun onNftContentCached(tokenId: String) {
             nftTileImages[tokenId]?.let { loadNftTilePicture(tokenId, null, it) }
+            // it has a picture now and leaves the group of NFTs without one
+            if (nftTokenIdsWithoutPicture.contains(tokenId)) scheduleRebuild()
         }
+
+        // NFTs currently shown in the group "No image available"
+        private val nftTokenIdsWithoutPicture = HashSet<String>()
 
         /**
          * Shows the picture of an NFT on its grid tile: the thumbnail stored with the token

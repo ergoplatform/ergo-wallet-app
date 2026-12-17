@@ -40,6 +40,12 @@ abstract class TokenInformationModelLogic {
     var sha256Check: Boolean? = null
         private set
 
+    /**
+     * Address the shown NFT content was downloaded from, null when not known
+     */
+    var contentSource: String? = null
+        private set
+
     fun init(
         tokenId: String,
         database: IAppDatabase,
@@ -102,8 +108,7 @@ abstract class TokenInformationModelLogic {
                 val cachedContent = tokenId?.let { id ->
                     cacheFileManager?.let { NftContentCache.read(it, id) }
                 }
-                // falls back to the CDN when the content link can't be loaded
-                val responseBytes = cachedContent ?: NftContentCache.downloadContent(
+                val downloadedContent = if (cachedContent != null) null else NftContentCache.downloadContent(
                     tokenId ?: "",
                     eip4Token!!.getHttpContentLink(preferencesProvider),
                     object : ProgressListener {
@@ -114,6 +119,9 @@ abstract class TokenInformationModelLogic {
                             onDownloadStateUpdated()
                         }
                     })
+                val responseBytes = cachedContent ?: downloadedContent!!.bytes
+                contentSource = downloadedContent?.source
+                    ?: tokenId?.let { id -> cacheFileManager?.let { NftContentCache.readSource(it, id) } }
                 downloadedData = responseBytes
                 downloadState = StateDownload.DONE
 
@@ -126,9 +134,11 @@ abstract class TokenInformationModelLogic {
                     }
                 }
 
-                // content that does not match its hash is not kept
-                if (cachedContent == null && tokenId != null && sha256Check != false) {
-                    cacheFileManager?.let { NftContentCache.save(it, tokenId, responseBytes) }
+                // what the user sees here is also what the NFT's tile shows
+                if (downloadedContent != null && tokenId != null) {
+                    cacheFileManager?.let {
+                        NftContentCache.save(it, tokenId, responseBytes, downloadedContent.source)
+                    }
                 }
 
                 onDownloadStateUpdated()

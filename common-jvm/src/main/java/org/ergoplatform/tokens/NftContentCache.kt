@@ -22,7 +22,7 @@ import java.security.MessageDigest
  */
 object NftContentCache {
     // bigger files are not kept
-    private const val MAX_CACHED_BYTES = 8 * 1024 * 1024
+    private const val MAX_CACHED_BYTES = 20 * 1024 * 1024
 
     private val _lastCachedTokenId = MutableStateFlow<String?>(null)
 
@@ -34,6 +34,24 @@ object NftContentCache {
 
     private fun getFileId(tokenId: String) = "nft_$tokenId"
 
+    // small file next to the content, holding the address it was downloaded from
+    private fun getSourceFileId(tokenId: String) = "nft_${tokenId}_source"
+
+    /**
+     * Downloaded NFT content and the address it came from
+     */
+    class NftContent(val bytes: ByteArray, val source: String)
+
+    /**
+     * @return address the cached content of this NFT was downloaded from, null when not known
+     */
+    fun readSource(cacheFileManager: CacheFileManager, tokenId: String): String? =
+        try {
+            cacheFileManager.readFileContent(getSourceFileId(tokenId))?.let { String(it, Charsets.UTF_8) }
+        } catch (t: Throwable) {
+            null
+        }
+
     /**
      * @return address of the picture of an NFT on the auction house CDN, which serves the original
      *         files by token id. Used when the content can't be loaded from the IPFS gateway.
@@ -44,27 +62,29 @@ object NftContentCache {
         else null
 
     /**
-     * Downloads the content of a picture NFT: from its own content link, and when there is none
-     * or it can't be loaded, from the CDN (see [getFallbackContentLink])
+     * Downloads the content of a picture NFT. The CDN is asked first (see [getFallbackContentLink]):
+     * it is fast and answers right away for NFTs it does not have. Then the NFT's own content link,
+     * usually IPFS, is used.
+     * The wallet does not know the height a token was minted at, so it can't tell beforehand
+     * which NFTs the CDN has.
      * @throws Exception when the content is not available from either
      */
     fun downloadContent(
         tokenId: String,
         contentLink: String?,
         progressListener: ProgressListener
-    ): ByteArray {
-        val fallbackLink = getFallbackContentLink(tokenId)
-        if (contentLink != null) {
+    ): NftContent {
+        val cdnLink = getFallbackContentLink(tokenId)
+        if (cdnLink != null) {
             try {
-                return fetchHttpGetWithListener(contentLink, progressListener)
+                return NftContent(fetchHttpGetWithListener(cdnLink, progressListener), cdnLink)
             } catch (t: Exception) {
-                if (fallbackLink == null || t is kotlinx.coroutines.CancellationException) throw t
-                LogUtils.logDebug("NFT-Content", "Content link failed, trying CDN", t)
+                if (contentLink == null || t is kotlinx.coroutines.CancellationException) throw t
+                LogUtils.logDebug("NFT-Content", "Not on CDN, using content link", t)
             }
         }
-        return fetchHttpGetWithListener(
-            fallbackLink ?: throw IllegalStateException("No content link"), progressListener
-        )
+        val link = contentLink ?: throw IllegalStateException("No content link")
+        return NftContent(fetchHttpGetWithListener(link, progressListener), link)
     }
 
     fun read(cacheFileManager: CacheFileManager, tokenId: String): ByteArray? =
@@ -75,12 +95,15 @@ object NftContentCache {
             null
         }
 
-    fun save(cacheFileManager: CacheFileManager, tokenId: String, content: ByteArray) {
+    fun save(cacheFileManager: CacheFileManager, tokenId: String, content: ByteArray, source: String? = null) {
         if (content.isEmpty() || content.size > MAX_CACHED_BYTES)
             return
 
         try {
             cacheFileManager.saveFileContent(getFileId(tokenId), content)
+            source?.let {
+                cacheFileManager.saveFileContent(getSourceFileId(tokenId), it.toByteArray(Charsets.UTF_8))
+            }
             _lastCachedTokenId.value = tokenId
         } catch (t: Throwable) {
             LogUtils.logDebug("NFT-Content", "Error caching NFT content", t)
@@ -140,12 +163,9 @@ object NftContentCache {
                                     override fun update(bytesRead: Long, contentLength: Long, done: Boolean) {
                                     }
                                 })
-                            // content that does not match its hash is not kept
-                            val hashMismatch = eip4Token.nftContentHash?.let {
-                                !MessageDigest.getInstance("SHA-256").digest(content).contentEquals(it)
-                            } ?: false
-                            if (!hashMismatch)
-                                save(cacheFileManager, tokenId, content)
+                            // kept also when it does not match its hash, as on the token screen,
+                            // which shows the result of the hash check
+                            save(cacheFileManager, tokenId, content.bytes, content.source)
                         }
                     }
                     finished = true
