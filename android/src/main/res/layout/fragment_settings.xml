@@ -16,13 +16,15 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
+            android:paddingHorizontal="@dimen/activity_horizontal_margin"
             app:layout_constraintTop_toTopOf="parent">
 
             <!-- Animated logo: the video plays on top of the static logo, which stays as fallback -->
             <FrameLayout
                 android:layout_width="140dp"
                 android:layout_height="140dp"
-                android:layout_gravity="start">
+                android:layout_gravity="start"
+                android:layout_marginStart="-16dp">
 
                 <ImageView
                     android:id="@+id/ergo_logo"
@@ -59,9 +61,8 @@
                 style="@style/TextAppearance.App.Body1"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_margin="@dimen/half_horizontal_margin"
+                android:layout_marginVertical="@dimen/half_horizontal_margin"
                 android:gravity="start"
-                app:layout_constraintTop_toBottomOf="@id/screen_header"
                 tools:text="@string/desc_about" />
 
             <TextView
@@ -69,11 +70,9 @@
                 style="@style/TextAppearance.App.Body1"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginHorizontal="@dimen/half_horizontal_margin"
                 android:layout_marginBottom="@dimen/activity_vertical_margin"
                 android:gravity="start"
-                android:text="@string/desc_about_moreinfo"
-                app:layout_constraintTop_toBottomOf="@id/screen_header" />
+                android:text="@string/desc_about_moreinfo" />
 
 
         </LinearLayout>

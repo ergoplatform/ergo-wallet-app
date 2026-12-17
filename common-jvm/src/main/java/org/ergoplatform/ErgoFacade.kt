@@ -51,8 +51,13 @@ fun isValidErgoAddress(addressString: String): Boolean {
 }
 
 fun getDefaultExplorerApiUrl() =
-    if (isErgoMainNet) RestApiErgoClient.defaultMainnetExplorerUrl + "/"
+    if (isErgoMainNet) "https://api-p2p.ergoplatform.com/"
     else RestApiErgoClient.defaultTestnetExplorerUrl + "/"
+
+/**
+ * The explorer that was the default up to 2.5.1, now the backup on mainnet
+ */
+fun getFormerDefaultExplorerApiUrl() = RestApiErgoClient.defaultMainnetExplorerUrl + "/"
 
 fun getExplorerWebUrl() =
     if (isErgoMainNet) "https://explorer.ergoplatform.com/"

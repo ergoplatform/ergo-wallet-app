@@ -1,6 +1,7 @@
 package org.ergoplatform.persistance
 
 import org.ergoplatform.getDefaultExplorerApiUrl
+import org.ergoplatform.getFormerDefaultExplorerApiUrl
 import org.ergoplatform.isErgoMainNet
 
 const val NAME_SHAREDPREFS = "ergowallet"
@@ -86,18 +87,19 @@ abstract class PreferencesProvider {
         set(value) = saveLong(KEY_BLOCK_HEIGHT, value)
 
     fun getDefaultNodeApiUrl() =
-        if (isErgoMainNet) "http://159.65.11.55:9053/"
+        if (isErgoMainNet) "https://node-p2p.ergoplatform.com/"
         else "http://213.239.193.208:9052/"
 
     /**
      * Second explorer and node, used when the first ones don't answer (see ApiFailover).
+     * On mainnet these are the explorer and node that were the defaults up to 2.5.1.
      * There are no defaults on testnet; an empty value means there is no backup.
      */
     fun getDefaultExplorerApiFallbackUrl() =
-        if (isErgoMainNet) "https://api-p2p.ergoplatform.com/" else ""
+        if (isErgoMainNet) getFormerDefaultExplorerApiUrl() else ""
 
     fun getDefaultNodeFallbackUrl() =
-        if (isErgoMainNet) "https://node-p2p.ergoplatform.com/" else ""
+        if (isErgoMainNet) "http://159.65.11.55:9053/" else ""
 
     var prefExplorerApiFallbackUrl: String
         get() = getString(KEY_EXPLORER_API_FALLBACK_URL, getDefaultExplorerApiFallbackUrl())
