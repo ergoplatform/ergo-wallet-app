@@ -24,7 +24,9 @@ import java.sql.DriverManager
 
 
 class Main : UIApplicationDelegateAdapter() {
-    private lateinit var uiWindow: UIWindow
+    // The window is created and owned by SceneDelegate (UIScene lifecycle, required by iOS 27).
+    // A strong reference is kept here as well (https://github.com/MobiVM/robovm/issues/621)
+    var sceneWindow: UIWindow? = null
 
     lateinit var database: SqlDelightAppDb
         private set
@@ -56,57 +58,61 @@ class Main : UIApplicationDelegateAdapter() {
         prefs = Preferences()
         WalletStateSyncManager.getInstance().loadPreferenceValues(prefs, database)
 
-        // Set up the view controller.
-        val rootViewController = BottomNavigationBar()
-
-        // Create a new window at screen size and retain it (https://github.com/MobiVM/robovm/issues/621)
-        uiWindow = UIWindow(UIScreen.getMainScreen().bounds)
-        window = uiWindow
-        // Set the view controller as the root controller for the window.
-        window.rootViewController = rootViewController
-        // Make the window visible.
-        window.makeKeyAndVisible()
+        // The window and root view controller are set up in SceneDelegate.willConnect
 
         startKeyboardObserver()
         return true
     }
 
-    override fun openURL(
-        app: UIApplication?,
-        url: NSURL?,
-        options: UIApplicationOpenURLOptions?
-    ): Boolean {
+    override fun getConfigurationForConnectingSceneSession(
+        application: UIApplication?,
+        connectingSceneSession: UISceneSession,
+        options: UISceneConnectionOptions?
+    ): UISceneConfiguration {
+        return UISceneConfiguration("Default Configuration", connectingSceneSession.role).apply {
+            delegateClass = SceneDelegate::class.java
+        }
+    }
+
+    /**
+     * called by SceneDelegate for urls the app is asked to open (ergo:, ergopay:, ergoauth:, mosaikapp:)
+     */
+    fun handleOpenUrl(url: NSURL?) {
         url?.absoluteString?.let {
             LogUtils.logDebug("openURL", it)
-            (window.rootViewController as? BottomNavigationBar)?.handlePaymentRequest(it, false)
-            return true
+            (sceneWindow?.rootViewController as? BottomNavigationBar)?.handlePaymentRequest(it, false)
         }
-
-        return super.openURL(app, url, options)
     }
 
     private var timeWentToBackground = 0L
 
-    override fun didBecomeActive(application: UIApplication?) {
-        super.didBecomeActive(application)
+    /**
+     * called by SceneDelegate, replaces UIApplicationDelegate.didBecomeActive
+     */
+    fun onSceneDidBecomeActive() {
         appActiveObservers.forEach { it.onResume() }
+
+        val rootViewController = sceneWindow?.rootViewController ?: return
 
         if (prefs.enableAppLock &&
             System.currentTimeMillis() - timeWentToBackground > 2L * 60 * 1000L &&
             IosAuthentication.canAuthenticate()
         ) {
             AppLockViewController().presentModalAbove(
-                window.rootViewController.getTopController()
+                rootViewController.getTopController()
             )
         }
     }
 
-    override fun willResignActive(application: UIApplication?) {
-        if (window.rootViewController.getTopController() !is AppLockViewController) {
+    /**
+     * called by SceneDelegate, replaces UIApplicationDelegate.willResignActive
+     */
+    fun onSceneWillResignActive() {
+        val rootViewController = sceneWindow?.rootViewController ?: return
+
+        if (rootViewController.getTopController() !is AppLockViewController) {
             timeWentToBackground = System.currentTimeMillis()
         }
-
-        super.willResignActive(application)
     }
 
     fun appUnlocked() {

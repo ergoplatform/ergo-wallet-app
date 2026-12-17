@@ -27,6 +27,7 @@ import org.ergoplatform.android.tokens.setTokenPrice
 import org.ergoplatform.android.ui.AndroidStringProvider
 import org.ergoplatform.android.ui.navigateSafe
 import org.ergoplatform.persistance.Wallet
+import org.ergoplatform.persistance.WalletConfig
 import org.ergoplatform.tokens.fillTokenOverview
 import org.ergoplatform.tokens.getTokenErgoValueSum
 import org.ergoplatform.utils.getTimeSpanString
@@ -34,13 +35,16 @@ import org.ergoplatform.wallet.*
 import java.util.*
 
 
-class WalletFragment : Fragment() {
+class WalletFragment : Fragment(), WalletChooserCallback {
 
     private var _binding: FragmentWalletBinding? = null
 
     // save last shown wallet list in case view is destroyed
     // this is to preserve user's scroll position
     private var lastWalletList: List<Wallet> = emptyList()
+
+    // balance hero: true when the wallet chooser was opened for sending, false for receiving
+    private var heroChooserForSend = false
 
     // This property is only valid between onCreateView and
     // onDestroyView.
@@ -71,8 +75,10 @@ class WalletFragment : Fragment() {
                     val walletList = it.map { it.toModel() }
                     walletAdapter.walletList = walletList.sortedByDisplayName()
                     lastWalletList = walletAdapter.walletList
+                    updateBalanceHero()
 
-                    binding.swipeRefreshLayout.visibility =
+                    // price and sync row stay visible without wallets, so only the list is hidden
+                    binding.recyclerview.visibility =
                         if (walletList.isEmpty()) View.GONE else View.VISIBLE
                     binding.emptyView.root.visibility =
                         if (walletList.isEmpty()) View.VISIBLE else View.GONE
@@ -92,6 +98,21 @@ class WalletFragment : Fragment() {
         }
 
         binding.buttonScan.setOnClickListener { (requireActivity() as? MainActivity)?.scanQrCode() }
+        binding.buttonHeroScan.setOnClickListener { (requireActivity() as? MainActivity)?.scanQrCode() }
+        binding.buttonHeroReceive.setOnClickListener { onBalanceHeroAction(false) }
+        binding.buttonHeroSend.setOnClickListener { onBalanceHeroAction(true) }
+        binding.heroHide.setOnClickListener {
+            val prefs = Preferences(requireContext())
+            prefs.hideBalances = !prefs.hideBalances
+            updateBalanceHero()
+            // wallet cards mask their balances as well
+            binding.recyclerview.adapter?.notifyDataSetChanged()
+        }
+        binding.heroCollapse.setOnClickListener {
+            val prefs = Preferences(requireContext())
+            prefs.walletHeroCollapsed = !prefs.walletHeroCollapsed
+            updateBalanceHero()
+        }
 
         val nodeConnector = WalletStateSyncManager.getInstance()
         val rotateAnimation =
@@ -129,6 +150,9 @@ class WalletFragment : Fragment() {
 
                 launch {
                     nodeConnector.isRefreshing.collect { isRefreshing ->
+                        // balance is dimmed while new data is loaded
+                        binding.totalBalance.alpha = if (isRefreshing) 0.4f else 1f
+                        binding.totalFiat.alpha = binding.totalBalance.alpha
                         if (!isRefreshing) {
                             binding.swipeRefreshLayout.isRefreshing = false
                             binding.connectionError.visibility =
@@ -152,10 +176,76 @@ class WalletFragment : Fragment() {
                             )
                         }
                         binding.labelErgoPrice.visibility = binding.ergoPrice.visibility
+                        updateBalanceHero()
                     }
                 }
             }
         }
+    }
+
+    /**
+     * Fills the balance hero with the sum over all wallets
+     */
+    private fun updateBalanceHero() {
+        val binding = _binding ?: return
+        val prefs = Preferences(requireContext())
+        // the card can be turned off in the settings
+        val hasWallets = lastWalletList.isNotEmpty() && prefs.showBalanceHero
+        val collapsed = prefs.walletHeroCollapsed
+        binding.heroCard.visibility = if (hasWallets) View.VISIBLE else View.GONE
+        binding.heroActions.visibility = if (collapsed) View.GONE else View.VISIBLE
+        binding.heroCollapse.setImageResource(
+            if (collapsed) R.drawable.ic_chevron_down_24 else R.drawable.ic_chevron_up_24
+        )
+        // the expanded hero has its own scan button
+        binding.buttonScan.visibility = if (hasWallets && !collapsed) View.GONE else View.VISIBLE
+        if (!hasWallets) return
+
+        val hideBalances = Preferences(requireContext()).hideBalances
+        binding.heroHide.setImageResource(
+            if (hideBalances) R.drawable.ic_visibility_off_24 else R.drawable.ic_visibility_24
+        )
+        binding.totalBalance.visibility = if (hideBalances) View.GONE else View.VISIBLE
+        binding.totalBalanceHidden.visibility = if (hideBalances) View.VISIBLE else View.GONE
+
+        val totalBalance = ErgoAmount(lastWalletList.sumOf { it.getBalanceForAllAddresses() })
+        binding.totalBalance.setAmount(totalBalance.toBigDecimal())
+
+        val nodeConnector = WalletStateSyncManager.getInstance()
+        if (hideBalances || !nodeConnector.hasFiatValue) {
+            binding.totalFiat.visibility = View.GONE
+        } else {
+            binding.totalFiat.visibility = View.VISIBLE
+            binding.totalFiat.amount = nodeConnector.fiatValue.value * totalBalance.toDouble()
+            binding.totalFiat.setSymbol(nodeConnector.fiatCurrency.uppercase())
+        }
+    }
+
+    /**
+     * Send or receive from the balance hero: goes straight to the wallet when there is only one,
+     * asks which wallet to use otherwise
+     */
+    private fun onBalanceHeroAction(send: Boolean) {
+        val wallets = lastWalletList
+        if (wallets.size == 1) {
+            navigateFromBalanceHero(wallets.first().walletConfig.id, send)
+        } else if (wallets.size > 1) {
+            heroChooserForSend = send
+            ChooseWalletListBottomSheetDialog().show(childFragmentManager, null)
+        }
+    }
+
+    override fun onWalletChosen(walletConfig: WalletConfig) {
+        navigateFromBalanceHero(walletConfig.id, heroChooserForSend)
+    }
+
+    private fun navigateFromBalanceHero(walletId: Int, send: Boolean) {
+        findNavController().navigateSafe(
+            if (send)
+                WalletFragmentDirections.actionNavigationWalletToSendFundsFragment(walletId)
+            else
+                WalletFragmentDirections.actionNavigationWalletToReceiveToWalletFragment(walletId)
+        )
     }
 
     private fun refreshTimeSinceSyncLabel() {
@@ -351,6 +441,18 @@ class WalletViewHolder(val binding: CardWalletBinding) : RecyclerView.ViewHolder
                     itemBinding.root.background = null // no selectable item background
                 })
             }
+        }
+
+        // balances are masked when the user chose to hide them on the overview
+        val hideBalances = Preferences(itemView.context).hideBalances
+        binding.walletBalance.visibility = if (hideBalances) View.INVISIBLE else View.VISIBLE
+        binding.walletBalanceHidden.visibility = if (hideBalances) View.VISIBLE else View.GONE
+        if (hideBalances) {
+            binding.walletFiat.visibility = View.GONE
+            binding.walletUnconfirmed.visibility = View.GONE
+            binding.labelWalletUnconfirmed.visibility = View.GONE
+            binding.walletTokenValue.visibility = View.GONE
+            binding.walletTokenEntries.visibility = View.GONE
         }
     }
 

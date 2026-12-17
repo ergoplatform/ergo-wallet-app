@@ -1,11 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="primary">#ff3b30</color>
-    <color name="secondary">#FF000000</color>
+    <!-- Palette follows ergoplatform.org: white, ink, one orange -->
+    <!-- primary: fills, icons and large shapes only (about 3:1 on white). For text use primary_text -->
+    <color name="primary">#ff5e18</color>
+    <color name="primary_text">#b93a00</color>
+    <!-- text and icons on top of a primary fill -->
+    <color name="onbrand">#111111</color>
+    <color name="secondary">#111111</color>
     <color name="textcolor">#FFFFFFFF</color>
     <color name="white">#FFFFFFFF</color>
     <color name="lightgrey">#BBBBBB</color>
-    <color name="windowbackground">#EEEEEE</color>
-    <color name="cardview_background">@color/cardview_light_background</color>
-    <color name="darkgrey">#888888</color>
+    <color name="windowbackground">#FFFFFF</color>
+    <color name="cardview_background">#f5f5f3</color>
+    <color name="hairline">#dddbd6</color>
+    <color name="darkgrey">#555555</color>
+    <color name="error">#c62828</color>
+    <color name="pending_background">#ffe9df</color>
 </resources>

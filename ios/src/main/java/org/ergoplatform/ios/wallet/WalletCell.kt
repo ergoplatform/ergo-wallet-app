@@ -245,6 +245,17 @@ class WalletCell : AbstractTableViewCell(WALLET_CELL) {
                     tokenStack.addArrangedSubview(TokenEntryView().bindHasMoreTokenHint(it))
                 })
         }
+
+        // balances are masked when the user chose to hide them on the overview
+        val hideBalances = getAppDelegate().prefs.hideBalances
+        balanceLabel.isHidden = hideBalances
+        if (hideBalances) {
+            fiatBalance.isHidden = false
+            fiatBalance.text = "••••••"
+            unconfirmedBalance.text = ""
+            tokenValueBalance.isHidden = true
+            tokenStack.clearArrangedSubviews()
+        }
     }
 
     private fun detailsButtonClicked() {

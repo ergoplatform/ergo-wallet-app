@@ -1,10 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="primary">#ff453a</color>
-    <color name="secondary">#FFFFFFFF</color>
-    <color name="textcolor">#FF000000</color>
+    <color name="primary">#ff5e18</color>
+    <color name="primary_text">#ff8a55</color>
+    <color name="secondary">#f4f4f2</color>
+    <color name="textcolor">#111111</color>
     <color name="lightgrey">#888888</color>
-    <color name="darkgrey">#BBBBBB</color>
-    <color name="windowbackground">#333333</color>
-    <color name="cardview_background">@color/cardview_dark_background</color>
+    <color name="darkgrey">#b3b3ae</color>
+    <color name="windowbackground">#111111</color>
+    <color name="cardview_background">#1a1a19</color>
+    <color name="hairline">#2e2e2c</color>
+    <color name="error">#ff6b60</color>
+    <color name="pending_background">#3a1d10</color>
 </resources>

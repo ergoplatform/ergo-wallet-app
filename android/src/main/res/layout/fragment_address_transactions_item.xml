@@ -6,7 +6,20 @@
     android:layout_marginHorizontal="@dimen/activity_horizontal_margin"
     android:orientation="vertical">
 
-    <androidx.cardview.widget.CardView
+    <!-- date, shown above the first transaction of a day -->
+    <TextView
+        android:id="@+id/label_day"
+        style="@style/TextAppearance.App.Body2"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/activity_horizontal_margin"
+        android:textColor="@color/darkgrey"
+        android:textStyle="bold"
+        android:visibility="gone"
+        tools:text="Dec 16, 2026"
+        tools:visibility="visible" />
+
+    <com.google.android.material.card.MaterialCardView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginVertical="@dimen/half_horizontal_margin"
@@ -23,7 +36,7 @@
                 layout="@layout/entry_address_transaction" />
         </FrameLayout>
 
-    </androidx.cardview.widget.CardView>
+    </com.google.android.material.card.MaterialCardView>
 
     <TextView
         android:id="@+id/desc_load_all"

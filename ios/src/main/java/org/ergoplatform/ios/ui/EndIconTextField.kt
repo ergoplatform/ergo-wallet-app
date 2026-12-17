@@ -11,18 +11,18 @@ class EndIconTextField: UITextField(CGRect.Zero()) {
     private var customAction: Runnable? = null
 
     init {
-        font = UIFont.getSystemFont(FONT_SIZE_BODY1, UIFontWeight.Regular)
+        font = appFont(FONT_SIZE_BODY1)
         layer.borderWidth = 1.0
-        layer.cornerRadius = 4.0
-        layer.borderColor = UIColor.systemGray().cgColor
-        val padding = UIView(CGRect(0.0, 0.0, 5.0, 10.0))
+        layer.cornerRadius = OUTLINE_CORNER_RADIUS
+        layer.borderColor = uiColorOutline.cgColor
+        val padding = UIView(CGRect(0.0, 0.0, 10.0, 10.0))
         leftView = padding
         leftViewMode = UITextFieldViewMode.Always
         fixedHeight(DEFAULT_TEXT_FIELD_HEIGHT)
     }
 
     fun setHasError(hasError: Boolean) {
-        layer.borderColor = (if (hasError) UIColor.systemRed() else UIColor.systemGray()).cgColor
+        layer.borderColor = (if (hasError) UIColor.systemRed() else uiColorOutline).cgColor
         if (hasError) {
             val errorView = prepareTextFieldImageContainer(
                 getIosSystemImage(IMAGE_EXCLAMATION_MARK_FILLED, UIImageSymbolScale.Small)!!,

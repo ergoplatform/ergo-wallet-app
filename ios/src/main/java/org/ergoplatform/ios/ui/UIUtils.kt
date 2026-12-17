@@ -16,6 +16,7 @@ import org.robovm.apple.coreimage.CIContext
 import org.robovm.apple.coreimage.CIFilter
 import org.robovm.apple.foundation.*
 import org.robovm.apple.uikit.*
+import org.robovm.objc.block.Block1
 import org.robovm.objc.Selector
 
 
@@ -79,12 +80,56 @@ const val FONT_SIZE_HEADLINE1 = 30.0
 const val FONT_SIZE_HEADLINE2 = 24.0
 const val FONT_SIZE_TEXTBUTTON = 20.0
 
+// Bundled fonts (resources/fonts, registered with UIAppFonts in Info.plist.xml).
+// Falls back to the system font when a font can't be loaded.
+fun appFont(size: Double, bold: Boolean = false): UIFont =
+    UIFont.getFont(if (bold) "Inter-SemiBold" else "Inter-Regular", size)
+        ?: UIFont.getSystemFont(size, if (bold) UIFontWeight.Semibold else UIFontWeight.Regular)
+
+fun appHeadlineFont(size: Double): UIFont =
+    UIFont.getFont("SpaceGrotesk-Bold", size) ?: UIFont.getSystemFont(size, UIFontWeight.Semibold)
+
 // See https://developer.apple.com/design/human-interface-guidelines/ios/visual-design/color/#system-colors
-val uiColorErgo get() = UIColor.systemRed()
+// Brand orange of ergoplatform.org (#ff5e18). Errors keep using UIColor.systemRed()
+val uiColorErgo get() = UIColor(1.0, 0.369, 0.094, 1.0)
+// Brand color for text: the orange is too light to read on a white background, so light mode
+// uses the darker ember shade (#b93a00) and dark mode the lighter one (#ff8a55), as on ergoplatform.org
+val uiColorErgoText: UIColor by lazy {
+    UIColor(Block1<UITraitCollection, UIColor> { traits ->
+        if (traits.userInterfaceStyle == UIUserInterfaceStyle.Dark)
+            UIColor(1.0, 0.541, 0.333, 1.0)
+        else
+            UIColor(0.725, 0.227, 0.0, 1.0)
+    })
+}
+// Outline of text fields, cards and other boxed elements
+val uiColorOutline: UIColor get() = UIColor.systemGray3()
+const val OUTLINE_CORNER_RADIUS = 12.0
+// text and icons on top of a uiColorErgo fill
+val uiColorOnErgo get() = UIColor(0.067, 0.067, 0.067, 1.0)
 val ergoLogoImage get() = UIImage.getImage("ergologo")
 val ergoLogoFilledImage get() = UIImage.getImage("ergologofilled")
 val tokenLogoImage get() = UIImage.getImage("tokenlogo")
 val octagonImage get() = UIImage.getImage("octagon")
+
+/**
+ * Round, lightly tinted badge with a system symbol, used as icon for sections
+ */
+fun buildIconBadge(systemImageName: String, size: Double): UIView {
+    val badge = UIView(CGRect.Zero()).apply {
+        backgroundColor = uiColorErgo.addAlpha(0.16)
+        layer.cornerRadius = size / 2
+        layer.setMasksToBounds(true)
+    }
+    val symbol = UIImageView(getIosSystemImage(systemImageName, UIImageSymbolScale.Small, size * 0.45)).apply {
+        tintColor = uiColorErgoText
+        contentMode = UIViewContentMode.Center
+    }
+    badge.addSubview(symbol)
+    symbol.centerHorizontal().centerVertical()
+    badge.fixedWidth(size).fixedHeight(size)
+    return badge
+}
 
 fun getAppDelegate() = UIApplication.getSharedApplication().delegate as Main
 fun runOnMainThread(r: Runnable) = NSOperationQueue.getMainQueue().addOperation(r)
@@ -205,7 +250,7 @@ fun buildAddressSelectorView(
 ): TrailingImageView<UILabel> {
     val addressNameLabel = Body1BoldLabel().apply {
         numberOfLines = 1
-        textColor = uiColorErgo
+        textColor = uiColorErgoText
     }
     @Suppress("UNCHECKED_CAST")
     return addressNameLabel.wrapWithTrailingImage(
@@ -224,15 +269,15 @@ fun buildAddressSelectorView(
 
 fun createTextview(): UITextView {
     val textView = UITextView(CGRect.Zero())
-    textView.font = UIFont.getSystemFont(FONT_SIZE_BODY1, UIFontWeight.Regular)
+    textView.font = appFont(FONT_SIZE_BODY1)
     textView.layer.borderWidth = 1.0
-    textView.layer.cornerRadius = 4.0
-    textView.layer.borderColor = UIColor.systemGray().cgColor
+    textView.layer.cornerRadius = OUTLINE_CORNER_RADIUS
+    textView.layer.borderColor = uiColorOutline.cgColor
     return textView
 }
 
 fun UITextView.setHasError(hasError: Boolean) {
-    layer.borderColor = (if (hasError) UIColor.systemRed() else UIColor.systemGray()).cgColor
+    layer.borderColor = (if (hasError) UIColor.systemRed() else uiColorOutline).cgColor
 }
 
 fun getIosSystemImage(name: String, scale: UIImageSymbolScale, pointSize: Double = 30.0): UIImage? {

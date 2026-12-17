@@ -1,5 +1,6 @@
 package org.ergoplatform.mosaik
 
+import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
@@ -25,6 +26,8 @@ import java.math.RoundingMode
 import java.util.*
 import kotlin.math.max
 
+private const val MOSAIK_READ_TIMEOUT_SECONDS = 45L
+
 abstract class AppMosaikRuntime(
     val appName: String,
     val appVersionName: String,
@@ -33,7 +36,10 @@ abstract class AppMosaikRuntime(
     val guidManager: MosaikGuidManager,
 ) : MosaikRuntime(
     OkHttpBackendConnector(
-        OkHttpSingleton.getInstance().newBuilder(),
+        // Mosaik apps may work on a request for a while (chain lookups, building transactions),
+        // so they get more time to answer than the default of 10 seconds
+        OkHttpSingleton.getInstance().newBuilder()
+            .readTimeout(MOSAIK_READ_TIMEOUT_SECONDS, TimeUnit.SECONDS),
         getContextFor = { url ->
             MosaikContext(
                 MosaikContext.LIBRARY_MOSAIK_VERSION,

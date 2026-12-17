@@ -35,8 +35,9 @@ import org.ergoplatform.mosaik.labelStyle
 import org.ergoplatform.mosaik.model.ui.text.LabelStyle
 import java.awt.event.KeyEvent
 
-val uiErgoColor get() = if (isErgoMainNet) Color(0xffff3b30) else Color(0xff4284FF)
-val secondaryColor = Color(24, 25, 29)
+val uiErgoColor get() = if (isErgoMainNet) Color(0xffff5e18) else Color(0xff4284FF)
+val secondaryColor = Color(0xff1a1a19)
+val onBrandColor = Color(0xff111111)
 val defaultPadding = 16.dp
 val defaultMaxWidth = 600.dp
 val bigIconSize = 58.dp
@@ -45,8 +46,9 @@ private val DarkColors = darkColors(
     primary = uiErgoColor,
     secondary = uiErgoColor,
     surface = secondaryColor,
-    onPrimary = Color.White,
-    onSecondary = Color.White
+    background = Color(0xff111111),
+    onPrimary = onBrandColor,
+    onSecondary = onBrandColor
 )
 
 @Composable

@@ -160,7 +160,7 @@ class ErgoAuthenticationViewController(
 
         private val walletNameLabel = Headline2Label().apply {
             numberOfLines = 1
-            textColor = uiColorErgo
+            textColor = uiColorErgoText
         }
         private val authButton = PrimaryButton(texts.getString(STRING_BUTTON_AUTHENTICATE)).apply {
             addOnTouchUpInsideListener { _, _ ->

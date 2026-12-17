@@ -15,7 +15,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:gravity="center"
-        android:textColor="@color/primary"
+        android:textColor="@color/primary_text"
         android:textStyle="bold"
         tools:text="@string/label_fee_fast" />
 

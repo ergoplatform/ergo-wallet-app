@@ -138,7 +138,7 @@ open class UiViewHolder(val uiView: UIView, val treeElement: TreeElement) : Mosa
  */
 fun ForegroundColor.toUiColor(): UIColor =
     when (this) {
-        ForegroundColor.PRIMARY -> uiColorErgo
+        ForegroundColor.PRIMARY -> uiColorErgoText
         ForegroundColor.DEFAULT -> UIColor.label()
         ForegroundColor.SECONDARY -> UIColor.secondaryLabel()
         ForegroundColor.SUCCESS -> UIColor.systemGreen()

@@ -53,7 +53,7 @@
                 android:layout_height="wrap_content"
                 android:orientation="vertical">
 
-                <androidx.cardview.widget.CardView
+                <com.google.android.material.card.MaterialCardView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_gravity="center"
@@ -172,9 +172,9 @@
                             app:tint="?android:textColor" />
 
                     </androidx.constraintlayout.widget.ConstraintLayout>
-                </androidx.cardview.widget.CardView>
+                </com.google.android.material.card.MaterialCardView>
 
-                <androidx.cardview.widget.CardView
+                <com.google.android.material.card.MaterialCardView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginHorizontal="@dimen/activity_horizontal_margin"
@@ -191,11 +191,13 @@
                             android:layout_width="@dimen/medium_icon_size"
                             android:layout_height="@dimen/medium_icon_size"
                             android:contentDescription="@null"
-                            android:src="@drawable/ic_erglogo_filled"
+                            android:background="@drawable/bg_icon_badge"
+                            android:padding="9dp"
+                            android:src="@drawable/ic_ergologo_sigma"
                             app:layout_constraintBottom_toBottomOf="@id/wallet_balance"
                             app:layout_constraintStart_toStartOf="parent"
                             app:layout_constraintTop_toTopOf="@id/wallet_balance"
-                            app:tint="?attr/colorControlNormal" />
+                            app:tint="@color/primary_text" />
 
                         <TextView
                             android:id="@+id/title_balance"
@@ -269,9 +271,9 @@
                             tools:visibility="visible" />
 
                     </androidx.constraintlayout.widget.ConstraintLayout>
-                </androidx.cardview.widget.CardView>
+                </com.google.android.material.card.MaterialCardView>
 
-                <androidx.cardview.widget.CardView
+                <com.google.android.material.card.MaterialCardView
                     android:id="@+id/cardview_tokens"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -310,10 +312,12 @@
                             android:layout_width="@dimen/medium_icon_size"
                             android:layout_height="@dimen/medium_icon_size"
                             android:contentDescription="@null"
-                            android:src="@drawable/ic_tokenlogo"
+                            android:background="@drawable/bg_icon_badge"
+                            android:padding="8dp"
+                            android:src="@drawable/ic_tokens_24"
                             app:layout_constraintStart_toStartOf="parent"
                             app:layout_constraintTop_toTopOf="parent"
-                            app:tint="?attr/colorControlNormal" />
+                            app:tint="@color/primary_text" />
 
                         <TextView
                             android:id="@+id/wallet_token_num"
@@ -366,9 +370,9 @@
                             tools:symbol="EUR" />
 
                     </androidx.constraintlayout.widget.ConstraintLayout>
-                </androidx.cardview.widget.CardView>
+                </com.google.android.material.card.MaterialCardView>
 
-                <androidx.cardview.widget.CardView
+                <com.google.android.material.card.MaterialCardView
                     android:id="@+id/card_transactions"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -446,14 +450,14 @@
                             android:paddingTop="@dimen/half_horizontal_margin"
                             android:paddingBottom="4dp"
                             android:text="@string/transactions_view_more"
-                            android:textColor="@color/primary"
+                            android:textColor="@color/primary_text"
                             android:textStyle="bold"
                             android:visibility="gone"
                             app:layout_constraintTop_toBottomOf="@id/transaction_list"
                             tools:visibility="visible" />
 
                     </androidx.constraintlayout.widget.ConstraintLayout>
-                </androidx.cardview.widget.CardView>
+                </com.google.android.material.card.MaterialCardView>
 
             </LinearLayout>
         </androidx.core.widget.NestedScrollView>

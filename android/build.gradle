@@ -13,8 +13,8 @@ android {
         applicationId "org.ergoplatform.android"
         minSdk 26
         targetSdk 36
-        versionCode 2612
-        versionName "2.5.1"
+        versionCode 2613
+        versionName "2.5.2"
 
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
     }

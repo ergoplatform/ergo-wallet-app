@@ -115,7 +115,7 @@ class ChooseSpendingWalletViewController(
     ) : UIView(CGRect.Zero()) {
         init {
             val name = Body1BoldLabel().apply {
-                textColor = uiColorErgo
+                textColor = uiColorErgoText
                 numberOfLines = 1
                 text = wallet.walletConfig.displayName
             }

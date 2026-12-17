@@ -16,7 +16,7 @@ class UiSwitchWithLabel(labelText: String) : UIView() {
         addSubview(label)
         // Fixed width needed on UISwitch, does not support auto layout out of the box...
         switch.leftToSuperview().centerVertical().rightToLeftOf(label, DEFAULT_MARGIN * 2)
-            .fixedWidth(50.0)
+            .fixedWidth(64.0)
         label.topToSuperview().bottomToSuperview().rightToSuperview()
     }
 }

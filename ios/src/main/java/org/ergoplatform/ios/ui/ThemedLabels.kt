@@ -23,12 +23,14 @@ abstract class ThemedLabel() : UILabel(CGRect.Zero()) {
     private fun setupView() {
         numberOfLines = 0
         textColor = UIColor.label()
-        font = UIFont.getSystemFont(getFontSize(), if (isBold()) UIFontWeight.Semibold else UIFontWeight.Regular)
+        font = if (isHeadline()) appHeadlineFont(getFontSize()) else appFont(getFontSize(), isBold())
     }
 
     protected abstract fun getFontSize(): Double
 
     open fun isBold(): Boolean = false
+
+    open fun isHeadline(): Boolean = false
 }
 
 open class Body1Label() : ThemedLabel() {
@@ -53,6 +55,7 @@ class Body2BoldLabel() : Body2Label() {
 
 class Headline1Label() : ThemedLabel() {
     override fun getFontSize() = FONT_SIZE_HEADLINE1
+    override fun isHeadline() = true
 
     override fun isBold(): Boolean {
         return true
@@ -61,6 +64,7 @@ class Headline1Label() : ThemedLabel() {
 
 class Headline2Label() : ThemedLabel() {
     override fun getFontSize() = FONT_SIZE_HEADLINE2
+    override fun isHeadline() = true
     override fun isBold(): Boolean {
         return true
     }

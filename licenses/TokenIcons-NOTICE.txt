@@ -1,0 +1,8 @@
+Token icons (android/src/main/assets/tokenicons, ios/resources/tokenicons)
+
+The icons are converted copies of the token logos collected in
+  - https://github.com/nautls/nautilus-wallet (MIT License, Copyright (c) 2021 capt-nemo429)
+  - https://github.com/spectrum-finance/token-logos
+built with tools/token-icons/build_token_icons.py.
+
+The logos themselves belong to the respective token projects.

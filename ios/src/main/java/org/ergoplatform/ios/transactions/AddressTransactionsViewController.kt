@@ -38,6 +38,7 @@ import org.ergoplatform.uilogic.STRING_TRANSACTIONS_LOAD_ALL_DESC
 import org.ergoplatform.uilogic.STRING_TRANSACTIONS_NONE_YET
 import org.ergoplatform.uilogic.transactions.AddressTransactionWithTokens
 import org.ergoplatform.utils.LogUtils
+import org.ergoplatform.utils.getDayHeadline
 import org.ergoplatform.wallet.addresses.getAddressLabel
 import org.ergoplatform.wallet.getDerivedAddressEntity
 import org.robovm.apple.coregraphics.CGPoint
@@ -58,6 +59,7 @@ import org.robovm.apple.uikit.UIDocumentPickerDelegateAdapter
 import org.robovm.apple.uikit.UIDocumentPickerMode
 import org.robovm.apple.uikit.UIDocumentPickerViewController
 import org.robovm.apple.uikit.UIEdgeInsets
+import org.robovm.apple.uikit.UILabel
 import org.robovm.apple.uikit.UILayoutConstraintAxis
 import org.robovm.apple.uikit.UIRefreshControl
 import org.robovm.apple.uikit.UIStackView
@@ -326,9 +328,13 @@ class AddressTransactionsViewController(
                     val cell = p0.dequeueReusableCell(transactionCellId)
                     val itemIndex = p1.row
                     val isLastItem = itemIndex == shownData.size - 1
+                    val item = shownData[itemIndex]
+                    val previousTimestamp =
+                        if (itemIndex > 0) shownData[itemIndex - 1].addressTransaction.timestamp else null
                     (cell as? AddressTransactionCell)?.bind(
-                        shownData[itemIndex], this@AddressTransactionsViewController,
-                        isLastItem && finishedLoading
+                        item, this@AddressTransactionsViewController,
+                        isLastItem && finishedLoading,
+                        getDayHeadline(item.addressTransaction.timestamp, previousTimestamp)
                     )
                     if (isLastItem) {
                         fetchNextChunkFromDb()
@@ -400,6 +406,7 @@ class AddressTransactionsViewController(
         private lateinit var txView: AddressTransactionEntryView
         private lateinit var lastItemLabel: UIView
         private lateinit var lastItemButton: TextButton
+        private lateinit var dayLabel: UILabel
         private var vc: AddressTransactionsViewController? = null
         private var tx: AddressTransactionWithTokens? = null
 
@@ -430,8 +437,16 @@ class AddressTransactionsViewController(
                 }
             }
 
-            val stackView = UIStackView(NSArray(cardView, lastItemLabel, lastItemButton)).apply {
+            // date, shown above the first transaction of a day
+            dayLabel = Body1Label().apply {
+                numberOfLines = 1
+                textColor = UIColor.secondaryLabel()
+                isHidden = true
+            }
+
+            val stackView = UIStackView(NSArray(dayLabel, cardView, lastItemLabel, lastItemButton)).apply {
                 axis = UILayoutConstraintAxis.Vertical
+                spacing = DEFAULT_MARGIN
             }
 
             contentView.addSubview(stackView)
@@ -457,7 +472,14 @@ class AddressTransactionsViewController(
             }
         }
 
-        fun bind(tx: AddressTransactionWithTokens, vc: AddressTransactionsViewController, isLastElement: Boolean) {
+        fun bind(
+            tx: AddressTransactionWithTokens,
+            vc: AddressTransactionsViewController,
+            isLastElement: Boolean,
+            dayHeadline: String?
+        ) {
+            dayLabel.text = dayHeadline ?: ""
+            dayLabel.isHidden = dayHeadline == null
             this.vc = vc
             this.tx = tx
             txView.bind(tx, tokenClickListener = { tokenId ->

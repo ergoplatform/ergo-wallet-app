@@ -18,6 +18,18 @@ class SettingsViewController : CoroutineViewController() {
 
     private val uiLogic = SettingsUiLogic()
 
+    private var logoVideoView: LogoVideoView? = null
+
+    override fun viewWillAppear(animated: Boolean) {
+        super.viewWillAppear(animated)
+        logoVideoView?.start()
+    }
+
+    override fun viewDidDisappear(animated: Boolean) {
+        super.viewDidDisappear(animated)
+        logoVideoView?.stop()
+    }
+
     override fun viewDidLoad() {
         super.viewDidLoad()
 
@@ -28,24 +40,23 @@ class SettingsViewController : CoroutineViewController() {
 
         // Header
 
-        val ergoLogo = UIImageView(ergoLogoImage.imageWithTintColor(UIColor.label()))
-        ergoLogo.contentMode = UIViewContentMode.ScaleAspectFit
-        ergoLogo.fixedHeight(100.0)
+        val ergoLogo = LogoVideoView(130.0)
+        logoVideoView = ergoLogo
 
         val title = Headline1Label()
         title.text = texts.get(STRING_APP_NAME)
-        title.textAlignment = NSTextAlignment.Center
+        title.textAlignment = NSTextAlignment.Left
         val version = Body2Label()
         version.text = CrashHandler.getAppVersion()
-        version.textAlignment = NSTextAlignment.Center
+        version.textAlignment = NSTextAlignment.Left
         val compiledBy = Body1Label()
         compiledBy.text = texts.format(STRING_DESC_ABOUT, texts.get(STRING_ABOUT_YEAR))
-        compiledBy.textAlignment = NSTextAlignment.Center
+        compiledBy.textAlignment = NSTextAlignment.Left
 
         val moreInfo = UITextView(CGRect.Zero()).apply {
             setHtmlText(texts.get(STRING_DESC_ABOUT_MOREINFO))
-            textAlignment = NSTextAlignment.Center
-            font = UIFont.getSystemFont(FONT_SIZE_BODY1, UIFontWeight.Regular)
+            textAlignment = NSTextAlignment.Left
+            font = appFont(FONT_SIZE_BODY1)
         }
 
 
@@ -56,7 +67,7 @@ class SettingsViewController : CoroutineViewController() {
 
         // Debug information
 
-        val showDebugInfoButton = TextButton(texts.get(STRING_BUTTON_SHOW_DEBUG_INFO))
+        val showDebugInfoButton = TextButton(texts.get(STRING_BUTTON_SHOW_DEBUG_INFO)).alignLeft()
         showDebugInfoButton.addOnTouchUpInsideListener { _, _ ->
             val navController = UINavigationController(DebugInfoViewController())
             navController.modalPresentationStyle = UIModalPresentationStyle.FormSheet
@@ -72,6 +83,14 @@ class SettingsViewController : CoroutineViewController() {
 
         // App Lock settings
         val appLockSettingsContainer = buildAppLockSettings(texts, preferences)
+
+        // Card with the total balance on the wallets screen
+        val balanceHeroSwitch = UiSwitchWithLabel(texts.get(STRING_CHECK_SHOW_BALANCE_HERO)).apply {
+            switch.isOn = preferences.showBalanceHero
+            switch.addOnValueChangedListener {
+                preferences.showBalanceHero = switch.isOn
+            }
+        }
 
         // Containers, StackView, Scrollview
 
@@ -90,6 +109,8 @@ class SettingsViewController : CoroutineViewController() {
                     nftSettingsContainer,
                     createHorizontalSeparator(),
                     appLockSettingsContainer,
+                    createHorizontalSeparator(),
+                    balanceHeroSwitch,
                     createHorizontalSeparator(),
                     expertSettingsContainer,
                     createHorizontalSeparator(),
@@ -112,7 +133,7 @@ class SettingsViewController : CoroutineViewController() {
     private fun buildFiatCurrencySettings(texts: I18NBundle, preferences: Preferences): UIView {
         val fiatCurrencyContainer = UIView()
         val changeFiatCurrencyButton =
-            TextButton(uiLogic.getFiatCurrencyButtonText(preferences, IosStringProvider(texts)))
+            TextButton(uiLogic.getFiatCurrencyButtonText(preferences, IosStringProvider(texts))).alignLeft()
         changeFiatCurrencyButton.addOnTouchUpInsideListener { _, _ ->
             presentViewController(DisplayCurrencyListViewController { currency ->
                 preferences.prefDisplayCurrency = currency
@@ -128,8 +149,8 @@ class SettingsViewController : CoroutineViewController() {
         }
         val coingeckoLabel = UITextView(CGRect.Zero()).apply {
             setHtmlText(texts.get(STRING_DESC_COINGECKO))
-            textAlignment = NSTextAlignment.Center
-            font = UIFont.getSystemFont(FONT_SIZE_BODY1, UIFontWeight.Regular)
+            textAlignment = NSTextAlignment.Left
+            font = appFont(FONT_SIZE_BODY1)
         }
         fiatCurrencyContainer.addSubview(coingeckoLabel)
         fiatCurrencyContainer.addSubview(changeFiatCurrencyButton)
@@ -143,16 +164,16 @@ class SettingsViewController : CoroutineViewController() {
         val container = UIView(CGRect.Zero())
         val titleNftSettings = Body1BoldLabel().apply {
             text = texts.get(STRING_DESC_TOKEN_SETTINGS)
-            textAlignment = NSTextAlignment.Center
+            textAlignment = NSTextAlignment.Left
         }
         val descTokenVerification = UITextView(CGRect.Zero()).apply {
             setHtmlText(texts.get(STRING_DESC_TOKEN_VERIFICATION))
-            textAlignment = NSTextAlignment.Center
-            font = UIFont.getSystemFont(FONT_SIZE_BODY1, UIFontWeight.Regular)
+            textAlignment = NSTextAlignment.Left
+            font = appFont(FONT_SIZE_BODY1)
         }
         val descNftDownload = Body1Label().apply {
             text = texts.get(STRING_DESC_DOWNLOAD_CONTENT)
-            textAlignment = NSTextAlignment.Center
+            textAlignment = NSTextAlignment.Left
         }
         val getButtonLabel = {
             texts.get(
@@ -160,7 +181,7 @@ class SettingsViewController : CoroutineViewController() {
                 else STRING_BUTTON_DOWNLOAD_CONTENT_ON
             )
         }
-        val button = TextButton(getButtonLabel())
+        val button = TextButton(getButtonLabel()).alignLeft()
         button.addOnTouchUpInsideListener { _, _ ->
             preferences.downloadNftContent = !preferences.downloadNftContent
             button.setTitle(getButtonLabel(), UIControlState.Normal)
@@ -183,12 +204,12 @@ class SettingsViewController : CoroutineViewController() {
         val container = UIView(CGRect.Zero())
         val titleAppLock = Body1BoldLabel().apply {
             text = texts.get(STRING_TITLE_APP_LOCK)
-            textAlignment = NSTextAlignment.Center
+            textAlignment = NSTextAlignment.Left
         }
         val descAppLock = UITextView(CGRect.Zero()).apply {
             setHtmlText(texts.get(STRING_DESC_APP_LOCK))
-            textAlignment = NSTextAlignment.Center
-            font = UIFont.getSystemFont(FONT_SIZE_BODY1, UIFontWeight.Regular)
+            textAlignment = NSTextAlignment.Left
+            font = appFont(FONT_SIZE_BODY1)
         }
         val getButtonLabel = {
             texts.get(
@@ -196,7 +217,7 @@ class SettingsViewController : CoroutineViewController() {
                 else STRING_BUTTON_DOWNLOAD_CONTENT_ON
             )
         }
-        val button = TextButton(getButtonLabel())
+        val button = TextButton(getButtonLabel()).alignLeft()
         button.addOnTouchUpInsideListener { _, _ ->
             IosAuthentication.authenticate(getAppDelegate().texts.get(STRING_BUTTON_UNLOCK),
                 object : IosAuthentication.IosAuthCallback {
@@ -236,10 +257,10 @@ class SettingsViewController : CoroutineViewController() {
         val title = Body1Label().apply {
             text = texts.get(STRING_DESC_EXPERT_SETTINGS)
             numberOfLines = 1
-            textAlignment = NSTextAlignment.Center
+            textAlignment = NSTextAlignment.Left
         }
 
-        val button = TextButton(texts.get(STRING_BUTTON_CONNECTION_SETTINGS))
+        val button = TextButton(texts.get(STRING_BUTTON_CONNECTION_SETTINGS)).alignLeft()
         button.addOnTouchUpInsideListener { _, _ ->
             presentViewController(
                 UINavigationController(ConnectionSettingsViewController()),
@@ -293,4 +314,9 @@ class SettingsViewController : CoroutineViewController() {
             textView.setContentOffset(CGPoint.Zero(), false)
         }
     }
+}
+
+private fun TextButton.alignLeft(): TextButton {
+    contentHorizontalAlignment = UIControlContentHorizontalAlignment.Left
+    return this
 }

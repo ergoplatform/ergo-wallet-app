@@ -100,7 +100,7 @@ class ColdWalletSigningViewController(
             textAlignment = NSTextAlignment.Center
         }
         val errorText = Body1BoldLabel().apply {
-            textColor = uiColorErgo
+            textColor = uiColorErgoText
             textAlignment = NSTextAlignment.Center
         }
 

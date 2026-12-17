@@ -73,7 +73,7 @@ class BottomNavigationBar : UITabBarController() {
         navController.tabBarItem.image = image
         navController.navigationBar.setPrefersLargeTitles(false)
         val navBarAppearance = UINavigationBarAppearance()
-        navBarAppearance.backgroundColor = uiColorErgo
+        navBarAppearance.backgroundColor = UIColor.systemBackground()
         navController.navigationBar.standardAppearance = navBarAppearance
         navController.navigationBar.scrollEdgeAppearance = navBarAppearance
         rootViewController.navigationItem.title = title
@@ -83,14 +83,14 @@ class BottomNavigationBar : UITabBarController() {
     override fun viewDidLoad() {
         if (Foundation.getMajorSystemVersion() >= 15) {
             val appearance = UITabBarAppearance()
-            appearance.backgroundColor = uiColorErgo
+            appearance.backgroundColor = UIColor.systemBackground()
             setItemAppearance(appearance.compactInlineLayoutAppearance)
             setItemAppearance(appearance.inlineLayoutAppearance)
             setItemAppearance(appearance.stackedLayoutAppearance)
             tabBar.standardAppearance = appearance
             tabBar.scrollEdgeAppearance = appearance
         } else {
-            tabBar.barTintColor = uiColorErgo
+            tabBar.barTintColor = UIColor.systemBackground()
             tabBar.tintColor = UIColor.label()
             tabBar.unselectedItemTintColor = UIColor.label()
         }

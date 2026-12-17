@@ -128,7 +128,27 @@ class AppOverviewFragment : Fragment() {
     }
 
     private fun addAppEntry(linearLayout: LinearLayout, mosaikApp: MosaikAppEntry) {
-        val binding = FragmentAppOverviewItemBinding.inflate(layoutInflater, linearLayout, true)
+        // two column grid: entries are added to rows holding two tiles each
+        val lastRow = if (linearLayout.childCount > 0)
+            linearLayout.getChildAt(linearLayout.childCount - 1) as? LinearLayout else null
+        val row = if (lastRow != null && lastRow.childCount < 2) lastRow
+        else LinearLayout(requireContext()).apply {
+            orientation = LinearLayout.HORIZONTAL
+            weightSum = 2f
+            linearLayout.addView(
+                this,
+                LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                )
+            )
+        }
+        val binding = FragmentAppOverviewItemBinding.inflate(layoutInflater, row, true)
+        (binding.root.layoutParams as LinearLayout.LayoutParams).apply {
+            width = 0
+            height = LinearLayout.LayoutParams.MATCH_PARENT
+            weight = 1f
+        }
         binding.labelAppTitle.text = mosaikApp.name
 
         binding.labelAppDesc.apply {

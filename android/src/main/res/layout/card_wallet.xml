@@ -5,7 +5,7 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content">
 
-    <androidx.cardview.widget.CardView
+    <com.google.android.material.card.MaterialCardView
         android:id="@+id/card_view"
         style="@style/width_match_parent_max_500"
         android:layout_height="wrap_content"
@@ -70,6 +70,19 @@
                 app:layout_constraintTop_toBottomOf="@id/wallet_name"
                 app:symbolMargin="6dp"
                 tools:amount="191256.45" />
+
+            <!-- shown instead of the balance when balances are hidden -->
+            <TextView
+                android:id="@+id/wallet_balance_hidden"
+                style="@style/TextAppearance.App.Headline1"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="••••••"
+                android:visibility="gone"
+                app:layout_constraintBottom_toBottomOf="@id/wallet_balance"
+                app:layout_constraintStart_toStartOf="@id/wallet_balance"
+                app:layout_constraintTop_toTopOf="@id/wallet_balance"
+                tools:ignore="HardcodedText" />
 
             <org.fabiomsr.moneytextview.MoneyTextView
                 android:id="@+id/wallet_fiat"
@@ -221,5 +234,5 @@
                 app:layout_constraintTop_toTopOf="@id/button_receive" />
 
         </androidx.constraintlayout.widget.ConstraintLayout>
-    </androidx.cardview.widget.CardView>
+    </com.google.android.material.card.MaterialCardView>
 </FrameLayout>
