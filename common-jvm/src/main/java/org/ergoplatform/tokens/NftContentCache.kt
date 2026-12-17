@@ -1,5 +1,7 @@
 package org.ergoplatform.tokens
 
+import org.ergoplatform.persistance.THUMBNAIL_TYPE_NFT_AUDIO
+import org.ergoplatform.persistance.THUMBNAIL_TYPE_NFT_VID
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -60,6 +62,11 @@ object NftContentCache {
      */
     fun hasNoPicture(cacheFileManager: CacheFileManager, tokenInformation: TokenInformation): Boolean {
         if (tokenInformation.thumbnailBytes != null)
+            return false
+        // audio and video NFTs are shown with their own icon
+        if (tokenInformation.thumbnailType == THUMBNAIL_TYPE_NFT_AUDIO ||
+            tokenInformation.thumbnailType == THUMBNAIL_TYPE_NFT_VID
+        )
             return false
         val handled = synchronized(handledTokenIds) { handledTokenIds.contains(tokenInformation.tokenId) }
         return handled && !cacheFileManager.fileExists(getFileId(tokenInformation.tokenId))

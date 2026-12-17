@@ -742,12 +742,25 @@ class WalletDetailsViewController(private val walletId: Int) : CoroutineViewCont
                         THUMBNAIL_TYPE_NFT_AUDIO -> IMAGE_MUSIC_NOTE
                         THUMBNAIL_TYPE_NFT_VID -> IMAGE_VIDEO_PLAY
                         else -> IMAGE_PHOTO_CAMERA
-                    }, UIImageSymbolScale.Small, 20.0
+                    }, UIImageSymbolScale.Small, 24.0
                 )
             ).apply {
                 contentMode = UIViewContentMode.Center
-                tintColor = UIColor.tertiaryLabel()
-                backgroundColor = UIColor.secondarySystemBackground()
+                // audio and video NFTs: white icon on a colored box, grey placeholder otherwise
+                when (tokenInformation.thumbnailType) {
+                    THUMBNAIL_TYPE_NFT_AUDIO -> {
+                        tintColor = UIColor.white()
+                        backgroundColor = UIColor(0.42, 0.247, 0.71, 1.0)
+                    }
+                    THUMBNAIL_TYPE_NFT_VID -> {
+                        tintColor = UIColor.white()
+                        backgroundColor = UIColor(0.122, 0.373, 0.749, 1.0)
+                    }
+                    else -> {
+                        tintColor = UIColor.tertiaryLabel()
+                        backgroundColor = UIColor.secondarySystemBackground()
+                    }
+                }
                 layer.cornerRadius = 12.0
                 layer.setMasksToBounds(true)
             }

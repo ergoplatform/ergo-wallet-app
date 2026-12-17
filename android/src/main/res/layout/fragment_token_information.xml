@@ -110,6 +110,50 @@
                         tools:visibility="visible" />
                 </androidx.constraintlayout.widget.ConstraintLayout>
 
+                <!-- Audio and video NFTs: play button, video is shown above it while playing -->
+                <LinearLayout
+                    android:id="@+id/layout_media"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/activity_vertical_margin"
+                    android:orientation="vertical"
+                    android:visibility="gone">
+
+                    <VideoView
+                        android:id="@+id/video_nft"
+                        android:layout_width="match_parent"
+                        android:layout_height="200dp"
+                        android:layout_marginBottom="@dimen/half_horizontal_margin"
+                        android:visibility="gone" />
+
+                    <LinearLayout
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <ImageView
+                            android:id="@+id/button_play_media"
+                            android:layout_width="56dp"
+                            android:layout_height="56dp"
+                            android:background="@drawable/bg_hero_action_primary"
+                            android:clickable="true"
+                            android:contentDescription="@null"
+                            android:focusable="true"
+                            android:foreground="?attr/selectableItemBackgroundBorderless"
+                            android:padding="14dp"
+                            android:src="@drawable/ic_play_24"
+                            app:tint="@color/onbrand" />
+
+                        <ProgressBar
+                            android:id="@+id/media_progress"
+                            android:layout_width="28dp"
+                            android:layout_height="28dp"
+                            android:layout_marginStart="@dimen/half_horizontal_margin"
+                            android:visibility="gone" />
+                    </LinearLayout>
+                </LinearLayout>
+
                 <FrameLayout
                     android:id="@+id/layout_thumbnail"
                     android:layout_width="90dp"

@@ -1,5 +1,6 @@
 package org.ergoplatform.android.wallet
 
+import android.content.res.ColorStateList
 import android.widget.TextView
 import androidx.core.content.ContextCompat
 import kotlinx.coroutines.Dispatchers
@@ -322,6 +323,19 @@ class WalletDetailsFragment : Fragment(), AddressChooserCallback {
                             tile.labelNftName.text = tokenInfo.displayName
                             // grey box with an icon for the kind of NFT until a picture is available
                             tile.imgNft.setImageResource(getThumbnailDrawableId(tokenInfo.thumbnailType))
+                            // audio and video NFTs: white icon on a colored box
+                            val mediaColor = when (tokenInfo.thumbnailType) {
+                                THUMBNAIL_TYPE_NFT_AUDIO -> 0xFF6B3FB5.toInt()
+                                THUMBNAIL_TYPE_NFT_VID -> 0xFF1F5FBF.toInt()
+                                else -> null
+                            }
+                            if (mediaColor != null) {
+                                tile.imgNft.backgroundTintList = ColorStateList.valueOf(mediaColor)
+                                tile.imgNft.imageTintList = ColorStateList.valueOf(0xFFFFFFFF.toInt())
+                                tile.imgNft.scaleType = ImageView.ScaleType.FIT_CENTER
+                                val iconPadding = (20 * resources.displayMetrics.density).toInt()
+                                tile.imgNft.setPadding(iconPadding, iconPadding, iconPadding, iconPadding)
+                            }
                             nftTileImages[token.tokenId!!] = tile.imgNft
                             loadNftTilePicture(token.tokenId!!, tokenInfo.thumbnailBytes, tile.imgNft)
                             tile.root.setOnClickListener {

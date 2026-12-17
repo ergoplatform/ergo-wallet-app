@@ -1,5 +1,10 @@
 package org.ergoplatform.ios.tokens
 
+import org.robovm.apple.avfoundation.AVPlayer
+import org.robovm.apple.avkit.AVPlayerViewController
+import org.robovm.apple.foundation.NSURL
+import org.ergoplatform.persistance.THUMBNAIL_TYPE_NFT_AUDIO
+import org.ergoplatform.persistance.THUMBNAIL_TYPE_NFT_VID
 import org.ergoplatform.getExplorerTokenUrl
 import org.ergoplatform.getExplorerTxUrl
 import org.ergoplatform.ios.ui.*
@@ -154,6 +159,25 @@ class TokenInformationLayoutView(private val vc: TokenInformationViewController)
         layoutLogic.updateLayout(modelLogic, IosStringProvider(texts), balanceAmount ?: 0)
     }
 
+    private fun getMediaLink(): String? =
+        try {
+            modelLogic.eip4Token?.getHttpContentLink(getAppDelegate().prefs)
+        } catch (t: Throwable) {
+            null
+        }
+
+    private fun playMedia() {
+        val mediaLink = getMediaLink() ?: return
+        try {
+            val player = AVPlayer(NSURL(mediaLink))
+            val playerViewController = AVPlayerViewController()
+            playerViewController.player = player
+            vc.presentViewController(playerViewController, true) { player.play() }
+        } catch (t: Throwable) {
+            // not playable, the content link above can still be opened
+        }
+    }
+
     fun updateNftPreview() {
         layoutLogic.updateNftPreview(modelLogic)
     }
@@ -194,6 +218,19 @@ class TokenInformationLayoutView(private val vc: TokenInformationViewController)
         }
         val previewContainer = NftPreviewContainer()
 
+        // Audio and video NFTs: opens the system player, streaming from the IPFS gateway
+        val playButton = UIImageView(getIosSystemImage("play.circle.fill", UIImageSymbolScale.Large, 44.0)).apply {
+            tintColor = uiColorErgo
+            contentMode = UIViewContentMode.Center
+            isUserInteractionEnabled = true
+            addGestureRecognizer(UITapGestureRecognizer { playMedia() })
+        }
+        val playContainer = UIView(CGRect.Zero()).apply {
+            isHidden = true
+            addSubview(playButton)
+            playButton.topToSuperview().bottomToSuperview().leftToSuperview().fixedWidth(56.0).fixedHeight(56.0)
+        }
+
         fun getHashValidImage(verified: Boolean) =
             getIosSystemImage(
                 if (verified) IMAGE_VERIFIED
@@ -220,6 +257,7 @@ class TokenInformationLayoutView(private val vc: TokenInformationViewController)
             }
 
             addArrangedSubview(previewContainer)
+            addArrangedSubview(playContainer)
             addArrangedSubview(thumbnailContainer)
             addArrangedSubview(activateDownloadContainer)
             addArrangedSubview(contentLinkTitle)
@@ -336,6 +374,10 @@ class TokenInformationLayoutView(private val vc: TokenInformationViewController)
 
         override fun setNftLayoutVisibility(visible: Boolean) {
             nftLayout.isHidden = !visible
+
+            val thumbnailType = modelLogic.tokenInformation?.thumbnailType
+            val isMedia = thumbnailType == THUMBNAIL_TYPE_NFT_AUDIO || thumbnailType == THUMBNAIL_TYPE_NFT_VID
+            nftLayout.playContainer.isHidden = !(visible && isMedia && getMediaLink() != null)
         }
 
         override fun setContentHashText(hashText: String) {
