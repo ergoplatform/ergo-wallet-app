@@ -13,12 +13,13 @@ class ThumbnailContainer(private val baseSize: Double = 24.0) : UIView(CGRect.Ze
     }
 
     init {
-        val backGround = UIImageView(octagonImage.imageWithTintColor(UIColor.secondaryLabel())).apply {
+        // round badge behind the icon for the kind of NFT
+        val backGround = UIView(CGRect.Zero()).apply {
+            backgroundColor = UIColor.secondaryLabel()
+            layer.cornerRadius = baseSize / 2
+            layer.setMasksToBounds(true)
             fixedWidth(baseSize)
-            fixedHeight(
-                baseSize
-            )
-            contentMode = UIViewContentMode.ScaleAspectFit
+            fixedHeight(baseSize)
         }
         addSubview(backGround)
         backGround.edgesToSuperview()

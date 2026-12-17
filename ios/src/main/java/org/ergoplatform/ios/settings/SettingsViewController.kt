@@ -84,6 +84,14 @@ class SettingsViewController : CoroutineViewController() {
         // App Lock settings
         val appLockSettingsContainer = buildAppLockSettings(texts, preferences)
 
+        // Card with the total balance on the wallets screen
+        val balanceHeroSwitch = UiSwitchWithLabel(texts.get(STRING_CHECK_SHOW_BALANCE_HERO)).apply {
+            switch.isOn = preferences.showBalanceHero
+            switch.addOnValueChangedListener {
+                preferences.showBalanceHero = switch.isOn
+            }
+        }
+
         // Containers, StackView, Scrollview
 
         val container = UIView()
@@ -101,6 +109,8 @@ class SettingsViewController : CoroutineViewController() {
                     nftSettingsContainer,
                     createHorizontalSeparator(),
                     appLockSettingsContainer,
+                    createHorizontalSeparator(),
+                    balanceHeroSwitch,
                     createHorizontalSeparator(),
                     expertSettingsContainer,
                     createHorizontalSeparator(),

@@ -61,6 +61,11 @@ class SettingsFragment : Fragment() {
 
         setupLogoVideo()
 
+        binding.switchBalanceHero.isChecked = Preferences(requireContext()).showBalanceHero
+        binding.switchBalanceHero.setOnCheckedChangeListener { _, isChecked ->
+            Preferences(requireContext()).showBalanceHero = isChecked
+        }
+
         // makes the links clickable
         binding.labelMoreInfo.enableLinks()
         binding.labelCoingecko.enableLinks()

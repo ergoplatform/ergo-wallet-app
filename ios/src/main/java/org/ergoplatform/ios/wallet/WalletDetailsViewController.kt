@@ -1,5 +1,6 @@
 package org.ergoplatform.ios.wallet
 
+import org.ergoplatform.ios.ui.buildIconBadge
 import kotlinx.coroutines.delay
 import org.ergoplatform.uilogic.STRING_LABEL_NFT_NO_IMAGE
 import kotlinx.coroutines.Dispatchers
@@ -438,10 +439,7 @@ class WalletDetailsViewController(private val walletId: Int) : CoroutineViewCont
         }
 
         init {
-            val ergoCoinImage = UIImageView(ergoLogoFilledImage.imageWithTintColor(UIColor.secondaryLabel())).apply {
-                contentMode = UIViewContentMode.ScaleAspectFit
-                fixedWidth(WIDTH_ICONS)
-            }
+            val ergoCoinImage = buildIconBadge("sum", WIDTH_ICONS)
             val balanceTitle = Body1BoldLabel().apply {
                 text = texts.get(STRING_TITLE_WALLET_BALANCE)
                 textColor = uiColorErgoText
@@ -504,11 +502,7 @@ class WalletDetailsViewController(private val walletId: Int) : CoroutineViewCont
         }
 
         init {
-            val tokenImage = UIImageView(tokenLogoImage.imageWithTintColor(UIColor.secondaryLabel())).apply {
-                contentMode = UIViewContentMode.ScaleAspectFit
-                fixedWidth(WIDTH_ICONS)
-                fixedHeight(WIDTH_ICONS)
-            }
+            val tokenImage = buildIconBadge("square.stack.3d.up", WIDTH_ICONS)
             val tokensTitle = Body1BoldLabel().apply {
                 text = texts.get(STRING_LABEL_TOKENS)
                 textColor = uiColorErgoText

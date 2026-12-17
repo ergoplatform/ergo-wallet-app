@@ -188,8 +188,10 @@ class WalletFragment : Fragment(), WalletChooserCallback {
      */
     private fun updateBalanceHero() {
         val binding = _binding ?: return
-        val hasWallets = lastWalletList.isNotEmpty()
-        val collapsed = Preferences(requireContext()).walletHeroCollapsed
+        val prefs = Preferences(requireContext())
+        // the card can be turned off in the settings
+        val hasWallets = lastWalletList.isNotEmpty() && prefs.showBalanceHero
+        val collapsed = prefs.walletHeroCollapsed
         binding.heroCard.visibility = if (hasWallets) View.VISIBLE else View.GONE
         binding.heroActions.visibility = if (collapsed) View.GONE else View.VISIBLE
         binding.heroCollapse.setImageResource(

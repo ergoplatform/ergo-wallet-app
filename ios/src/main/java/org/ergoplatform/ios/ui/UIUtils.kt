@@ -112,6 +112,25 @@ val ergoLogoFilledImage get() = UIImage.getImage("ergologofilled")
 val tokenLogoImage get() = UIImage.getImage("tokenlogo")
 val octagonImage get() = UIImage.getImage("octagon")
 
+/**
+ * Round, lightly tinted badge with a system symbol, used as icon for sections
+ */
+fun buildIconBadge(systemImageName: String, size: Double): UIView {
+    val badge = UIView(CGRect.Zero()).apply {
+        backgroundColor = uiColorErgo.addAlpha(0.16)
+        layer.cornerRadius = size / 2
+        layer.setMasksToBounds(true)
+    }
+    val symbol = UIImageView(getIosSystemImage(systemImageName, UIImageSymbolScale.Small, size * 0.45)).apply {
+        tintColor = uiColorErgoText
+        contentMode = UIViewContentMode.Center
+    }
+    badge.addSubview(symbol)
+    symbol.centerHorizontal().centerVertical()
+    badge.fixedWidth(size).fixedHeight(size)
+    return badge
+}
+
 fun getAppDelegate() = UIApplication.getSharedApplication().delegate as Main
 fun runOnMainThread(r: Runnable) = NSOperationQueue.getMainQueue().addOperation(r)
 

@@ -191,11 +191,13 @@
                             android:layout_width="@dimen/medium_icon_size"
                             android:layout_height="@dimen/medium_icon_size"
                             android:contentDescription="@null"
-                            android:src="@drawable/ic_erglogo_filled"
+                            android:background="@drawable/bg_icon_badge"
+                            android:padding="9dp"
+                            android:src="@drawable/ic_ergologo_sigma"
                             app:layout_constraintBottom_toBottomOf="@id/wallet_balance"
                             app:layout_constraintStart_toStartOf="parent"
                             app:layout_constraintTop_toTopOf="@id/wallet_balance"
-                            app:tint="?attr/colorControlNormal" />
+                            app:tint="@color/primary_text" />
 
                         <TextView
                             android:id="@+id/title_balance"
@@ -310,10 +312,12 @@
                             android:layout_width="@dimen/medium_icon_size"
                             android:layout_height="@dimen/medium_icon_size"
                             android:contentDescription="@null"
-                            android:src="@drawable/ic_tokenlogo"
+                            android:background="@drawable/bg_icon_badge"
+                            android:padding="8dp"
+                            android:src="@drawable/ic_tokens_24"
                             app:layout_constraintStart_toStartOf="parent"
                             app:layout_constraintTop_toTopOf="parent"
-                            app:tint="?attr/colorControlNormal" />
+                            app:tint="@color/primary_text" />
 
                         <TextView
                             android:id="@+id/wallet_token_num"

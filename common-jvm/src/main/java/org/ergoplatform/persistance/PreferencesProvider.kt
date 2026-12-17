@@ -21,6 +21,7 @@ const val KEY_LASTNODELISTREFRESH = "lastNodeListRefresh"
 const val KEY_MOSAIK_ENABLED = "enableMosaik"
 const val KEY_WALLET_HERO_COLLAPSED = "walletHeroCollapsed"
 const val KEY_HIDE_BALANCES = "hideBalances"
+const val KEY_SHOW_BALANCE_HERO = "showBalanceHero"
 const val KEY_BALANCE_SYNC_INTERVAL = "balanceCheckInterval"
 const val FIAT_CURRENCY_DEFAULT = "usd"
 
@@ -146,6 +147,15 @@ abstract class PreferencesProvider {
         get() = getBoolean(KEY_HIDE_BALANCES, false)
         set(value) {
             saveBoolean(KEY_HIDE_BALANCES, value)
+        }
+
+    /**
+     * false when the user turned off the card with the total balance on the wallet overview
+     */
+    var showBalanceHero: Boolean
+        get() = getBoolean(KEY_SHOW_BALANCE_HERO, true)
+        set(value) {
+            saveBoolean(KEY_SHOW_BALANCE_HERO, value)
         }
 
     var mosaikEnabled: Boolean

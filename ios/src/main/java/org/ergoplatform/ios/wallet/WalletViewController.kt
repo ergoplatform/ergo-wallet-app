@@ -452,7 +452,9 @@ class WalletViewController : CoroutineViewController() {
          */
         fun bindWallets(wallets: List<Wallet>): Double {
             val collapsed = getAppDelegate().prefs.walletHeroCollapsed
-            heroCard.isHidden = wallets.isEmpty()
+            // the card can be turned off in the settings
+            val showHero = wallets.isNotEmpty() && getAppDelegate().prefs.showBalanceHero
+            heroCard.isHidden = !showHero
             heroButtonRow.isHidden = collapsed
             collapseButton.image = getIosSystemImage(
                 if (collapsed) "chevron.down" else "chevron.up", UIImageSymbolScale.Small, 18.0
@@ -467,7 +469,7 @@ class WalletViewController : CoroutineViewController() {
             totalBalanceView.setErgoAmount(totalBalance)
             refreshFiatValue()
             return HERO_MARGIN + STATUS_ROW_HEIGHT +
-                    (if (wallets.isEmpty()) 0.0 else if (collapsed) HERO_HEIGHT_COLLAPSED else HERO_HEIGHT)
+                    (if (!showHero) 0.0 else if (collapsed) HERO_HEIGHT_COLLAPSED else HERO_HEIGHT)
         }
 
         fun updateLastRefreshLabel() {
