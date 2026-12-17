@@ -217,6 +217,7 @@ class AppOverviewViewController : ViewControllerWithKeyboardLayoutGuide() {
             addSubview(descLabel)
             addSubview(appIconImage)
 
+            titleLabel.numberOfLines = 2
             // grid tile: icon on top, title and description below
             appIconImage.topToSuperview(topInset = DEFAULT_MARGIN * 2)
                 .leftToSuperview(inset = DEFAULT_MARGIN * 2)

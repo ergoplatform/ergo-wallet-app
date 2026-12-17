@@ -285,12 +285,14 @@ class WalletDetailsFragment : Fragment(), AddressChooserCallback {
                     }
                 }
                 val tileMargin = (4 * resources.displayMetrics.density).toInt()
-                nftTokens.chunked(NFT_GRID_COLUMNS).forEach { rowTokens ->
+                // the grid goes above the list, so it is not below a long list of tokens
+                nftTokens.chunked(NFT_GRID_COLUMNS).forEachIndexed { rowIndex, rowTokens ->
                     val row = LinearLayout(requireContext()).apply {
                         orientation = LinearLayout.HORIZONTAL
                     }
                     addView(
                         row,
+                        rowIndex,
                         LinearLayout.LayoutParams(
                             LinearLayout.LayoutParams.MATCH_PARENT,
                             LinearLayout.LayoutParams.WRAP_CONTENT

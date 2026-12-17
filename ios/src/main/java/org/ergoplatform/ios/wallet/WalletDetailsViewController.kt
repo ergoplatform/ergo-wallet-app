@@ -578,19 +578,20 @@ class WalletDetailsViewController(private val walletId: Int) : CoroutineViewCont
                     tokensListStack.addArrangedSubview(container)
                     tokensDetailViewMap[tokenId] = detailView
                 }
-                nftTiles.chunked(NFT_GRID_COLUMNS).forEach { rowTiles ->
+                // the grid goes above the list, so it is not below a long list of tokens
+                nftTiles.chunked(NFT_GRID_COLUMNS).forEachIndexed { rowIndex, rowTiles ->
                     val row = UIStackView(CGRect.Zero()).apply {
                         axis = UILayoutConstraintAxis.Horizontal
                         distribution = UIStackViewDistribution.FillEqually
                         alignment = UIStackViewAlignment.Top
                         spacing = DEFAULT_MARGIN
                         isLayoutMarginsRelativeArrangement = true
-                        layoutMargins = UIEdgeInsets(DEFAULT_MARGIN, 0.0, 0.0, 0.0)
+                        layoutMargins = UIEdgeInsets(DEFAULT_MARGIN, 0.0, DEFAULT_MARGIN, 0.0)
                     }
                     rowTiles.forEach { row.addArrangedSubview(it) }
                     // keep the tiles of an incomplete row at the same width
                     repeat(NFT_GRID_COLUMNS - rowTiles.size) { row.addArrangedSubview(UIView(CGRect.Zero())) }
-                    tokensListStack.addArrangedSubview(row)
+                    tokensListStack.insertArrangedSubview(row, rowIndex.toLong())
                 }
                 val appDelegate = getAppDelegate()
                 uiLogic.gatherTokenInformation(

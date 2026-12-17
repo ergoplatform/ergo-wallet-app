@@ -49,7 +49,7 @@ class AddressTransactionEntryView : UIView(CGRect.Zero()) {
             layer.setMasksToBounds(true)
         }
         stateLabel.topToSuperview().leftToRightOf(directionImage, inset = DEFAULT_MARGIN).enforceKeepIntrinsicWidth()
-        dateLabel.topToSuperview().rightToSuperview().leftToRightOf(stateLabel)
+        dateLabel.topToSuperview().rightToSuperview().leftToRightOf(stateLabel, inset = DEFAULT_MARGIN * 2)
         labelErgAmount.topToBottomOf(stateLabel, DEFAULT_MARGIN).leftToSuperview(inset = DEFAULT_MARGIN * 2)
             .enforceKeepIntrinsicWidth()
         labelPurpose.topToTopOf(labelErgAmount).leftToRightOf(labelErgAmount, inset = DEFAULT_MARGIN * 2)

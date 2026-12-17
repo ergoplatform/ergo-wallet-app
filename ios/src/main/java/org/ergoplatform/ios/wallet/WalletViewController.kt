@@ -429,12 +429,18 @@ class WalletViewController : CoroutineViewController() {
                 text = caption
                 numberOfLines = 1
                 textAlignment = NSTextAlignment.Center
+                // long captions shrink instead of being cut off
+                setAdjustsFontSizeToFitWidth(true)
+                setMinimumScaleFactor(0.7)
             }
+
+            // the label may use the full column width
+            label.setContentCompressionResistancePriority(250f, UILayoutConstraintAxis.Horizontal)
 
             return UIStackView(NSArray(circle, label)).apply {
                 axis = UILayoutConstraintAxis.Vertical
                 alignment = UIStackViewAlignment.Center
-                spacing = 4.0
+                spacing = 6.0
                 isUserInteractionEnabled = true
                 addGestureRecognizer(UITapGestureRecognizer { action() })
             }
@@ -492,8 +498,8 @@ class WalletViewController : CoroutineViewController() {
         companion object {
             const val STATUS_ROW_HEIGHT = 70.0
             const val HERO_MARGIN = 12.0
-            const val HERO_HEIGHT = 216.0
-            const val HERO_HEIGHT_COLLAPSED = 124.0
+            const val HERO_HEIGHT = 244.0
+            const val HERO_HEIGHT_COLLAPSED = 132.0
             const val HERO_BUTTON_SIZE = 52.0
         }
     }
