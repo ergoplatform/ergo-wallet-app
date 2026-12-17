@@ -55,6 +55,16 @@ abstract class MosaikAppOverviewUiLogic {
                 "Lithos mining pool: dashboard, earnings, LIT trading, liquidity and lending",
                 "https://my.ergoport.dev/cgi-bin/sigmaswap/sigmalithos/"
             ),
+            MosaikAppSuggestion(
+                "SigmaFi",
+                "Peer-to-peer loans: borrow ERG against tokens, lend it, or post an offer to lend",
+                "https://my.ergoport.dev/cgi-bin/sigmaswap/sigmafi/"
+            ),
+            MosaikAppSuggestion(
+                "SigmaContribute",
+                "Write, publish and edit posts on ergoplatform.org with a community contributor token",
+                "https://my.ergoport.dev/cgi-bin/sigmaswap/sigmacontribute/"
+            ),
         )
     val suggestionFlow = MutableStateFlow<List<MosaikAppSuggestion>>(emptyList())
 
