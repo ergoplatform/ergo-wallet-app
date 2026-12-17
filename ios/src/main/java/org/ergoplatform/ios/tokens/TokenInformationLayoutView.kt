@@ -21,6 +21,7 @@ class TokenInformationLayoutView(private val vc: TokenInformationViewController)
         textAlignment = NSTextAlignment.Left
     }
     private val genuineImageContainer = GenuineImageContainer()
+    private val avatarLabel = TokenAvatarLabel(40.0)
     private val tokenIdLabel = Body2Label().apply {
         numberOfLines = 1
         textAlignment = NSTextAlignment.Left
@@ -59,8 +60,11 @@ class TokenInformationLayoutView(private val vc: TokenInformationViewController)
 
     init {
 
-        val topStack = UIStackView(NSArray(nameLabel, genuineImageContainer)).apply {
+        val topStack = UIStackView(NSArray(avatarLabel, nameLabel, genuineImageContainer)).apply {
             axis = UILayoutConstraintAxis.Horizontal
+            alignment = UIStackViewAlignment.Center
+            spacing = DEFAULT_MARGIN
+            setCustomSpacing(10.0, avatarLabel)
         }
         val openBrowserImage = getIosSystemImage(IMAGE_OPEN_BROWSER, UIImageSymbolScale.Small, 20.0)!!
         val tokenIdView = tokenIdLabel.wrapWithTrailingImage(openBrowserImage, keepWidth = true)
@@ -295,6 +299,7 @@ class TokenInformationLayoutView(private val vc: TokenInformationViewController)
     inner class IosTokenInformationLayoutLogic : TokenInformationLayoutLogic() {
         override fun setTokenTextFields(displayName: String, tokenId: String, description: String) {
             nameLabel.text = displayName
+            avatarLabel.bind(tokenId, displayName)
             tokenIdLabel.text = tokenId
             descriptionLabel.text = description
         }

@@ -1,5 +1,7 @@
 package org.ergoplatform.android.transactions
 
+import androidx.core.graphics.drawable.RoundedBitmapDrawableFactory
+import org.ergoplatform.android.tokens.getBundledTokenIcon
 import android.animation.LayoutTransition
 import android.content.Intent
 import android.os.Bundle
@@ -272,6 +274,17 @@ class SendFundsFragment : SubmitTransactionFragment(), ChooseAddressDialogCallba
                         FragmentSendFundsTokenItemBinding.inflate(layoutInflater, this, true)
                     itemBinding.tvTokenName.text =
                         tokenDbEntity.name ?: getString(R.string.label_unnamed_token)
+                    // bundled icon in front of the name, when there is one for this token
+                    getBundledTokenIcon(requireContext(), tokenDbEntity.tokenId)?.let { icon ->
+                        val iconSize = (22 * resources.displayMetrics.density).toInt()
+                        val iconDrawable = RoundedBitmapDrawableFactory.create(resources, icon).apply {
+                            isCircular = true
+                            setBounds(0, 0, iconSize, iconSize)
+                        }
+                        itemBinding.tvTokenName.setCompoundDrawablesRelative(iconDrawable, null, null, null)
+                        itemBinding.tvTokenName.compoundDrawablePadding =
+                            (6 * resources.displayMetrics.density).toInt()
+                    }
 
                     val amountChosen = it.value.value
                     val tokenPrice = walletStateSyncManager.getTokenPrice(tokenDbEntity.tokenId)

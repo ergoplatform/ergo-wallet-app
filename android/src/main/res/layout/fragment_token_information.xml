@@ -19,19 +19,39 @@
             android:visibility="invisible"
             tools:visibility="visible">
 
-            <TextView
-                android:id="@+id/label_token_name"
-                style="@style/TextAppearance.App.Headline2"
-                android:layout_width="wrap_content"
+            <LinearLayout
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_gravity="start"
-                android:drawablePadding="@dimen/half_horizontal_margin"
-                android:ellipsize="end"
-                android:gravity="start"
-                android:maxLines="1"
-                app:drawableTint="@color/primary"
-                tools:drawableEnd="@drawable/ic_verified_18"
-                tools:text="Very long NFT name here" />
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/token_avatar"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
+                    android:layout_marginEnd="10dp"
+                    android:background="@drawable/bg_token_avatar"
+                    android:gravity="center"
+                    android:importantForAccessibility="no"
+                    android:maxLines="1"
+                    android:textColor="@color/white"
+                    android:textSize="14sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/label_token_name"
+                    style="@style/TextAppearance.App.Headline2"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="start"
+                    android:drawablePadding="@dimen/half_horizontal_margin"
+                    android:ellipsize="end"
+                    android:gravity="start"
+                    android:maxLines="1"
+                    app:drawableTint="@color/primary"
+                    tools:drawableEnd="@drawable/ic_verified_18"
+                    tools:text="Very long NFT name here" />
+            </LinearLayout>
 
             <TextView
                 android:id="@+id/label_token_id"

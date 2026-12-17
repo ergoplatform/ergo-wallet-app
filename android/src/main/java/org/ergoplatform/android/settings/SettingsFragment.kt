@@ -3,8 +3,12 @@ package org.ergoplatform.android.settings
 import android.Manifest.permission.POST_NOTIFICATIONS
 import android.annotation.SuppressLint
 import android.content.pm.PackageManager
+import android.graphics.SurfaceTexture
+import android.media.MediaPlayer
 import android.os.Bundle
 import android.view.LayoutInflater
+import android.view.Surface
+import android.view.TextureView
 import android.view.View
 import android.view.ViewGroup
 import androidx.activity.result.contract.ActivityResultContracts
@@ -54,6 +58,8 @@ class SettingsFragment : Fragment() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
+
+        setupLogoVideo()
 
         // makes the links clickable
         binding.labelMoreInfo.enableLinks()
@@ -173,7 +179,69 @@ class SettingsFragment : Fragment() {
         )
     }
 
+    private var logoPlayer: MediaPlayer? = null
+
+    /**
+     * Plays the animated logo (res/raw/ergo_logo.mp4, dark variant in raw-night) in a loop.
+     * The static logo stays visible until the first video frame is shown and when playing fails.
+     */
+    private fun setupLogoVideo() {
+        binding.logoVideo.isOpaque = false
+        binding.logoVideo.surfaceTextureListener = object : TextureView.SurfaceTextureListener {
+            override fun onSurfaceTextureAvailable(surfaceTexture: SurfaceTexture, width: Int, height: Int) {
+                startLogoVideo(Surface(surfaceTexture))
+            }
+
+            override fun onSurfaceTextureSizeChanged(surfaceTexture: SurfaceTexture, width: Int, height: Int) {
+            }
+
+            override fun onSurfaceTextureDestroyed(surfaceTexture: SurfaceTexture): Boolean {
+                stopLogoVideo()
+                return true
+            }
+
+            override fun onSurfaceTextureUpdated(surfaceTexture: SurfaceTexture) {
+            }
+        }
+    }
+
+    private fun startLogoVideo(surface: Surface) {
+        stopLogoVideo()
+        try {
+            val videoFile = resources.openRawResourceFd(R.raw.ergo_logo)
+            logoPlayer = MediaPlayer().apply {
+                setDataSource(videoFile.fileDescriptor, videoFile.startOffset, videoFile.length)
+                videoFile.close()
+                setSurface(surface)
+                isLooping = true
+                setVolume(0f, 0f)
+                setOnInfoListener { _, what, _ ->
+                    if (what == MediaPlayer.MEDIA_INFO_VIDEO_RENDERING_START) {
+                        _binding?.ergoLogo?.visibility = View.INVISIBLE
+                    }
+                    false
+                }
+                setOnPreparedListener { it.start() }
+                prepareAsync()
+            }
+        } catch (t: Throwable) {
+            // the static logo stays
+            stopLogoVideo()
+        }
+    }
+
+    private fun stopLogoVideo() {
+        try {
+            logoPlayer?.release()
+        } catch (t: Throwable) {
+            // nothing to do
+        }
+        logoPlayer = null
+        _binding?.ergoLogo?.visibility = View.VISIBLE
+    }
+
     override fun onDestroyView() {
+        stopLogoVideo()
         super.onDestroyView()
         _binding = null
     }

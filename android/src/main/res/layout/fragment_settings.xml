@@ -18,23 +18,31 @@
             android:orientation="vertical"
             app:layout_constraintTop_toTopOf="parent">
 
-            <ImageView
-                android:id="@+id/ergo_logo"
-                android:layout_width="match_parent"
-                android:layout_height="90dp"
-                android:layout_gravity="center"
-                android:layout_margin="@dimen/activity_horizontal_margin"
-                android:contentDescription="@null"
-                android:src="@drawable/ic_ergologo"
-                app:layout_constraintBottom_toBottomOf="parent"
-                app:layout_constraintStart_toStartOf="parent"
-                app:layout_constraintTop_toTopOf="parent" />
+            <!-- Animated logo: the video plays on top of the static logo, which stays as fallback -->
+            <FrameLayout
+                android:layout_width="140dp"
+                android:layout_height="140dp"
+                android:layout_gravity="start">
+
+                <ImageView
+                    android:id="@+id/ergo_logo"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:layout_margin="24dp"
+                    android:contentDescription="@null"
+                    android:src="@drawable/ic_ergologo" />
+
+                <TextureView
+                    android:id="@+id/logo_video"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent" />
+            </FrameLayout>
 
             <TextView
                 style="@style/TextAppearance.App.Headline1"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_gravity="center"
+                android:layout_gravity="start"
                 android:ellipsize="middle"
                 android:singleLine="true"
                 android:text="@string/app_name" />
@@ -43,7 +51,7 @@
                 android:id="@+id/label_version"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_gravity="center"
+                android:layout_gravity="start"
                 tools:text="0.1.2" />
 
             <TextView
@@ -52,7 +60,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_margin="@dimen/half_horizontal_margin"
-                android:gravity="center"
+                android:gravity="start"
                 app:layout_constraintTop_toBottomOf="@id/screen_header"
                 tools:text="@string/desc_about" />
 
@@ -63,7 +71,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginHorizontal="@dimen/half_horizontal_margin"
                 android:layout_marginBottom="@dimen/activity_vertical_margin"
-                android:gravity="center"
+                android:gravity="start"
                 android:text="@string/desc_about_moreinfo"
                 app:layout_constraintTop_toBottomOf="@id/screen_header" />
 
@@ -97,7 +105,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_margin="@dimen/half_horizontal_margin"
-                        android:gravity="center"
+                        android:gravity="start"
                         android:text="@string/desc_coingecko" />
 
                     <Button
@@ -126,7 +134,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_margin="@dimen/half_horizontal_margin"
-                        android:gravity="center"
+                        android:gravity="start"
                         android:text="@string/title_background_sync" />
 
                     <Button
@@ -156,7 +164,7 @@
                         android:layout_height="wrap_content"
                         android:layout_margin="@dimen/half_horizontal_margin"
                         android:autoLink="web"
-                        android:gravity="center"
+                        android:gravity="start"
                         android:text="@string/desc_dark_mode" />
 
                     <com.google.android.material.button.MaterialButton
@@ -207,9 +215,9 @@
                         style="@style/TextAppearance.App.Body1"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_gravity="center"
+                        android:layout_gravity="start"
                         android:layout_marginBottom="@dimen/activity_vertical_margin"
-                        android:gravity="center"
+                        android:gravity="start"
                         android:text="@string/desc_token_settings"
                         android:textStyle="bold" />
 
@@ -218,9 +226,9 @@
                         style="@style/TextAppearance.App.Body1"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_gravity="center"
+                        android:layout_gravity="start"
                         android:layout_marginBottom="@dimen/activity_vertical_margin"
-                        android:gravity="center"
+                        android:gravity="start"
                         android:text="@string/desc_token_verification" />
 
                     <View
@@ -233,8 +241,8 @@
                         style="@style/TextAppearance.App.Body1"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_gravity="center"
-                        android:gravity="center"
+                        android:layout_gravity="start"
+                        android:gravity="start"
                         android:text="@string/desc_download_content" />
 
                     <Button
@@ -263,9 +271,9 @@
                         style="@style/TextAppearance.App.Body1"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_gravity="center"
+                        android:layout_gravity="start"
                         android:layout_marginBottom="@dimen/activity_vertical_margin"
-                        android:gravity="center"
+                        android:gravity="start"
                         android:text="@string/title_app_lock"
                         android:textStyle="bold" />
 
@@ -273,9 +281,9 @@
                         style="@style/TextAppearance.App.Body1"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_gravity="center"
+                        android:layout_gravity="start"
                         android:layout_marginBottom="@dimen/activity_vertical_margin"
-                        android:gravity="center"
+                        android:gravity="start"
                         android:text="@string/desc_app_lock" />
 
                     <Button
@@ -306,7 +314,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_margin="@dimen/half_horizontal_margin"
-                        android:gravity="center"
+                        android:gravity="start"
                         android:text="@string/desc_expert_settings" />
 
                     <Button
