@@ -9,6 +9,7 @@ import org.robovm.apple.coregraphics.CGRect
 import org.robovm.apple.foundation.NSBundle
 import org.robovm.apple.uikit.UIColor
 import org.robovm.apple.uikit.UIImageView
+import org.robovm.apple.uikit.UITraitCollection
 import org.robovm.apple.uikit.UIUserInterfaceStyle
 import org.robovm.apple.uikit.UIView
 import org.robovm.apple.uikit.UIViewContentMode
@@ -39,8 +40,22 @@ class LogoVideoView(private val size: Double) : UIView(CGRect.Zero()) {
         playerLayer?.frame = CGRect(0.0, 0.0, size, size)
     }
 
+    // The appearance is only reliable once the view is in a window: before that, a view reports
+    // the light appearance even when the app is shown dark
+    override fun didMoveToWindow() {
+        super.didMoveToWindow()
+        if (window != null) start()
+    }
+
+    override fun traitCollectionDidChange(previousTraitCollection: UITraitCollection?) {
+        super.traitCollectionDidChange(previousTraitCollection)
+        // switches between the light and the dark clip
+        if (window != null && player != null) start()
+    }
+
     fun start() {
-        val dark = traitCollection.userInterfaceStyle == UIUserInterfaceStyle.Dark
+        val currentWindow = window ?: return
+        val dark = currentWindow.traitCollection.userInterfaceStyle == UIUserInterfaceStyle.Dark
         if (player != null && dark == playingDarkVideo) {
             player?.play()
             return
