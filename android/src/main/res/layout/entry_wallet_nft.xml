@@ -20,9 +20,11 @@
             android:id="@+id/img_nft"
             android:layout_width="match_parent"
             android:layout_height="72dp"
+            android:background="@drawable/bg_nft_placeholder"
             android:contentDescription="@null"
-            android:scaleType="centerInside"
-            android:src="@drawable/ic_photo_camera_24" />
+            android:scaleType="center"
+            android:src="@drawable/ic_photo_camera_24"
+            app:tint="@color/lightgrey" />
 
         <TextView
             android:id="@+id/label_nft_name"

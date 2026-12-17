@@ -1,5 +1,7 @@
 package org.ergoplatform.android.wallet
 
+import android.widget.TextView
+import androidx.core.content.ContextCompat
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.ergoplatform.android.persistence.AndroidCacheFiles
@@ -298,59 +300,82 @@ class WalletDetailsFragment : Fragment(), AddressChooserCallback {
                     }
                 }
                 val tileMargin = (4 * resources.displayMetrics.density).toInt()
-                // the grid goes above the list, so it is not below a long list of tokens
-                nftTokens.chunked(NFT_GRID_COLUMNS).forEachIndexed { rowIndex, rowTokens ->
-                    val row = LinearLayout(requireContext()).apply {
-                        orientation = LinearLayout.HORIZONTAL
-                    }
-                    addView(
-                        row,
-                        rowIndex,
-                        LinearLayout.LayoutParams(
-                            LinearLayout.LayoutParams.MATCH_PARENT,
-                            LinearLayout.LayoutParams.WRAP_CONTENT
+                val appContext = requireContext().applicationContext
+                val cacheFiles = AndroidCacheFiles(appContext)
+
+                // adds rows of NFT tiles at the given position, or at the end when it is null
+                fun addNftRows(tokens: List<Pair<WalletToken, TokenInformation>>, position: Int?) {
+                    tokens.chunked(NFT_GRID_COLUMNS).forEachIndexed { rowIndex, rowTokens ->
+                        val row = LinearLayout(requireContext()).apply {
+                            orientation = LinearLayout.HORIZONTAL
+                        }
+                        addView(
+                            row,
+                            position?.let { it + rowIndex } ?: childCount,
+                            LinearLayout.LayoutParams(
+                                LinearLayout.LayoutParams.MATCH_PARENT,
+                                LinearLayout.LayoutParams.WRAP_CONTENT
+                            )
                         )
-                    )
-                    rowTokens.forEach { (token, tokenInfo) ->
-                        val tile = EntryWalletNftBinding.inflate(layoutInflater, row, false)
-                        tile.labelNftName.text = tokenInfo.displayName
-                        // icon for the kind of NFT until a picture is available
-                        tile.imgNft.setImageResource(getThumbnailDrawableId(tokenInfo.thumbnailType))
-                        nftTileImages[token.tokenId!!] = tile.imgNft
-                        loadNftTilePicture(token.tokenId!!, tokenInfo.thumbnailBytes, tile.imgNft)
-                        tile.root.setOnClickListener {
-                            findNavController().navigateSafe(
-                                WalletDetailsFragmentDirections.actionNavigationWalletDetailsToTokenInformationDialogFragment(
-                                    token.tokenId!!
-                                ).setAmount(token.amount ?: 0)
+                        rowTokens.forEach { (token, tokenInfo) ->
+                            val tile = EntryWalletNftBinding.inflate(layoutInflater, row, false)
+                            tile.labelNftName.text = tokenInfo.displayName
+                            // grey box with an icon for the kind of NFT until a picture is available
+                            tile.imgNft.setImageResource(getThumbnailDrawableId(tokenInfo.thumbnailType))
+                            nftTileImages[token.tokenId!!] = tile.imgNft
+                            loadNftTilePicture(token.tokenId!!, tokenInfo.thumbnailBytes, tile.imgNft)
+                            tile.root.setOnClickListener {
+                                findNavController().navigateSafe(
+                                    WalletDetailsFragmentDirections.actionNavigationWalletDetailsToTokenInformationDialogFragment(
+                                        token.tokenId!!
+                                    ).setAmount(token.amount ?: 0)
+                                )
+                            }
+                            row.addView(
+                                tile.root,
+                                LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+                                    setMargins(tileMargin, tileMargin, tileMargin, tileMargin)
+                                }
                             )
                         }
-                        row.addView(
-                            tile.root,
-                            LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
-                                setMargins(tileMargin, tileMargin, tileMargin, tileMargin)
-                            }
-                        )
+                        // keep the tiles of an incomplete row at the same width
+                        repeat(NFT_GRID_COLUMNS - rowTokens.size) {
+                            row.addView(
+                                Space(requireContext()),
+                                LinearLayout.LayoutParams(0, 0, 1f).apply {
+                                    setMargins(tileMargin, tileMargin, tileMargin, tileMargin)
+                                }
+                            )
+                        }
                     }
-                    // keep the tiles of an incomplete row at the same width
-                    repeat(NFT_GRID_COLUMNS - rowTokens.size) {
-                        row.addView(
-                            Space(requireContext()),
-                            LinearLayout.LayoutParams(0, 0, 1f).apply {
-                                setMargins(tileMargin, tileMargin, tileMargin, tileMargin)
-                            }
-                        )
+                }
+
+                // NFTs the app could not get a picture for go to their own group at the very end,
+                // the others are a grid above the token list
+                val (nftsWithoutPicture, nftsToShowFirst) = nftTokens.partition {
+                    NftContentCache.hasNoPicture(cacheFiles, it.second)
+                }
+                addNftRows(nftsToShowFirst, 0)
+                if (nftsWithoutPicture.isNotEmpty()) {
+                    val headline = TextView(requireContext()).apply {
+                        setText(R.string.label_nft_no_image)
+                        setTextColor(ContextCompat.getColor(context, R.color.darkgrey))
+                        textSize = 14f
+                        setPadding(tileMargin, tileMargin * 4, tileMargin, tileMargin)
                     }
+                    addView(headline)
+                    addNftRows(nftsWithoutPicture, null)
                 }
 
                 // with NFT content downloads turned on in the settings, missing pictures are loaded
                 if (nftTokens.isNotEmpty()) {
-                    val appContext = requireContext().applicationContext
                     val nftInformation = nftTokens.map { it.second }
                     viewLifecycleOwner.lifecycleScope.launch {
-                        NftContentCache.downloadMissing(
-                            nftInformation, Preferences(appContext), AndroidCacheFiles(appContext)
+                        val foundNftWithoutPicture = NftContentCache.downloadMissing(
+                            nftInformation, Preferences(appContext), cacheFiles
                         )
+                        // regroup when NFTs turned out to have no picture
+                        if (foundNftWithoutPicture) scheduleTokenListRebuild()
                     }
                 }
 
@@ -412,19 +437,43 @@ class WalletDetailsFragment : Fragment(), AddressChooserCallback {
                 }
             }
             if (bitmap != null && nftTileImages[tokenId] === imageView) {
+                // the placeholder icon is tinted, the picture is not
+                imageView.imageTintList = null
                 imageView.setImageBitmap(bitmap)
                 imageView.scaleType = ImageView.ScaleType.CENTER_CROP
+                // rounded corners of the placeholder box
+                imageView.clipToOutline = true
             }
         }
     }
 
     private fun onTokenInfoChanged(tokenInfoHashMap: HashMap<String, TokenInformation>) {
         // token info changed, or we have the last call from another view instance
+        var nftInTokenList = false
         tokensViewList.forEach { view ->
             view.tokenId?.let { tokenId ->
                 val tokenInfo = tokenInfoHashMap.get(tokenId)
-                tokenInfo?.let { view.addTokenInfo(tokenInfo) }
+                tokenInfo?.let {
+                    view.addTokenInfo(tokenInfo)
+                    if (tokenInfo.thumbnailType != THUMBNAIL_TYPE_NONE) nftInTokenList = true
+                }
             }
+        }
+        // a token shown in the list turned out to be an NFT: it moves to the NFT grid
+        if (nftInTokenList) scheduleTokenListRebuild()
+    }
+
+    private val rebuildTokenList = Runnable {
+        if (_binding != null && walletDetailsViewModel.uiLogic.wallet != null) onDataChanged()
+    }
+
+    /**
+     * Rebuilds the screen shortly, so that several changes arriving together cause one rebuild
+     */
+    private fun scheduleTokenListRebuild() {
+        _binding?.root?.let {
+            it.removeCallbacks(rebuildTokenList)
+            it.postDelayed(rebuildTokenList, 600)
         }
     }
 

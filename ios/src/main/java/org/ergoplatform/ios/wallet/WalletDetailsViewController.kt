@@ -1,5 +1,7 @@
 package org.ergoplatform.ios.wallet
 
+import kotlinx.coroutines.delay
+import org.ergoplatform.uilogic.STRING_LABEL_NFT_NO_IMAGE
 import kotlinx.coroutines.Dispatchers
 import org.ergoplatform.ios.IosCacheManager
 import org.ergoplatform.tokens.NftContentCache
@@ -567,15 +569,22 @@ class WalletDetailsViewController(private val walletId: Int) : CoroutineViewCont
             if (listExpanded) {
                 // tokens already known to be NFTs are shown as a grid of tiles below the list
                 val nftTiles = ArrayList<UIView>()
+                // tiles of NFTs the app could not get a picture for, shown as own group at the very end
+                val nftTilesWithoutPicture = ArrayList<UIView>()
+                val nftCacheManager = IosCacheManager()
                 val nftInformation = ArrayList<TokenInformation>()
                 tokensList.forEach {
                     val tokenId = it.tokenId!!
                     val knownTokenInfo = infoHashMap[tokenId]
                     if (knownTokenInfo != null && knownTokenInfo.thumbnailType != THUMBNAIL_TYPE_NONE) {
                         nftInformation.add(knownTokenInfo)
-                        nftTiles.add(buildNftTile(knownTokenInfo) {
+                        val tile = buildNftTile(knownTokenInfo) {
                             presentViewController(TokenInformationViewController(tokenId, it.amount), true) {}
-                        })
+                        }
+                        if (NftContentCache.hasNoPicture(nftCacheManager, knownTokenInfo))
+                            nftTilesWithoutPicture.add(tile)
+                        else
+                            nftTiles.add(tile)
                         return@forEach
                     }
                     val detailView = WalletDetailsTokenEntryView(it, texts) {
@@ -592,23 +601,31 @@ class WalletDetailsViewController(private val walletId: Int) : CoroutineViewCont
                 }
                 // the grid goes above the list, so it is not below a long list of tokens
                 nftTiles.chunked(NFT_GRID_COLUMNS).forEachIndexed { rowIndex, rowTiles ->
-                    val row = UIStackView(CGRect.Zero()).apply {
-                        axis = UILayoutConstraintAxis.Horizontal
-                        distribution = UIStackViewDistribution.FillEqually
-                        alignment = UIStackViewAlignment.Top
-                        spacing = DEFAULT_MARGIN
-                        isLayoutMarginsRelativeArrangement = true
-                        layoutMargins = UIEdgeInsets(DEFAULT_MARGIN, 0.0, DEFAULT_MARGIN, 0.0)
+                    tokensListStack.insertArrangedSubview(buildNftRow(rowTiles), rowIndex.toLong())
+                }
+                if (nftTilesWithoutPicture.isNotEmpty()) {
+                    val headline = Body2Label().apply {
+                        text = texts.get(STRING_LABEL_NFT_NO_IMAGE)
+                        textColor = UIColor.secondaryLabel()
+                        numberOfLines = 1
                     }
-                    rowTiles.forEach { row.addArrangedSubview(it) }
-                    // keep the tiles of an incomplete row at the same width
-                    repeat(NFT_GRID_COLUMNS - rowTiles.size) { row.addArrangedSubview(UIView(CGRect.Zero())) }
-                    tokensListStack.insertArrangedSubview(row, rowIndex.toLong())
+                    val headlineContainer = UIView(CGRect.Zero()).apply {
+                        layoutMargins = UIEdgeInsets.Zero()
+                        addSubview(headline)
+                        headline.topToSuperview(topInset = DEFAULT_MARGIN * 3).widthMatchesSuperview().bottomToSuperview()
+                    }
+                    tokensListStack.addArrangedSubview(headlineContainer)
+                    nftTilesWithoutPicture.chunked(NFT_GRID_COLUMNS).forEach { rowTiles ->
+                        tokensListStack.addArrangedSubview(buildNftRow(rowTiles))
+                    }
                 }
                 // with NFT content downloads turned on in the settings, missing pictures are loaded
                 if (nftInformation.isNotEmpty()) {
                     viewControllerScope.launch {
-                        NftContentCache.downloadMissing(nftInformation, getAppDelegate().prefs, IosCacheManager())
+                        val foundNftWithoutPicture =
+                            NftContentCache.downloadMissing(nftInformation, getAppDelegate().prefs, nftCacheManager)
+                        // regroup when NFTs turned out to have no picture
+                        if (foundNftWithoutPicture) scheduleRebuild()
                     }
                 }
 
@@ -676,7 +693,42 @@ class WalletDetailsViewController(private val walletId: Int) : CoroutineViewCont
         }
 
         fun addTokenInfo(tokenInformation: TokenInformation) {
-            tokensDetailViewMap[tokenInformation.tokenId]?.bindWalletToken(tokenInformation)
+            val listEntry = tokensDetailViewMap[tokenInformation.tokenId]
+            listEntry?.bindWalletToken(tokenInformation)
+            // a token shown in the list turned out to be an NFT: it moves to the NFT grid
+            if (listEntry != null && tokenInformation.thumbnailType != THUMBNAIL_TYPE_NONE) scheduleRebuild()
+        }
+
+        private var rebuildScheduled = false
+
+        /**
+         * Rebuilds the token list shortly, so that several changes arriving together cause one rebuild
+         */
+        private fun scheduleRebuild() {
+            if (rebuildScheduled) return
+            rebuildScheduled = true
+            viewControllerScope.launch {
+                delay(600)
+                runOnMainThread {
+                    rebuildScheduled = false
+                    refresh()
+                }
+            }
+        }
+
+        private fun buildNftRow(rowTiles: List<UIView>): UIView {
+            val row = UIStackView(CGRect.Zero()).apply {
+                axis = UILayoutConstraintAxis.Horizontal
+                distribution = UIStackViewDistribution.FillEqually
+                alignment = UIStackViewAlignment.Top
+                spacing = DEFAULT_MARGIN
+                isLayoutMarginsRelativeArrangement = true
+                layoutMargins = UIEdgeInsets(DEFAULT_MARGIN, 0.0, DEFAULT_MARGIN, 0.0)
+            }
+            rowTiles.forEach { row.addArrangedSubview(it) }
+            // keep the tiles of an incomplete row at the same width
+            repeat(NFT_GRID_COLUMNS - rowTiles.size) { row.addArrangedSubview(UIView(CGRect.Zero())) }
+            return row
         }
 
         /**
@@ -690,12 +742,12 @@ class WalletDetailsViewController(private val walletId: Int) : CoroutineViewCont
                         THUMBNAIL_TYPE_NFT_AUDIO -> IMAGE_MUSIC_NOTE
                         THUMBNAIL_TYPE_NFT_VID -> IMAGE_VIDEO_PLAY
                         else -> IMAGE_PHOTO_CAMERA
-                    }, UIImageSymbolScale.Medium
+                    }, UIImageSymbolScale.Small, 20.0
                 )
             ).apply {
                 contentMode = UIViewContentMode.Center
-                tintColor = UIColor.label()
-                backgroundColor = UIColor.systemBackground()
+                tintColor = UIColor.tertiaryLabel()
+                backgroundColor = UIColor.secondarySystemBackground()
                 layer.cornerRadius = 12.0
                 layer.setMasksToBounds(true)
             }

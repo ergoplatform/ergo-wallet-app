@@ -55,18 +55,31 @@ object NftContentCache {
     private val handledTokenIds = HashSet<String>()
 
     /**
+     * @return true when the app tried to get a picture for this NFT and there is none to show:
+     *         the download failed, the content is not a picture, too big or does not match its hash
+     */
+    fun hasNoPicture(cacheFileManager: CacheFileManager, tokenInformation: TokenInformation): Boolean {
+        if (tokenInformation.thumbnailBytes != null)
+            return false
+        val handled = synchronized(handledTokenIds) { handledTokenIds.contains(tokenInformation.tokenId) }
+        return handled && !cacheFileManager.fileExists(getFileId(tokenInformation.tokenId))
+    }
+
+    /**
      * Downloads the pictures of the given NFTs that are not cached yet, one after the other.
      * Does nothing unless the user turned on downloading NFT content in the settings.
      * [lastCachedTokenId] changes for every picture that was downloaded.
+     * @return true when at least one of the NFTs turned out to have no picture, see [hasNoPicture]
      */
     suspend fun downloadMissing(
         tokens: List<TokenInformation>,
         preferencesProvider: PreferencesProvider,
         cacheFileManager: CacheFileManager
-    ) {
+    ): Boolean {
         if (!preferencesProvider.downloadNftContent)
-            return
+            return false
 
+        var foundNftWithoutPicture = false
         withContext(Dispatchers.IO) {
             tokens.forEach { tokenInformation ->
                 val tokenId = tokenInformation.tokenId
@@ -97,16 +110,19 @@ object NftContentCache {
                         }
                     }
                     finished = true
+                    if (hasNoPicture(cacheFileManager, tokenInformation)) foundNftWithoutPicture = true
                 } catch (t: Exception) {
                     // not available right now, not tried again until the next app start
                     finished = t !is kotlinx.coroutines.CancellationException
                     LogUtils.logDebug("NFT-Content", "Error downloading NFT content", t)
                     if (!finished) throw t
+                    foundNftWithoutPicture = true
                 } finally {
                     // a cancelled download is tried again next time
                     if (!finished) synchronized(handledTokenIds) { handledTokenIds.remove(tokenId) }
                 }
             }
         }
+        return foundNftWithoutPicture
     }
 }
