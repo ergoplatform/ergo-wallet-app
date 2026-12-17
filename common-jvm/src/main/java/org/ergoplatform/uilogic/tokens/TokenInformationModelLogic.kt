@@ -102,8 +102,10 @@ abstract class TokenInformationModelLogic {
                 val cachedContent = tokenId?.let { id ->
                     cacheFileManager?.let { NftContentCache.read(it, id) }
                 }
-                val responseBytes = cachedContent ?: fetchHttpGetWithListener(
-                    eip4Token!!.getHttpContentLink(preferencesProvider)!!,
+                // falls back to the CDN when the content link can't be loaded
+                val responseBytes = cachedContent ?: NftContentCache.downloadContent(
+                    tokenId ?: "",
+                    eip4Token!!.getHttpContentLink(preferencesProvider),
                     object : ProgressListener {
                         override fun update(bytesRead: Long, contentLength: Long, done: Boolean) {
                             downloadState = if (done) StateDownload.DONE else StateDownload.RUNNING

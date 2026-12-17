@@ -7,6 +7,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.withContext
 import org.ergoplatform.appkit.Eip4Token
+import org.ergoplatform.isErgoMainNet
 import org.ergoplatform.persistance.CacheFileManager
 import org.ergoplatform.persistance.PreferencesProvider
 import org.ergoplatform.persistance.TokenInformation
@@ -32,6 +33,39 @@ object NftContentCache {
     val lastCachedTokenId: StateFlow<String?> get() = _lastCachedTokenId
 
     private fun getFileId(tokenId: String) = "nft_$tokenId"
+
+    /**
+     * @return address of the picture of an NFT on the auction house CDN, which serves the original
+     *         files by token id. Used when the content can't be loaded from the IPFS gateway.
+     *         Only available on mainnet.
+     */
+    fun getFallbackContentLink(tokenId: String): String? =
+        if (isErgoMainNet) "https://f003.backblazeb2.com/file/auctionhouse-mainnet/original/$tokenId"
+        else null
+
+    /**
+     * Downloads the content of a picture NFT: from its own content link, and when there is none
+     * or it can't be loaded, from the CDN (see [getFallbackContentLink])
+     * @throws Exception when the content is not available from either
+     */
+    fun downloadContent(
+        tokenId: String,
+        contentLink: String?,
+        progressListener: ProgressListener
+    ): ByteArray {
+        val fallbackLink = getFallbackContentLink(tokenId)
+        if (contentLink != null) {
+            try {
+                return fetchHttpGetWithListener(contentLink, progressListener)
+            } catch (t: Exception) {
+                if (fallbackLink == null || t is kotlinx.coroutines.CancellationException) throw t
+                LogUtils.logDebug("NFT-Content", "Content link failed, trying CDN", t)
+            }
+        }
+        return fetchHttpGetWithListener(
+            fallbackLink ?: throw IllegalStateException("No content link"), progressListener
+        )
+    }
 
     fun read(cacheFileManager: CacheFileManager, tokenId: String): ByteArray? =
         try {
@@ -98,16 +132,14 @@ object NftContentCache {
                 try {
                     if (!cacheFileManager.fileExists(getFileId(tokenId))) {
                         val eip4Token = tokenInformation.toEip4Token()
-                        val contentLink =
-                            if (eip4Token.assetType == Eip4Token.AssetType.NFT_PICTURE)
-                                eip4Token.getHttpContentLink(preferencesProvider)
-                            else null
-
-                        if (contentLink != null) {
-                            val content = fetchHttpGetWithListener(contentLink, object : ProgressListener {
-                                override fun update(bytesRead: Long, contentLength: Long, done: Boolean) {
-                                }
-                            })
+                        if (eip4Token.assetType == Eip4Token.AssetType.NFT_PICTURE) {
+                            val content = downloadContent(
+                                tokenId,
+                                eip4Token.getHttpContentLink(preferencesProvider),
+                                object : ProgressListener {
+                                    override fun update(bytesRead: Long, contentLength: Long, done: Boolean) {
+                                    }
+                                })
                             // content that does not match its hash is not kept
                             val hashMismatch = eip4Token.nftContentHash?.let {
                                 !MessageDigest.getInstance("SHA-256").digest(content).contentEquals(it)
