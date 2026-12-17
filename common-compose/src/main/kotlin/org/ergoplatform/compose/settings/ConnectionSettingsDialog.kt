@@ -39,6 +39,10 @@ fun ColumnScope.ConnectionSettingsLayout(
         remember { mutableStateOf(TextFieldValue(preferences.prefExplorerApiUrl)) }
     val nodeApiUrl =
         remember { mutableStateOf(TextFieldValue(preferences.prefNodeUrl)) }
+    val explorerApiFallbackUrl =
+        remember { mutableStateOf(TextFieldValue(preferences.prefExplorerApiFallbackUrl)) }
+    val nodeFallbackUrl =
+        remember { mutableStateOf(TextFieldValue(preferences.prefNodeFallbackUrl)) }
     val tokenVerificationUrl =
         remember { mutableStateOf(TextFieldValue(preferences.prefTokenVerificationUrl)) }
     val ipfsGatewayUrl =
@@ -49,6 +53,8 @@ fun ColumnScope.ConnectionSettingsLayout(
     val applySettings = {
         preferences.prefExplorerApiUrl = explorerApiUrl.value.text
         preferences.prefNodeUrl = nodeApiUrl.value.text
+        preferences.prefExplorerApiFallbackUrl = explorerApiFallbackUrl.value.text
+        preferences.prefNodeFallbackUrl = nodeFallbackUrl.value.text
         preferences.prefIpfsGatewayUrl = ipfsGatewayUrl.value.text
         preferences.prefTokenVerificationUrl = tokenVerificationUrl.value.text
         preferences.isPreferNodeExplorer = preferNodeExplorerApi.value
@@ -129,6 +135,11 @@ fun ColumnScope.ConnectionSettingsLayout(
         CheckNodeStateView(checkNodesState, stringProvider)
     }
 
+    // servers used when the ones above don't answer
+    ConnectionTextField(explorerApiFallbackUrl, stringProvider, STRING_LABEL_EXPLORER_API_FALLBACK_URL)
+
+    ConnectionTextField(nodeFallbackUrl, stringProvider, STRING_LABEL_NODE_FALLBACK_URL)
+
     ConnectionTextField(tokenVerificationUrl, stringProvider, STRING_LABEL_TOKEN_VERIFICATION_URL)
 
     ConnectionTextField(
@@ -143,6 +154,9 @@ fun ColumnScope.ConnectionSettingsLayout(
             onClick = {
                 explorerApiUrl.value = TextFieldValue(getDefaultExplorerApiUrl())
                 nodeApiUrl.value = TextFieldValue(preferences.getDefaultNodeApiUrl())
+                explorerApiFallbackUrl.value =
+                    TextFieldValue(preferences.getDefaultExplorerApiFallbackUrl())
+                nodeFallbackUrl.value = TextFieldValue(preferences.getDefaultNodeFallbackUrl())
                 tokenVerificationUrl.value =
                     TextFieldValue(preferences.defaultTokenVerificationUrl)
                 ipfsGatewayUrl.value =

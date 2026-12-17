@@ -22,6 +22,8 @@ const val KEY_MOSAIK_ENABLED = "enableMosaik"
 const val KEY_WALLET_HERO_COLLAPSED = "walletHeroCollapsed"
 const val KEY_HIDE_BALANCES = "hideBalances"
 const val KEY_SHOW_BALANCE_HERO = "showBalanceHero"
+const val KEY_EXPLORER_API_FALLBACK_URL = "explorerApiFallbackUrl"
+const val KEY_NODE_FALLBACK_URL = "nodeFallbackUrl"
 const val KEY_BALANCE_SYNC_INTERVAL = "balanceCheckInterval"
 const val FIAT_CURRENCY_DEFAULT = "usd"
 
@@ -86,6 +88,29 @@ abstract class PreferencesProvider {
     fun getDefaultNodeApiUrl() =
         if (isErgoMainNet) "http://159.65.11.55:9053/"
         else "http://213.239.193.208:9052/"
+
+    /**
+     * Second explorer and node, used when the first ones don't answer (see ApiFailover).
+     * There are no defaults on testnet; an empty value means there is no backup.
+     */
+    fun getDefaultExplorerApiFallbackUrl() =
+        if (isErgoMainNet) "https://api-p2p.ergoplatform.com/" else ""
+
+    fun getDefaultNodeFallbackUrl() =
+        if (isErgoMainNet) "https://node-p2p.ergoplatform.com/" else ""
+
+    var prefExplorerApiFallbackUrl: String
+        get() = getString(KEY_EXPLORER_API_FALLBACK_URL, getDefaultExplorerApiFallbackUrl())
+        set(value) = saveString(KEY_EXPLORER_API_FALLBACK_URL, normalizeFallbackUrl(value))
+
+    var prefNodeFallbackUrl: String
+        get() = getString(KEY_NODE_FALLBACK_URL, getDefaultNodeFallbackUrl())
+        set(value) = saveString(KEY_NODE_FALLBACK_URL, normalizeFallbackUrl(value))
+
+    private fun normalizeFallbackUrl(url: String): String {
+        val trimmed = url.trim()
+        return if (trimmed.isEmpty() || trimmed.endsWith("/")) trimmed else "$trimmed/"
+    }
 
     var prefExplorerApiUrl: String
         get() = getString(KEY_EXPLORER_API_URL, getDefaultExplorerApiUrl())

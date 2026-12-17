@@ -11,7 +11,10 @@ object OkHttpSingleton {
 
     fun getInstance(): OkHttpClient {
         return instance ?: synchronized(this) {
-            instance ?: OkHttpClient().also { instance = it }
+            instance ?: OkHttpClient.Builder()
+                // backup servers for explorer and node, see ApiFailover
+                .addInterceptor(ApiFailover)
+                .build().also { instance = it }
         }
     }
 }

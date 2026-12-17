@@ -118,6 +118,11 @@ open class ApiServiceManager(
 
         fun getOrInit(preferences: PreferencesProvider): ApiServiceManager {
             if (ergoApiService == null) {
+                // backup servers that take over when the configured ones don't answer
+                ApiFailover.configure(
+                    Pair(preferences.prefExplorerApiUrl, preferences.prefExplorerApiFallbackUrl),
+                    Pair(preferences.prefNodeUrl, preferences.prefNodeFallbackUrl)
+                )
 
                 val retrofitExplorer = Retrofit.Builder()
                     .baseUrl(preferences.prefExplorerApiUrl)
