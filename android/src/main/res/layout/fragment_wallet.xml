@@ -6,20 +6,31 @@
     android:layout_height="match_parent"
     android:orientation="vertical">
 
+    <!-- Title row, stays in place. The activity's transparent toolbar with the add wallet button lies on top of it -->
+    <TextView
+        style="@style/TextAppearance.App.Headline1"
+        android:layout_width="match_parent"
+        android:layout_height="?attr/actionBarSize"
+        android:gravity="center_vertical"
+        android:paddingHorizontal="@dimen/activity_horizontal_margin"
+        android:text="@string/title_wallets" />
+
+    <!-- Everything below the title scrolls together: balance hero, price and sync row, wallets -->
+    <androidx.swiperefreshlayout.widget.SwipeRefreshLayout
+        android:id="@+id/swipe_refresh_layout"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        tools:context=".wallet.WalletFragment">
+
+    <androidx.core.widget.NestedScrollView
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:fillViewport="true">
+
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="?attr/colorSurface"
         android:orientation="vertical">
-
-        <!-- Title row. The activity's transparent toolbar with the add wallet button lies on top of it -->
-        <TextView
-            style="@style/TextAppearance.App.Headline1"
-            android:layout_width="match_parent"
-            android:layout_height="?attr/actionBarSize"
-            android:gravity="center_vertical"
-            android:paddingHorizontal="@dimen/activity_horizontal_margin"
-            android:text="@string/title_wallets" />
 
         <!-- Balance hero: total over all wallets and the main actions. Shown when there is a wallet -->
         <com.google.android.material.card.MaterialCardView
@@ -319,25 +330,23 @@
 
 
     </FrameLayout>
-    </LinearLayout>
-
-    <androidx.swiperefreshlayout.widget.SwipeRefreshLayout
-        android:id="@+id/swipe_refresh_layout"
-        android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        tools:context=".wallet.WalletFragment">
 
         <androidx.recyclerview.widget.RecyclerView
             android:id="@+id/recyclerview"
             android:layout_width="match_parent"
-            android:layout_height="match_parent"
+            android:layout_height="wrap_content"
+            android:nestedScrollingEnabled="false"
             tools:listitem="@layout/card_wallet" />
 
-    </androidx.swiperefreshlayout.widget.SwipeRefreshLayout>
+        <include
+            android:id="@+id/empty_view"
+            layout="@layout/fragment_add_wallet_chooser"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:visibility="gone" />
 
-    <include
-        android:id="@+id/empty_view"
-        layout="@layout/fragment_add_wallet_chooser"
-        android:visibility="gone" />
+    </LinearLayout>
+    </androidx.core.widget.NestedScrollView>
+    </androidx.swiperefreshlayout.widget.SwipeRefreshLayout>
 
 </LinearLayout>

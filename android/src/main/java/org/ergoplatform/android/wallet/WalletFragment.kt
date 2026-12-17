@@ -77,7 +77,8 @@ class WalletFragment : Fragment(), WalletChooserCallback {
                     lastWalletList = walletAdapter.walletList
                     updateBalanceHero()
 
-                    binding.swipeRefreshLayout.visibility =
+                    // price and sync row stay visible without wallets, so only the list is hidden
+                    binding.recyclerview.visibility =
                         if (walletList.isEmpty()) View.GONE else View.VISIBLE
                     binding.emptyView.root.visibility =
                         if (walletList.isEmpty()) View.VISIBLE else View.GONE
