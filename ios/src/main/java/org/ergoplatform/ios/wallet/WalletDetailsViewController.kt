@@ -567,10 +567,12 @@ class WalletDetailsViewController(private val walletId: Int) : CoroutineViewCont
             if (listExpanded) {
                 // tokens already known to be NFTs are shown as a grid of tiles below the list
                 val nftTiles = ArrayList<UIView>()
+                val nftInformation = ArrayList<TokenInformation>()
                 tokensList.forEach {
                     val tokenId = it.tokenId!!
                     val knownTokenInfo = infoHashMap[tokenId]
                     if (knownTokenInfo != null && knownTokenInfo.thumbnailType != THUMBNAIL_TYPE_NONE) {
+                        nftInformation.add(knownTokenInfo)
                         nftTiles.add(buildNftTile(knownTokenInfo) {
                             presentViewController(TokenInformationViewController(tokenId, it.amount), true) {}
                         })
@@ -603,6 +605,13 @@ class WalletDetailsViewController(private val walletId: Int) : CoroutineViewCont
                     repeat(NFT_GRID_COLUMNS - rowTiles.size) { row.addArrangedSubview(UIView(CGRect.Zero())) }
                     tokensListStack.insertArrangedSubview(row, rowIndex.toLong())
                 }
+                // with NFT content downloads turned on in the settings, missing pictures are loaded
+                if (nftInformation.isNotEmpty()) {
+                    viewControllerScope.launch {
+                        NftContentCache.downloadMissing(nftInformation, getAppDelegate().prefs, IosCacheManager())
+                    }
+                }
+
                 val appDelegate = getAppDelegate()
                 uiLogic.gatherTokenInformation(
                     appDelegate.database.tokenDbProvider, ApiServiceManager.getOrInit(appDelegate.prefs)

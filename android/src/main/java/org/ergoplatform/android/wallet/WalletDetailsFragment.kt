@@ -343,6 +343,17 @@ class WalletDetailsFragment : Fragment(), AddressChooserCallback {
                     }
                 }
 
+                // with NFT content downloads turned on in the settings, missing pictures are loaded
+                if (nftTokens.isNotEmpty()) {
+                    val appContext = requireContext().applicationContext
+                    val nftInformation = nftTokens.map { it.second }
+                    viewLifecycleOwner.lifecycleScope.launch {
+                        NftContentCache.downloadMissing(
+                            nftInformation, Preferences(appContext), AndroidCacheFiles(appContext)
+                        )
+                    }
+                }
+
                 val ctx = requireContext()
                 walletDetailsViewModel.uiLogic.gatherTokenInformation(
                     AppDatabase.getInstance(ctx).tokenDbProvider,

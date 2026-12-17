@@ -1,9 +1,17 @@
 package org.ergoplatform.tokens
 
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.withContext
+import org.ergoplatform.appkit.Eip4Token
 import org.ergoplatform.persistance.CacheFileManager
+import org.ergoplatform.persistance.PreferencesProvider
+import org.ergoplatform.persistance.TokenInformation
 import org.ergoplatform.utils.LogUtils
+import org.ergoplatform.utils.ProgressListener
+import org.ergoplatform.utils.fetchHttpGetWithListener
+import java.security.MessageDigest
 
 /**
  * Keeps downloaded NFT pictures in the app's cache directory, so they are fetched from the IPFS
@@ -40,6 +48,65 @@ object NftContentCache {
             _lastCachedTokenId.value = tokenId
         } catch (t: Throwable) {
             LogUtils.logDebug("NFT-Content", "Error caching NFT content", t)
+        }
+    }
+
+    // tokens a download was already done or tried for since the app was started
+    private val handledTokenIds = HashSet<String>()
+
+    /**
+     * Downloads the pictures of the given NFTs that are not cached yet, one after the other.
+     * Does nothing unless the user turned on downloading NFT content in the settings.
+     * [lastCachedTokenId] changes for every picture that was downloaded.
+     */
+    suspend fun downloadMissing(
+        tokens: List<TokenInformation>,
+        preferencesProvider: PreferencesProvider,
+        cacheFileManager: CacheFileManager
+    ) {
+        if (!preferencesProvider.downloadNftContent)
+            return
+
+        withContext(Dispatchers.IO) {
+            tokens.forEach { tokenInformation ->
+                val tokenId = tokenInformation.tokenId
+                val isNew = synchronized(handledTokenIds) { handledTokenIds.add(tokenId) }
+                if (!isNew)
+                    return@forEach
+
+                var finished = false
+                try {
+                    if (!cacheFileManager.fileExists(getFileId(tokenId))) {
+                        val eip4Token = tokenInformation.toEip4Token()
+                        val contentLink =
+                            if (eip4Token.assetType == Eip4Token.AssetType.NFT_PICTURE)
+                                eip4Token.getHttpContentLink(preferencesProvider)
+                            else null
+
+                        if (contentLink != null) {
+                            val content = fetchHttpGetWithListener(contentLink, object : ProgressListener {
+                                override fun update(bytesRead: Long, contentLength: Long, done: Boolean) {
+                                }
+                            })
+                            // content that does not match its hash is not kept
+                            val hashMismatch = eip4Token.nftContentHash?.let {
+                                !MessageDigest.getInstance("SHA-256").digest(content).contentEquals(it)
+                            } ?: false
+                            if (!hashMismatch)
+                                save(cacheFileManager, tokenId, content)
+                        }
+                    }
+                    finished = true
+                } catch (t: Exception) {
+                    // not available right now, not tried again until the next app start
+                    finished = t !is kotlinx.coroutines.CancellationException
+                    LogUtils.logDebug("NFT-Content", "Error downloading NFT content", t)
+                    if (!finished) throw t
+                } finally {
+                    // a cancelled download is tried again next time
+                    if (!finished) synchronized(handledTokenIds) { handledTokenIds.remove(tokenId) }
+                }
+            }
         }
     }
 }
