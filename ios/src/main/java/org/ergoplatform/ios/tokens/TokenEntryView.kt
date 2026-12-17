@@ -24,16 +24,8 @@ class TokenEntryView : UIStackView(CGRect.Zero()) {
     private val labelTokenVal = Body1BoldLabel()
     private val labelTokenName = Body1Label()
 
-    // colored circle with the token's initials, only shown for wallet tokens
-    private val avatarLabel = UILabel(CGRect.Zero()).apply {
-        textColor = UIColor.white()
-        font = appFont(10.0, true)
-        textAlignment = NSTextAlignment.Center
-        numberOfLines = 1
-        layer.cornerRadius = AVATAR_SIZE / 2
-        layer.setMasksToBounds(true)
-        isHidden = true
-    }
+    // token icon or initials, only shown for wallet tokens
+    private val avatarLabel = TokenAvatarLabel(AVATAR_SIZE).apply { isHidden = true }
 
     init {
         axis = UILayoutConstraintAxis.Horizontal
@@ -41,7 +33,6 @@ class TokenEntryView : UIStackView(CGRect.Zero()) {
         spacing = 0.0
 
         addArrangedSubview(avatarLabel)
-        avatarLabel.fixedWidth(AVATAR_SIZE).fixedHeight(AVATAR_SIZE)
         setCustomSpacing(6.0, avatarLabel)
         addArrangedSubview(labelTokenVal)
         addArrangedSubview(labelTokenName)
@@ -56,11 +47,7 @@ class TokenEntryView : UIStackView(CGRect.Zero()) {
     fun bindWalletToken(walletToken: WalletToken, texts: I18NBundle): TokenEntryView {
         val displayName = walletToken.name ?: texts.get(STRING_LABEL_UNNAMED_TOKEN)
         labelTokenName.text = displayName
-        val rgb = getTokenAvatarRgb(walletToken.tokenId ?: displayName)
-        avatarLabel.backgroundColor = UIColor(
-            ((rgb shr 16) and 0xff) / 255.0, ((rgb shr 8) and 0xff) / 255.0, (rgb and 0xff) / 255.0, 1.0
-        )
-        avatarLabel.text = getTokenAvatarText(displayName)
+        avatarLabel.bind(walletToken.tokenId, displayName)
         avatarLabel.isHidden = false
         setTokenAmount(
             TokenAmount(
