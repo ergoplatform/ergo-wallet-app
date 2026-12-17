@@ -173,7 +173,7 @@ class TokenInformationLayoutView(private val vc: TokenInformationViewController)
         val activateDownloadButton = TextButton(texts.get(STRING_BUTTON_DOWNLOAD_CONTENT_ON))
         val activateDownloadContainer = UIView(CGRect.Zero()).apply {
             layer.borderWidth = 1.0
-            layer.cornerRadius = 4.0
+            layer.cornerRadius = OUTLINE_CORNER_RADIUS
             layer.borderColor = uiColorErgo.cgColor
             isHidden = true
 

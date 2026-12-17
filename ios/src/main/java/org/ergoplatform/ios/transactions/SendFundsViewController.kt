@@ -10,6 +10,7 @@ import org.ergoplatform.addressbook.getAddressLabelFromDatabase
 import org.ergoplatform.getExplorerTxUrl
 import org.ergoplatform.ios.addressbook.ChooseAddressDialogViewController
 import org.ergoplatform.ios.tokens.SendTokenEntryView
+import org.ergoplatform.ios.ui.OUTLINE_CORNER_RADIUS
 import org.ergoplatform.ios.ui.uiColorErgoText
 import org.ergoplatform.ios.ui.appFont
 import org.ergoplatform.ios.ui.Body1BoldLabel
@@ -204,7 +205,7 @@ class SendFundsViewController(
             setHtmlText(texts.get(STRING_HINT_READ_ONLY).replace("href=\"\"", "href=\"$URL_COLD_WALLET_HELP\""))
             textAlignment = NSTextAlignment.Center
             layer.borderWidth = 1.0
-            layer.cornerRadius = 4.0
+            layer.cornerRadius = OUTLINE_CORNER_RADIUS
             layer.borderColor = uiColorErgo.cgColor
             font = appFont(FONT_SIZE_BODY1, true)
 

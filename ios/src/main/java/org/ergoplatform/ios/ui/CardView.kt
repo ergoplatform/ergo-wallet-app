@@ -7,7 +7,7 @@ import org.robovm.apple.uikit.UIView
 
 open class CardView : UIView(CGRect.Zero()) {
     val contentView = UIView(CGRect.Zero())
-    val defaultBorderColor: CGColor = UIColor.systemGray().cgColor
+    val defaultBorderColor: CGColor = uiColorOutline.cgColor
 
     init {
         contentView.apply {

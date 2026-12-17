@@ -43,9 +43,9 @@ class SendTokenEntryView(
     }
 
     init {
-        layer.cornerRadius = 6.0
+        layer.cornerRadius = OUTLINE_CORNER_RADIUS
         layer.borderWidth = 1.0
-        layer.borderColor = UIColor.systemGray().cgColor
+        layer.borderColor = uiColorOutline.cgColor
 
         val amountChosen = ergoToken.value
         isSingular = token.isSingularToken() && amountChosen == 1L && tokenPrice == null

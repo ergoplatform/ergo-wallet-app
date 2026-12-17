@@ -102,6 +102,9 @@ val uiColorErgoText: UIColor by lazy {
             UIColor(0.725, 0.227, 0.0, 1.0)
     })
 }
+// Outline of text fields, cards and other boxed elements
+val uiColorOutline: UIColor get() = UIColor.systemGray3()
+const val OUTLINE_CORNER_RADIUS = 12.0
 // text and icons on top of a uiColorErgo fill
 val uiColorOnErgo get() = UIColor(0.067, 0.067, 0.067, 1.0)
 val ergoLogoImage get() = UIImage.getImage("ergologo")
@@ -249,13 +252,13 @@ fun createTextview(): UITextView {
     val textView = UITextView(CGRect.Zero())
     textView.font = appFont(FONT_SIZE_BODY1)
     textView.layer.borderWidth = 1.0
-    textView.layer.cornerRadius = 4.0
-    textView.layer.borderColor = UIColor.systemGray().cgColor
+    textView.layer.cornerRadius = OUTLINE_CORNER_RADIUS
+    textView.layer.borderColor = uiColorOutline.cgColor
     return textView
 }
 
 fun UITextView.setHasError(hasError: Boolean) {
-    layer.borderColor = (if (hasError) UIColor.systemRed() else UIColor.systemGray()).cgColor
+    layer.borderColor = (if (hasError) UIColor.systemRed() else uiColorOutline).cgColor
 }
 
 fun getIosSystemImage(name: String, scale: UIImageSymbolScale, pointSize: Double = 30.0): UIImage? {

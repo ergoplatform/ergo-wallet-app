@@ -32,7 +32,7 @@ class BoxViewHolder(
                 this.layer.borderWidth = 1.0
                 val tint = (treeElement.element as Card).tint
                 if (tint == ForegroundColor.DEFAULT) {
-                    this.layer.borderColor = UIColor.systemGray().cgColor
+                    this.layer.borderColor = uiColorOutline.cgColor
                 } else {
                     // a banner in a light shade of the tint color
                     val tintColor = tint.toUiColor()

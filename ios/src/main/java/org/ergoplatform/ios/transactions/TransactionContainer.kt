@@ -215,7 +215,7 @@ open class SigningTransactionContainer(
                 if (warning) {
                     borderColor = uiColorErgo.cgColor
                     borderWidth = 1.0
-                    cornerRadius = 4.0
+                    cornerRadius = OUTLINE_CORNER_RADIUS
                 } else {
                     borderWidth = 0.0
                     cornerRadius = 0.0

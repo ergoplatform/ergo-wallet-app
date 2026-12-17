@@ -29,9 +29,9 @@ class EditAddressDialogViewController(
 
         val viewContainer = UIView(CGRect.Zero()).apply {
             this.layer.setMasksToBounds(true)
-            this.layer.cornerRadius = 6.0
+            this.layer.cornerRadius = OUTLINE_CORNER_RADIUS
             this.layer.borderWidth = 1.0
-            this.layer.borderColor = UIColor.label().cgColor
+            this.layer.borderColor = uiColorOutline.cgColor
             backgroundColor = UIColor.systemBackground()
         }
         view.backgroundColor = UIColor.black().addAlpha(0.5)

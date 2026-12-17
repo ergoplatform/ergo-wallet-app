@@ -13,9 +13,28 @@ fun getTokenAvatarRgb(tokenId: String): Int =
     tokenAvatarColors[(tokenId.hashCode() and 0x7fffffff) % tokenAvatarColors.size]
 
 /**
- * @return up to two characters to show in a token's avatar circle
+ * @return text to show in a token's avatar circle: when the name starts with an emoji or another
+ *         symbol, that emoji or symbol, otherwise up to two letters or digits of the name
  */
 fun getTokenAvatarText(tokenName: String): String {
-    val lettersAndDigits = tokenName.filter { it.isLetterOrDigit() }
-    return (if (lettersAndDigits.isEmpty()) "?" else lettersAndDigits.take(2)).uppercase()
+    val name = tokenName.trim()
+    if (name.isEmpty()) return "?"
+
+    val firstCodePoint = name.codePointAt(0)
+    // plain punctuation like a leading $ is skipped, see below
+    if (firstCodePoint > 0xFF && !Character.isLetterOrDigit(firstCodePoint)) {
+        var end = Character.charCount(firstCodePoint)
+        // keep what belongs to the emoji: variation selectors, skin tones and joined emojis
+        while (end < name.length) {
+            val codePoint = name.codePointAt(end)
+            val joiner = codePoint == 0x200D
+            val modifier = codePoint == 0xFE0F || codePoint in 0x1F3FB..0x1F3FF
+            if (!joiner && !modifier) break
+            end += Character.charCount(codePoint)
+            if (joiner && end < name.length) end += Character.charCount(name.codePointAt(end))
+        }
+        return name.substring(0, end)
+    }
+
+    return name.filter { it.isLetterOrDigit() }.take(2).uppercase().ifEmpty { name.take(1) }
 }
