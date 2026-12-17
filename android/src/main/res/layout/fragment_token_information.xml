@@ -24,10 +24,10 @@
                 style="@style/TextAppearance.App.Headline2"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_gravity="center"
+                android:layout_gravity="start"
                 android:drawablePadding="@dimen/half_horizontal_margin"
                 android:ellipsize="end"
-                android:gravity="center"
+                android:gravity="start"
                 android:maxLines="1"
                 app:drawableTint="@color/primary"
                 tools:drawableEnd="@drawable/ic_verified_18"
@@ -40,7 +40,7 @@
                 android:layout_height="wrap_content"
                 android:background="?selectableItemBackground"
                 android:ellipsize="middle"
-                android:gravity="center"
+                android:gravity="start"
                 android:maxLines="1"
                 android:paddingVertical="@dimen/half_horizontal_margin"
                 android:textColor="@color/darkgrey"
@@ -142,47 +142,47 @@
                 </LinearLayout>
 
                 <TextView
-                    style="@style/TextAppearance.App.Body1"
+                    style="@style/TextAppearance.App.Body2"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_gravity="center"
+                    android:layout_gravity="start"
                     android:layout_marginTop="@dimen/activity_vertical_margin"
-                    android:gravity="center"
+                    android:gravity="start"
                     android:text="@string/label_content_link"
-                    android:textStyle="bold" />
+                    android:textColor="@color/darkgrey" />
 
                 <TextView
                     android:id="@+id/label_content_link"
                     style="@style/TextAppearance.App.Body1"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_gravity="center"
+                    android:layout_gravity="start"
                     android:background="?selectableItemBackground"
                     android:ellipsize="end"
-                    android:gravity="center"
+                    android:gravity="start"
                     android:maxLines="5"
                     tools:text="link" />
 
                 <TextView
-                    style="@style/TextAppearance.App.Body1"
+                    style="@style/TextAppearance.App.Body2"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_gravity="center"
+                    android:layout_gravity="start"
                     android:layout_marginTop="@dimen/activity_vertical_margin"
-                    android:gravity="center"
+                    android:gravity="start"
                     android:text="@string/label_content_hash"
-                    android:textStyle="bold" />
+                    android:textColor="@color/darkgrey" />
 
                 <TextView
                     android:id="@+id/label_content_hash"
                     style="@style/TextAppearance.App.Body1"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_gravity="center"
+                    android:layout_gravity="start"
                     android:background="?selectableItemBackground"
                     android:drawablePadding="@dimen/small_padding"
                     android:ellipsize="middle"
-                    android:gravity="center"
+                    android:gravity="start"
                     android:maxLines="1"
                     app:drawableTint="@color/primary"
                     tools:drawableEnd="@drawable/ic_verified_18"
@@ -192,23 +192,23 @@
 
             <TextView
                 android:id="@+id/title_balance_amount"
-                style="@style/TextAppearance.App.Body1"
+                style="@style/TextAppearance.App.Body2"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_gravity="center"
+                android:layout_gravity="start"
                 android:layout_marginTop="@dimen/activity_vertical_margin"
-                android:gravity="center"
+                android:gravity="start"
                 android:text="@string/title_wallet_balance"
-                android:textStyle="bold" />
+                android:textColor="@color/darkgrey" />
 
             <TextView
                 android:id="@+id/label_balance_amount"
                 style="@style/TextAppearance.App.Body1"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_gravity="center"
+                android:layout_gravity="start"
                 android:ellipsize="end"
-                android:gravity="center"
+                android:gravity="start"
                 android:maxLines="1"
                 tools:text="100000000000000" />
 
@@ -217,53 +217,53 @@
                 style="@style/TextAppearance.App.Body1"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_gravity="center"
+                android:layout_gravity="start"
                 android:ellipsize="end"
-                android:gravity="center"
+                android:gravity="start"
                 android:maxLines="1"
-                android:textColor="@color/lightgrey"
+                android:textColor="@color/darkgrey"
                 tools:text="904.2 ERG" />
 
             <TextView
                 android:id="@+id/title_supply_amount"
-                style="@style/TextAppearance.App.Body1"
+                style="@style/TextAppearance.App.Body2"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_gravity="center"
+                android:layout_gravity="start"
                 android:layout_marginTop="@dimen/activity_vertical_margin"
-                android:gravity="center"
+                android:gravity="start"
                 android:text="@string/label_token_supply"
-                android:textStyle="bold" />
+                android:textColor="@color/darkgrey" />
 
             <TextView
                 android:id="@+id/label_supply_amount"
                 style="@style/TextAppearance.App.Body1"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_gravity="center"
+                android:layout_gravity="start"
                 android:ellipsize="end"
-                android:gravity="center"
+                android:gravity="start"
                 android:maxLines="1"
                 tools:text="100000000000000" />
 
             <TextView
-                style="@style/TextAppearance.App.Body1"
+                style="@style/TextAppearance.App.Body2"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_gravity="center"
+                android:layout_gravity="start"
                 android:layout_marginTop="@dimen/activity_vertical_margin"
-                android:gravity="center"
+                android:gravity="start"
                 android:text="@string/label_token_description"
-                android:textStyle="bold" />
+                android:textColor="@color/darkgrey" />
 
             <TextView
                 android:id="@+id/label_token_description"
                 style="@style/TextAppearance.App.Body1"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_gravity="center"
+                android:layout_gravity="start"
                 android:ellipsize="end"
-                android:gravity="center"
+                android:gravity="start"
                 android:maxLines="5"
                 tools:text="@tools:sample/lorem/random" />
 
@@ -272,13 +272,14 @@
                 style="@style/TextAppearance.App.Body1"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_gravity="center"
+                android:layout_gravity="start"
                 android:layout_marginTop="@dimen/activity_vertical_margin"
                 android:background="?selectableItemBackground"
                 android:drawablePadding="@dimen/half_horizontal_margin"
-                android:gravity="center"
+                android:gravity="start"
                 android:paddingVertical="@dimen/small_padding"
                 android:text="@string/label_minting_tx"
+                android:textColor="@color/primary_text"
                 android:textStyle="bold"
                 app:drawableEndCompat="@drawable/ic_open_in_browser_24" />
 

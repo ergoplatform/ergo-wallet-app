@@ -18,38 +18,41 @@ class TokenInformationLayoutView(private val vc: TokenInformationViewController)
     private val texts = getAppDelegate().texts
     private val nameLabel = Headline2Label().apply {
         numberOfLines = 1
-        textAlignment = NSTextAlignment.Center
+        textAlignment = NSTextAlignment.Left
     }
     private val genuineImageContainer = GenuineImageContainer()
     private val tokenIdLabel = Body2Label().apply {
         numberOfLines = 1
-        textAlignment = NSTextAlignment.Center
+        textAlignment = NSTextAlignment.Left
         lineBreakMode = NSLineBreakMode.TruncatingMiddle
         textColor = UIColor.secondaryLabel()
     }
     private val descriptionLabel = Body1Label().apply {
         numberOfLines = 5
-        textAlignment = NSTextAlignment.Center
+        textAlignment = NSTextAlignment.Left
     }
     private val mintingTxLabel = Body1BoldLabel().apply {
         text = texts.get(STRING_LABEL_MINTING_TX)
+        textColor = uiColorErgoText
     }
     private val supplyAmountLabel = Body1Label().apply {
-        textAlignment = NSTextAlignment.Center
+        textAlignment = NSTextAlignment.Left
     }
-    private val supplyAmountTitle = Body1BoldLabel().apply {
+    private val supplyAmountTitle = Body2Label().apply {
         text = texts.get(STRING_LABEL_TOKEN_SUPPLY)
-        textAlignment = NSTextAlignment.Center
-    }
-    private val balanceAmountLabel = Body1Label().apply {
-        textAlignment = NSTextAlignment.Center
-    }
-    private val balanceAmountValue = Body1Label().apply {
-        textAlignment = NSTextAlignment.Center
+        textAlignment = NSTextAlignment.Left
         textColor = UIColor.secondaryLabel()
     }
-    private val balanceAmountTitle = Body1BoldLabel().apply {
-        textAlignment = NSTextAlignment.Center
+    private val balanceAmountLabel = Body1Label().apply {
+        textAlignment = NSTextAlignment.Left
+    }
+    private val balanceAmountValue = Body1Label().apply {
+        textAlignment = NSTextAlignment.Left
+        textColor = UIColor.secondaryLabel()
+    }
+    private val balanceAmountTitle = Body2Label().apply {
+        textAlignment = NSTextAlignment.Left
+        textColor = UIColor.secondaryLabel()
         text = texts.get(STRING_TITLE_WALLET_BALANCE)
     }
     private val nftLayout = NftLayoutView()
@@ -61,9 +64,10 @@ class TokenInformationLayoutView(private val vc: TokenInformationViewController)
         }
         val openBrowserImage = getIosSystemImage(IMAGE_OPEN_BROWSER, UIImageSymbolScale.Small, 20.0)!!
         val tokenIdView = tokenIdLabel.wrapWithTrailingImage(openBrowserImage, keepWidth = true)
-        val descriptionTitleLabel = Body1BoldLabel().apply {
+        val descriptionTitleLabel = Body2Label().apply {
             text = texts.get(STRING_LABEL_TOKEN_DESCRIPTION)
-            textAlignment = NSTextAlignment.Center
+            textAlignment = NSTextAlignment.Left
+            textColor = UIColor.secondaryLabel()
         }
         val mintingTxTitleView = mintingTxLabel.wrapWithTrailingImage(openBrowserImage, keepWidth = true)
 
@@ -90,12 +94,12 @@ class TokenInformationLayoutView(private val vc: TokenInformationViewController)
         addSubview(descriptionLabel)
         addSubview(mintingTxTitleView)
 
-        topStack.topToSuperview(topInset = DEFAULT_MARGIN).centerHorizontal(true)
-        tokenIdView.topToBottomOf(topStack, DEFAULT_MARGIN / 2).centerHorizontal(true)
+        topStack.topToSuperview(topInset = DEFAULT_MARGIN).leftToSuperview().rightToSuperview(canBeLess = true)
+        tokenIdView.topToBottomOf(topStack, DEFAULT_MARGIN / 2).leftToSuperview().rightToSuperview(canBeLess = true)
         optionalEntriesStack.topToBottomOf(tokenIdView, DEFAULT_MARGIN * 3).widthMatchesSuperview()
         descriptionTitleLabel.topToBottomOf(optionalEntriesStack, DEFAULT_MARGIN * 3).widthMatchesSuperview()
         descriptionLabel.topToBottomOf(descriptionTitleLabel).widthMatchesSuperview()
-        mintingTxTitleView.topToBottomOf(descriptionLabel, DEFAULT_MARGIN * 3).centerHorizontal(true)
+        mintingTxTitleView.topToBottomOf(descriptionLabel, DEFAULT_MARGIN * 3).leftToSuperview().rightToSuperview(canBeLess = true)
 
         mintingTxTitleView.bottomToSuperview(canBeLess = true)
 
@@ -153,13 +157,13 @@ class TokenInformationLayoutView(private val vc: TokenInformationViewController)
     inner class NftLayoutView : UIStackView() {
         val thumbnailContainer = ThumbnailContainer(90.0)
         val contentLinkLabel = Body1Label().apply {
-            textAlignment = NSTextAlignment.Center
+            textAlignment = NSTextAlignment.Left
             numberOfLines = 3
             lineBreakMode = NSLineBreakMode.TruncatingMiddle
             lineBreakStrategy = NSLineBreakStrategy.None
         }
         val contentHashLabel = Body1Label().apply {
-            textAlignment = NSTextAlignment.Center
+            textAlignment = NSTextAlignment.Left
             numberOfLines = 3
             lineBreakMode = NSLineBreakMode.TruncatingMiddle
         }
@@ -196,12 +200,14 @@ class TokenInformationLayoutView(private val vc: TokenInformationViewController)
             axis = UILayoutConstraintAxis.Vertical
             spacing = DEFAULT_MARGIN * 3
 
-            val contentLinkTitle = Body1BoldLabel().apply {
-                textAlignment = NSTextAlignment.Center
+            val contentLinkTitle = Body2Label().apply {
+                textAlignment = NSTextAlignment.Left
+                textColor = UIColor.secondaryLabel()
                 text = texts.get(STRING_LABEL_CONTENT_LINK)
             }
-            val contentHashTitle = Body1BoldLabel().apply {
-                textAlignment = NSTextAlignment.Center
+            val contentHashTitle = Body2Label().apply {
+                textAlignment = NSTextAlignment.Left
+                textColor = UIColor.secondaryLabel()
                 text = texts.get(STRING_LABEL_CONTENT_HASH)
             }
             contentHashContainer.trailingImage.apply {

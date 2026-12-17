@@ -7,6 +7,7 @@ import org.ergoplatform.persistance.WalletToken
 import org.ergoplatform.uilogic.StringProvider
 import org.ergoplatform.uilogic.tokens.TokenEntryViewUiLogic
 import org.robovm.apple.coregraphics.CGRect
+import org.robovm.apple.foundation.NSArray
 import org.robovm.apple.uikit.*
 
 /**
@@ -20,31 +21,60 @@ class WalletDetailsTokenEntryView(
 
     private val genuineImageContainer = GenuineImageContainer()
     private val thumbnailContainer = ThumbnailContainer(22.0)
+    private val avatarLabel = TokenAvatarLabel(36.0)
 
-    private val valAndName = TokenEntryView().apply {
-        addArrangedSubview(genuineImageContainer)
-        insertArrangedSubview(thumbnailContainer, 0)
+    private val nameLabel = Body1Label().apply {
+        numberOfLines = 1
+        lineBreakMode = NSLineBreakMode.TruncatingTail
     }
-    private val tokenId = Body1Label().apply {
+    private val tokenId = Body2Label().apply {
         numberOfLines = 1
         lineBreakMode = NSLineBreakMode.TruncatingMiddle
         textColor = UIColor.secondaryLabel()
     }
-    private val balanceLabel = Body1Label().apply {
+    private val amountLabel = Body1BoldLabel().apply {
+        numberOfLines = 1
+        textAlignment = NSTextAlignment.Right
+    }
+    private val balanceLabel = Body2Label().apply {
+        numberOfLines = 1
         textColor = UIColor.secondaryLabel()
-        textAlignment = NSTextAlignment.Center
+        textAlignment = NSTextAlignment.Right
     }
 
     init {
         layoutMargins = UIEdgeInsets.Zero()
 
-        addSubview(valAndName)
-        addSubview(tokenId)
-        addSubview(balanceLabel)
+        // avatar, name and id on the left, amount and value on the right
+        val nameRow = UIStackView(NSArray(thumbnailContainer, nameLabel, genuineImageContainer)).apply {
+            axis = UILayoutConstraintAxis.Horizontal
+            alignment = UIStackViewAlignment.Center
+            spacing = 4.0
+        }
+        val leftStack = UIStackView(NSArray(nameRow, tokenId)).apply {
+            axis = UILayoutConstraintAxis.Vertical
+            alignment = UIStackViewAlignment.Leading
+            spacing = 2.0
+        }
+        val rightStack = UIStackView(NSArray(amountLabel, balanceLabel)).apply {
+            axis = UILayoutConstraintAxis.Vertical
+            alignment = UIStackViewAlignment.Trailing
+            spacing = 2.0
+        }
+        // the amount is never cut off, the name gives way
+        amountLabel.enforceKeepIntrinsicWidth()
+        nameLabel.setContentCompressionResistancePriority(250f, UILayoutConstraintAxis.Horizontal)
+        tokenId.setContentCompressionResistancePriority(240f, UILayoutConstraintAxis.Horizontal)
+        rightStack.setContentHuggingPriority(900f, UILayoutConstraintAxis.Horizontal)
 
-        valAndName.topToSuperview(topInset = DEFAULT_MARGIN * 1.5).centerHorizontal(true)
-        tokenId.topToBottomOf(valAndName, inset = DEFAULT_MARGIN / 3).widthMatchesSuperview()
-        balanceLabel.topToBottomOf(tokenId).widthMatchesSuperview().bottomToSuperview()
+        val rowStack = UIStackView(NSArray(avatarLabel, leftStack, rightStack)).apply {
+            axis = UILayoutConstraintAxis.Horizontal
+            alignment = UIStackViewAlignment.Center
+            spacing = 10.0
+        }
+        addSubview(rowStack)
+        rowStack.topToSuperview(topInset = DEFAULT_MARGIN).widthMatchesSuperview()
+            .bottomToSuperview(bottomInset = DEFAULT_MARGIN)
 
         isUserInteractionEnabled = true
         addGestureRecognizer(UITapGestureRecognizer { clickListener() })
@@ -62,19 +92,22 @@ class WalletDetailsTokenEntryView(
             get() = IosStringProvider(this@WalletDetailsTokenEntryView.texts)
 
         override fun setDisplayedTokenName(tokenName: String) {
-            valAndName.setTokenName(tokenName)
+            nameLabel.text = tokenName
+            avatarLabel.bind(walletToken.tokenId, tokenName)
         }
 
         override fun setDisplayedTokenId(tokenId: String?) {
             this@WalletDetailsTokenEntryView.tokenId.text = tokenId ?: ""
+            this@WalletDetailsTokenEntryView.tokenId.isHidden = tokenId.isNullOrEmpty()
         }
 
         override fun setDisplayedBalance(value: String?) {
-            valAndName.setTokenAmount(value ?: "")
+            amountLabel.text = value ?: ""
         }
 
         override fun setDisplayedPrice(price: String?) {
             balanceLabel.text = price ?: ""
+            balanceLabel.isHidden = price.isNullOrEmpty()
         }
 
         override fun setGenuineFlag(genuineFlag: Int) {

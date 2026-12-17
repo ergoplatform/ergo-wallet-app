@@ -55,6 +55,9 @@ class WalletDetailsTokenEntryView(
 
     override fun setDisplayedTokenName(tokenName: String) {
         binding.labelTokenName.text = tokenName
+        binding.tokenAvatar.text = getTokenAvatarText(tokenName)
+        binding.tokenAvatar.backgroundTintList =
+            ColorStateList.valueOf(0xFF000000.toInt() or getTokenAvatarRgb(walletToken.tokenId ?: tokenName))
     }
 
     override fun setGenuineFlag(genuineFlag: Int) {
