@@ -22,6 +22,12 @@ import org.ergoplatform.ios.ui.Body1BoldLabel
 import org.ergoplatform.ios.ui.Body1Label
 import org.ergoplatform.ios.ui.CardView
 import org.ergoplatform.ios.ui.CoroutineViewController
+import org.robovm.apple.uikit.UIImage
+import org.robovm.apple.foundation.NSData
+import org.ergoplatform.ios.ui.Body2Label
+import org.ergoplatform.ios.ui.IMAGE_MUSIC_NOTE
+import org.ergoplatform.ios.ui.IMAGE_VIDEO_PLAY
+import org.ergoplatform.ios.ui.IMAGE_PHOTO_CAMERA
 import org.ergoplatform.ios.ui.DEFAULT_MARGIN
 import org.ergoplatform.ios.ui.ErgoAmountView
 import org.ergoplatform.ios.ui.FONT_SIZE_HEADLINE1
@@ -71,6 +77,9 @@ import org.ergoplatform.ios.ui.uiColorErgo
 import org.ergoplatform.ios.ui.widthMatchesSuperview
 import org.ergoplatform.ios.ui.wrapInVerticalScrollView
 import org.ergoplatform.ios.wallet.addresses.WalletAddressesViewController
+import org.ergoplatform.persistance.THUMBNAIL_TYPE_NONE
+import org.ergoplatform.persistance.THUMBNAIL_TYPE_NFT_AUDIO
+import org.ergoplatform.persistance.THUMBNAIL_TYPE_NFT_VID
 import org.ergoplatform.persistance.TokenInformation
 import org.ergoplatform.tokens.getTokenErgoValueSum
 import org.ergoplatform.transactions.TransactionListManager
@@ -109,6 +118,8 @@ import org.robovm.apple.uikit.UIView
 import org.robovm.apple.uikit.UIViewContentMode
 
 const val WIDTH_ICONS = 40.0
+
+private const val NFT_GRID_COLUMNS = 3
 
 class WalletDetailsViewController(private val walletId: Int) : CoroutineViewController() {
 
@@ -544,8 +555,17 @@ class WalletDetailsViewController(private val walletId: Int) : CoroutineViewCont
             val listExpanded = uiLogic.wallet?.walletConfig?.unfoldTokens == true
             tokenValueLabel.text = ""
             if (listExpanded) {
+                // tokens already known to be NFTs are shown as a grid of tiles below the list
+                val nftTiles = ArrayList<UIView>()
                 tokensList.forEach {
                     val tokenId = it.tokenId!!
+                    val knownTokenInfo = infoHashMap[tokenId]
+                    if (knownTokenInfo != null && knownTokenInfo.thumbnailType != THUMBNAIL_TYPE_NONE) {
+                        nftTiles.add(buildNftTile(knownTokenInfo) {
+                            presentViewController(TokenInformationViewController(tokenId, it.amount), true) {}
+                        })
+                        return@forEach
+                    }
                     val detailView = WalletDetailsTokenEntryView(it, texts) {
                         presentViewController(TokenInformationViewController(tokenId, it.amount), true) {}
                     }.bindWalletToken(infoHashMap[tokenId])
@@ -557,6 +577,20 @@ class WalletDetailsViewController(private val walletId: Int) : CoroutineViewCont
                     }
                     tokensListStack.addArrangedSubview(container)
                     tokensDetailViewMap[tokenId] = detailView
+                }
+                nftTiles.chunked(NFT_GRID_COLUMNS).forEach { rowTiles ->
+                    val row = UIStackView(CGRect.Zero()).apply {
+                        axis = UILayoutConstraintAxis.Horizontal
+                        distribution = UIStackViewDistribution.FillEqually
+                        alignment = UIStackViewAlignment.Top
+                        spacing = DEFAULT_MARGIN
+                        isLayoutMarginsRelativeArrangement = true
+                        layoutMargins = UIEdgeInsets(DEFAULT_MARGIN, 0.0, 0.0, 0.0)
+                    }
+                    rowTiles.forEach { row.addArrangedSubview(it) }
+                    // keep the tiles of an incomplete row at the same width
+                    repeat(NFT_GRID_COLUMNS - rowTiles.size) { row.addArrangedSubview(UIView(CGRect.Zero())) }
+                    tokensListStack.addArrangedSubview(row)
                 }
                 val appDelegate = getAppDelegate()
                 uiLogic.gatherTokenInformation(
@@ -585,6 +619,46 @@ class WalletDetailsViewController(private val walletId: Int) : CoroutineViewCont
 
         fun addTokenInfo(tokenInformation: TokenInformation) {
             tokensDetailViewMap[tokenInformation.tokenId]?.bindWalletToken(tokenInformation)
+        }
+
+        /**
+         * Tile of the NFT grid: stored thumbnail when there is one, an icon for the kind of NFT otherwise
+         */
+        private fun buildNftTile(tokenInformation: TokenInformation, onClick: () -> Unit): UIView {
+            val thumbnail = try {
+                tokenInformation.thumbnailBytes?.let { bytes -> UIImage(NSData(bytes)) }
+            } catch (t: Throwable) {
+                null
+            }
+            val imageView = UIImageView(
+                thumbnail ?: getIosSystemImage(
+                    when (tokenInformation.thumbnailType) {
+                        THUMBNAIL_TYPE_NFT_AUDIO -> IMAGE_MUSIC_NOTE
+                        THUMBNAIL_TYPE_NFT_VID -> IMAGE_VIDEO_PLAY
+                        else -> IMAGE_PHOTO_CAMERA
+                    }, UIImageSymbolScale.Medium
+                )
+            ).apply {
+                contentMode = if (thumbnail != null) UIViewContentMode.ScaleAspectFill else UIViewContentMode.Center
+                tintColor = UIColor.label()
+                backgroundColor = UIColor.systemBackground()
+                layer.cornerRadius = 12.0
+                layer.setMasksToBounds(true)
+            }
+            imageView.fixedHeight(72.0)
+
+            val nameLabel = Body2Label().apply {
+                text = tokenInformation.displayName
+                numberOfLines = 2
+                textAlignment = NSTextAlignment.Center
+            }
+
+            return UIStackView(NSArray(imageView, nameLabel)).apply {
+                axis = UILayoutConstraintAxis.Vertical
+                spacing = 4.0
+                isUserInteractionEnabled = true
+                addGestureRecognizer(UITapGestureRecognizer { onClick() })
+            }
         }
     }
 

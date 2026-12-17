@@ -20,6 +20,7 @@ const val KEY_LASTREFRESH = "lastRefreshMs"
 const val KEY_LASTNODELISTREFRESH = "lastNodeListRefresh"
 const val KEY_MOSAIK_ENABLED = "enableMosaik"
 const val KEY_WALLET_HERO_COLLAPSED = "walletHeroCollapsed"
+const val KEY_HIDE_BALANCES = "hideBalances"
 const val KEY_BALANCE_SYNC_INTERVAL = "balanceCheckInterval"
 const val FIAT_CURRENCY_DEFAULT = "usd"
 
@@ -130,6 +131,15 @@ abstract class PreferencesProvider {
         get() = getBoolean(KEY_WALLET_HERO_COLLAPSED, false)
         set(value) {
             saveBoolean(KEY_WALLET_HERO_COLLAPSED, value)
+        }
+
+    /**
+     * true when balances on the wallet overview should be masked
+     */
+    var hideBalances: Boolean
+        get() = getBoolean(KEY_HIDE_BALANCES, false)
+        set(value) {
+            saveBoolean(KEY_HIDE_BALANCES, value)
         }
 
     var mosaikEnabled: Boolean

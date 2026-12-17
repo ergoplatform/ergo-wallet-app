@@ -90,6 +90,11 @@ class WalletViewController : CoroutineViewController() {
         header.onReceiveClicked = { startFromBalanceHero(false) }
         header.onSendClicked = { startFromBalanceHero(true) }
         header.onCollapseChanged = { updateHeaderHeight() }
+        header.onHideBalancesChanged = {
+            updateHeaderHeight()
+            // wallet cards mask their balances as well
+            tableView.reloadData()
+        }
         tableView.tableHeaderView = header
         tableView.tableHeaderView.backgroundColor = UIColor.systemBackground()
     }
@@ -269,6 +274,9 @@ class WalletViewController : CoroutineViewController() {
         var onSendClicked: (() -> Unit)? = null
         var onScanClicked: (() -> Unit)? = null
         var onCollapseChanged: (() -> Unit)? = null
+        var onHideBalancesChanged: (() -> Unit)? = null
+        private val hideButton = UIImageView()
+        private val hiddenBalanceLabel = Headline1Label()
         private val collapseButton = UIImageView()
         private lateinit var heroButtonRow: UIView
 
@@ -284,6 +292,9 @@ class WalletViewController : CoroutineViewController() {
         var isRefreshing: Boolean = false
             set(refreshing) {
                 field = refreshing
+                // balance is dimmed while new data is loaded
+                totalBalanceView.alpha = if (refreshing) 0.4 else 1.0
+                totalFiatLabel.alpha = totalBalanceView.alpha
                 if (refreshing) {
                     refreshView.startAnimating()
                     noConnection.isHidden = true
@@ -356,7 +367,15 @@ class WalletViewController : CoroutineViewController() {
                 distribution = UIStackViewDistribution.FillEqually
             }
 
-            val heroStack = UIStackView(NSArray(captionLabel, totalBalanceView, totalFiatLabel, buttonRow)).apply {
+            hiddenBalanceLabel.apply {
+                text = "••••••"
+                numberOfLines = 1
+                isHidden = true
+            }
+
+            val heroStack = UIStackView(
+                NSArray(captionLabel, totalBalanceView, hiddenBalanceLabel, totalFiatLabel, buttonRow)
+            ).apply {
                 axis = UILayoutConstraintAxis.Vertical
                 spacing = 4.0
                 setCustomSpacing(14.0, totalFiatLabel)
@@ -378,6 +397,21 @@ class WalletViewController : CoroutineViewController() {
             }
             heroCard.addSubview(collapseButton)
             collapseButton.topToSuperview(topInset = 4.0).rightToSuperview(inset = 4.0)
+                .fixedWidth(40.0).fixedHeight(40.0)
+
+            // masks the balances on this screen
+            hideButton.apply {
+                contentMode = UIViewContentMode.Center
+                tintColor = UIColor.secondaryLabel()
+                isUserInteractionEnabled = true
+                addGestureRecognizer(UITapGestureRecognizer {
+                    val prefs = getAppDelegate().prefs
+                    prefs.hideBalances = !prefs.hideBalances
+                    onHideBalancesChanged?.invoke()
+                })
+            }
+            heroCard.addSubview(hideButton)
+            hideButton.topToSuperview(topInset = 4.0).rightToLeftOf(collapseButton)
                 .fixedWidth(40.0).fixedHeight(40.0)
         }
 
@@ -417,6 +451,12 @@ class WalletViewController : CoroutineViewController() {
             collapseButton.image = getIosSystemImage(
                 if (collapsed) "chevron.down" else "chevron.up", UIImageSymbolScale.Small, 18.0
             )
+            val hideBalances = getAppDelegate().prefs.hideBalances
+            hideButton.image = getIosSystemImage(
+                if (hideBalances) "eye.slash" else "eye", UIImageSymbolScale.Small, 18.0
+            )
+            totalBalanceView.isHidden = hideBalances
+            hiddenBalanceLabel.isHidden = !hideBalances
             totalBalance = ErgoAmount(wallets.sumOf { it.getBalanceForAllAddresses() })
             totalBalanceView.setErgoAmount(totalBalance)
             refreshFiatValue()
@@ -443,7 +483,7 @@ class WalletViewController : CoroutineViewController() {
                 else stringProvider.getString(STRING_LABEL_ERG_PRICE) + " " +
                         formatFiatToString(ergoPrice.toDouble(), nodeConnector.fiatCurrency, stringProvider)
             totalFiatLabel.text =
-                if (ergoPrice == 0f) " "
+                if (ergoPrice == 0f || getAppDelegate().prefs.hideBalances) " "
                 else "≈ " + formatFiatToString(
                     ergoPrice.toDouble() * totalBalance.toDouble(), nodeConnector.fiatCurrency, stringProvider
                 )

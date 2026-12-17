@@ -6,7 +6,10 @@ import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import android.view.*
+import android.widget.ImageView
+import android.widget.LinearLayout
 import android.widget.PopupMenu
+import android.widget.Space
 import android.widget.Toast
 import androidx.core.view.forEach
 import androidx.fragment.app.Fragment
@@ -27,14 +30,17 @@ import org.ergoplatform.android.AppDatabase
 import org.ergoplatform.android.BackgroundSync
 import org.ergoplatform.android.Preferences
 import org.ergoplatform.android.R
+import org.ergoplatform.android.databinding.EntryWalletNftBinding
 import org.ergoplatform.android.databinding.EntryWalletTokenDetailsBinding
 import org.ergoplatform.android.databinding.FragmentWalletDetailsBinding
 import org.ergoplatform.android.tokens.WalletDetailsTokenEntryView
+import org.ergoplatform.android.tokens.getThumbnailDrawableId
 import org.ergoplatform.android.tokens.setTokenPrice
 import org.ergoplatform.android.tokens.showTokenFilterPopup
 import org.ergoplatform.android.transactions.inflateAddressTransactionEntry
 import org.ergoplatform.android.ui.AndroidStringProvider
 import org.ergoplatform.android.ui.QrScannerActivity
+import org.ergoplatform.android.ui.decodeSampledBitmapFromByteArray
 import org.ergoplatform.android.ui.navigateSafe
 import org.ergoplatform.android.ui.postDelayed
 import org.ergoplatform.android.wallet.addresses.AddressChooserCallback
@@ -44,6 +50,8 @@ import org.ergoplatform.tokens.getTokenErgoValueSum
 import org.ergoplatform.transactions.TransactionListManager
 import org.ergoplatform.uilogic.transactions.AddressTransactionWithTokens
 
+
+private const val NFT_GRID_COLUMNS = 3
 
 class WalletDetailsFragment : Fragment(), AddressChooserCallback {
 
@@ -249,7 +257,15 @@ class WalletDetailsFragment : Fragment(), AddressChooserCallback {
             tokensViewList.clear()
             if (wallet.walletConfig.unfoldTokens) {
                 val tokenInfoMap = walletDetailsViewModel.uiLogic.tokenInformation
+                // tokens already known to be NFTs are shown as a grid of tiles below the list
+                val nftTokens = ArrayList<Pair<WalletToken, TokenInformation>>()
                 tokensList.forEach { token ->
+                    val knownTokenInfo = tokenInfoMap[token.tokenId!!]
+                    if (knownTokenInfo != null && knownTokenInfo.thumbnailType != THUMBNAIL_TYPE_NONE) {
+                        nftTokens.add(Pair(token, knownTokenInfo))
+                        return@forEach
+                    }
+
                     val itemBinding =
                         EntryWalletTokenDetailsBinding.inflate(
                             layoutInflater,
@@ -268,6 +284,62 @@ class WalletDetailsFragment : Fragment(), AddressChooserCallback {
                         )
                     }
                 }
+                val tileMargin = (4 * resources.displayMetrics.density).toInt()
+                nftTokens.chunked(NFT_GRID_COLUMNS).forEach { rowTokens ->
+                    val row = LinearLayout(requireContext()).apply {
+                        orientation = LinearLayout.HORIZONTAL
+                    }
+                    addView(
+                        row,
+                        LinearLayout.LayoutParams(
+                            LinearLayout.LayoutParams.MATCH_PARENT,
+                            LinearLayout.LayoutParams.WRAP_CONTENT
+                        )
+                    )
+                    rowTokens.forEach { (token, tokenInfo) ->
+                        val tile = EntryWalletNftBinding.inflate(layoutInflater, row, false)
+                        tile.labelNftName.text = tokenInfo.displayName
+                        val thumbnailBytes = tokenInfo.thumbnailBytes
+                        var thumbnailShown = false
+                        if (thumbnailBytes != null) {
+                            try {
+                                tile.imgNft.setImageBitmap(
+                                    decodeSampledBitmapFromByteArray(thumbnailBytes, 300, 300)
+                                )
+                                tile.imgNft.scaleType = ImageView.ScaleType.CENTER_CROP
+                                thumbnailShown = true
+                            } catch (t: Throwable) {
+                                // fall back to the type icon
+                            }
+                        }
+                        if (!thumbnailShown) {
+                            tile.imgNft.setImageResource(getThumbnailDrawableId(tokenInfo.thumbnailType))
+                        }
+                        tile.root.setOnClickListener {
+                            findNavController().navigateSafe(
+                                WalletDetailsFragmentDirections.actionNavigationWalletDetailsToTokenInformationDialogFragment(
+                                    token.tokenId!!
+                                ).setAmount(token.amount ?: 0)
+                            )
+                        }
+                        row.addView(
+                            tile.root,
+                            LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+                                setMargins(tileMargin, tileMargin, tileMargin, tileMargin)
+                            }
+                        )
+                    }
+                    // keep the tiles of an incomplete row at the same width
+                    repeat(NFT_GRID_COLUMNS - rowTokens.size) {
+                        row.addView(
+                            Space(requireContext()),
+                            LinearLayout.LayoutParams(0, 0, 1f).apply {
+                                setMargins(tileMargin, tileMargin, tileMargin, tileMargin)
+                            }
+                        )
+                    }
+                }
+
                 val ctx = requireContext()
                 walletDetailsViewModel.uiLogic.gatherTokenInformation(
                     AppDatabase.getInstance(ctx).tokenDbProvider,

@@ -100,6 +100,13 @@ class WalletFragment : Fragment(), WalletChooserCallback {
         binding.buttonHeroScan.setOnClickListener { (requireActivity() as? MainActivity)?.scanQrCode() }
         binding.buttonHeroReceive.setOnClickListener { onBalanceHeroAction(false) }
         binding.buttonHeroSend.setOnClickListener { onBalanceHeroAction(true) }
+        binding.heroHide.setOnClickListener {
+            val prefs = Preferences(requireContext())
+            prefs.hideBalances = !prefs.hideBalances
+            updateBalanceHero()
+            // wallet cards mask their balances as well
+            binding.recyclerview.adapter?.notifyDataSetChanged()
+        }
         binding.heroCollapse.setOnClickListener {
             val prefs = Preferences(requireContext())
             prefs.walletHeroCollapsed = !prefs.walletHeroCollapsed
@@ -142,6 +149,9 @@ class WalletFragment : Fragment(), WalletChooserCallback {
 
                 launch {
                     nodeConnector.isRefreshing.collect { isRefreshing ->
+                        // balance is dimmed while new data is loaded
+                        binding.totalBalance.alpha = if (isRefreshing) 0.4f else 1f
+                        binding.totalFiat.alpha = binding.totalBalance.alpha
                         if (!isRefreshing) {
                             binding.swipeRefreshLayout.isRefreshing = false
                             binding.connectionError.visibility =
@@ -188,11 +198,18 @@ class WalletFragment : Fragment(), WalletChooserCallback {
         binding.buttonScan.visibility = if (hasWallets && !collapsed) View.GONE else View.VISIBLE
         if (!hasWallets) return
 
+        val hideBalances = Preferences(requireContext()).hideBalances
+        binding.heroHide.setImageResource(
+            if (hideBalances) R.drawable.ic_visibility_off_24 else R.drawable.ic_visibility_24
+        )
+        binding.totalBalance.visibility = if (hideBalances) View.GONE else View.VISIBLE
+        binding.totalBalanceHidden.visibility = if (hideBalances) View.VISIBLE else View.GONE
+
         val totalBalance = ErgoAmount(lastWalletList.sumOf { it.getBalanceForAllAddresses() })
         binding.totalBalance.setAmount(totalBalance.toBigDecimal())
 
         val nodeConnector = WalletStateSyncManager.getInstance()
-        if (!nodeConnector.hasFiatValue) {
+        if (hideBalances || !nodeConnector.hasFiatValue) {
             binding.totalFiat.visibility = View.GONE
         } else {
             binding.totalFiat.visibility = View.VISIBLE
@@ -421,6 +438,18 @@ class WalletViewHolder(val binding: CardWalletBinding) : RecyclerView.ViewHolder
                     itemBinding.root.background = null // no selectable item background
                 })
             }
+        }
+
+        // balances are masked when the user chose to hide them on the overview
+        val hideBalances = Preferences(itemView.context).hideBalances
+        binding.walletBalance.visibility = if (hideBalances) View.INVISIBLE else View.VISIBLE
+        binding.walletBalanceHidden.visibility = if (hideBalances) View.VISIBLE else View.GONE
+        if (hideBalances) {
+            binding.walletFiat.visibility = View.GONE
+            binding.walletUnconfirmed.visibility = View.GONE
+            binding.labelWalletUnconfirmed.visibility = View.GONE
+            binding.walletTokenValue.visibility = View.GONE
+            binding.walletTokenEntries.visibility = View.GONE
         }
     }
 

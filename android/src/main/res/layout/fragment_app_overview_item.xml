@@ -10,18 +10,18 @@
     android:focusable="true"
     android:foreground="?selectableItemBackground">
 
+    <!-- Tile of the two column dApp grid: icon on top, title and description below -->
     <androidx.constraintlayout.widget.ConstraintLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:padding="@dimen/half_horizontal_margin">
+        android:padding="12dp">
 
         <ImageView
             android:id="@+id/image_app_icon"
-            android:layout_width="48dp"
-            android:layout_height="48dp"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
             android:contentDescription="@null"
             android:src="@drawable/ic_mosaik_24"
-            app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toTopOf="parent" />
 
@@ -30,14 +30,14 @@
             style="@style/TextAppearance.App.Body1"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginHorizontal="@dimen/half_horizontal_margin"
+            android:layout_marginTop="@dimen/half_horizontal_margin"
             android:ellipsize="end"
             android:maxLines="1"
             android:textColor="@color/primary_text"
             android:textStyle="bold"
             app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintStart_toEndOf="@id/image_app_icon"
-            app:layout_constraintTop_toTopOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@id/image_app_icon"
             tools:text="Awesome dApp title" />
 
         <TextView

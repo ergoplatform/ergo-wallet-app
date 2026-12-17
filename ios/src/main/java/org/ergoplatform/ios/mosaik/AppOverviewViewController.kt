@@ -175,11 +175,24 @@ class AppOverviewViewController : ViewControllerWithKeyboardLayoutGuide() {
                 })
             }
 
-            list.forEach { appEntry ->
-                if (appEntry is MosaikAppEntry)
-                    addArrangedSubview(AppItem().bind(appEntry))
-                else if (appEntry is MosaikAppSuggestion)
-                    addArrangedSubview(AppItem().bind(appEntry))
+            // two column grid: rows holding two tiles each
+            val tiles = list.mapNotNull { appEntry ->
+                when (appEntry) {
+                    is MosaikAppEntry -> AppItem().bind(appEntry)
+                    is MosaikAppSuggestion -> AppItem().bind(appEntry)
+                    else -> null
+                }
+            }
+            tiles.chunked(2).forEach { rowTiles ->
+                val row = UIStackView(CGRect.Zero()).apply {
+                    axis = UILayoutConstraintAxis.Horizontal
+                    distribution = UIStackViewDistribution.FillEqually
+                    spacing = DEFAULT_MARGIN
+                }
+                rowTiles.forEach { row.addArrangedSubview(it) }
+                // keep a single tile at half width
+                if (rowTiles.size == 1) row.addArrangedSubview(UIView(CGRect.Zero()))
+                addArrangedSubview(row)
             }
         }
 
@@ -204,14 +217,15 @@ class AppOverviewViewController : ViewControllerWithKeyboardLayoutGuide() {
             addSubview(descLabel)
             addSubview(appIconImage)
 
-            appIconImage.centerVertical().topToSuperview(topInset = DEFAULT_MARGIN, canBeMore = true)
-                .bottomToSuperview(bottomInset = DEFAULT_MARGIN, canBeLess = true)
-                .leftToSuperview(inset = DEFAULT_MARGIN)
+            // grid tile: icon on top, title and description below
+            appIconImage.topToSuperview(topInset = DEFAULT_MARGIN * 2)
+                .leftToSuperview(inset = DEFAULT_MARGIN * 2)
                 .fixedWidth(WIDTH_ICONS).fixedHeight(WIDTH_ICONS)
-            titleLabel.topToSuperview(topInset = DEFAULT_MARGIN).leftToRightOf(appIconImage, DEFAULT_MARGIN)
-                .rightToSuperview(inset = DEFAULT_MARGIN)
-            descLabel.topToBottomOf(titleLabel).bottomToSuperview(bottomInset = DEFAULT_MARGIN).leftToLeftOf(titleLabel)
-                .rightToRightOf(titleLabel)
+            titleLabel.topToBottomOf(appIconImage, DEFAULT_MARGIN).leftToSuperview(inset = DEFAULT_MARGIN * 2)
+                .rightToSuperview(inset = DEFAULT_MARGIN * 2)
+            descLabel.topToBottomOf(titleLabel)
+                .bottomToSuperview(bottomInset = DEFAULT_MARGIN * 2, canBeLess = true)
+                .leftToLeftOf(titleLabel).rightToRightOf(titleLabel)
 
             isUserInteractionEnabled = true
             addGestureRecognizer(UITapGestureRecognizer {

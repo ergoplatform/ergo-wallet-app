@@ -53,6 +53,20 @@
                         android:textColor="@color/darkgrey"
                         android:textSize="12sp" />
 
+                    <!-- masks the balances on this screen -->
+                    <ImageView
+                        android:id="@+id/hero_hide"
+                        android:layout_width="40dp"
+                        android:layout_height="40dp"
+                        android:layout_marginTop="-10dp"
+                        android:background="?attr/selectableItemBackgroundBorderless"
+                        android:clickable="true"
+                        android:contentDescription="@null"
+                        android:focusable="true"
+                        android:padding="8dp"
+                        android:src="@drawable/ic_visibility_24"
+                        app:tint="@color/darkgrey" />
+
                     <!-- collapses the hero to the balance only -->
                     <ImageView
                         android:id="@+id/hero_collapse"
@@ -80,6 +94,17 @@
                     app:decimalMargin="4dp"
                     app:symbolMargin="6dp"
                     tools:amount="1284.52" />
+
+                <TextView
+                    android:id="@+id/total_balance_hidden"
+                    style="@style/TextAppearance.App.Headline1"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:text="••••••"
+                    android:textSize="36sp"
+                    android:visibility="gone"
+                    tools:ignore="HardcodedText" />
 
                 <org.fabiomsr.moneytextview.MoneyTextView
                     android:id="@+id/total_fiat"
