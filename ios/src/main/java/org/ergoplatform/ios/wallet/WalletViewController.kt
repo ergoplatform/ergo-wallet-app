@@ -333,20 +333,17 @@ class WalletViewController : CoroutineViewController() {
             noConnection.tintColor = UIColor.systemRed()
             noConnection.isHidden = true
 
+            // the labels keep the width their text needs, so the bar gives them the room
             fiatLabel.apply {
                 font = appFont(STATUS_FONT_SIZE)
                 numberOfLines = 1
-                setAdjustsFontSizeToFitWidth(true)
-                setMinimumScaleFactor(0.8)
-                setContentCompressionResistancePriority(250f, UILayoutConstraintAxis.Horizontal)
+                setContentCompressionResistancePriority(900f, UILayoutConstraintAxis.Horizontal)
             }
             syncLabel.apply {
                 font = appFont(STATUS_FONT_SIZE)
                 textColor = UIColor.secondaryLabel()
                 numberOfLines = 1
-                setAdjustsFontSizeToFitWidth(true)
-                setMinimumScaleFactor(0.8)
-                setContentCompressionResistancePriority(250f, UILayoutConstraintAxis.Horizontal)
+                setContentCompressionResistancePriority(800f, UILayoutConstraintAxis.Horizontal)
             }
 
             // logo with the activity indicator on top of it
@@ -379,9 +376,9 @@ class WalletViewController : CoroutineViewController() {
                 isHidden = true
             }
             addSubview(heroCard)
+            // the card is as high as its content, see bindWallets for the height of the header
             heroCard.topToSuperview(topInset = HERO_MARGIN)
                 .widthMatchesSuperview(inset = HERO_MARGIN, maxWidth = MAX_WIDTH)
-                .bottomToSuperview()
 
             val captionLabel = Body2Label().apply {
                 text = texts.get(STRING_LABEL_TOTAL_BALANCE)
@@ -421,6 +418,7 @@ class WalletViewController : CoroutineViewController() {
             heroButtonRow = buttonRow
             heroCard.addSubview(heroStack)
             heroStack.topToSuperview(topInset = 16.0).widthMatchesSuperview(inset = 16.0)
+                .bottomToSuperview(bottomInset = 16.0)
 
             // collapses the hero to the balance only
             collapseButton.apply {
@@ -506,8 +504,11 @@ class WalletViewController : CoroutineViewController() {
             totalBalance = ErgoAmount(wallets.sumOf { it.getBalanceForAllAddresses() })
             totalBalanceView.setErgoAmount(totalBalance)
             refreshFiatValue()
-            return HERO_MARGIN +
-                    (if (!showHero) 0.0 else if (collapsed) HERO_HEIGHT_COLLAPSED else HERO_HEIGHT)
+            if (!showHero) return HERO_MARGIN
+            // the card's height is measured, so it fits its content in the expanded and in the
+            // collapsed state; the same margin as above the card separates it from the wallets
+            val cardHeight = heroCard.getSystemLayoutSizeFittingSize(UILayoutFittingSize.Compressed).height
+            return HERO_MARGIN + cardHeight + HERO_MARGIN
         }
 
         fun updateLastRefreshLabel() {
@@ -539,8 +540,6 @@ class WalletViewController : CoroutineViewController() {
             const val STATUS_LOGO_SIZE = 26.0
             const val STATUS_FONT_SIZE = 12.0
             const val HERO_MARGIN = 12.0
-            const val HERO_HEIGHT = 244.0
-            const val HERO_HEIGHT_COLLAPSED = 132.0
             const val HERO_BUTTON_SIZE = 52.0
         }
     }
