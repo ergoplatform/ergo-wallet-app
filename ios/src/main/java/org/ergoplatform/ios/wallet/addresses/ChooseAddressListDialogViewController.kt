@@ -19,6 +19,7 @@ class ChooseAddressListDialogViewController(
 
     override fun viewDidLoad() {
         super.viewDidLoad()
+        useHalfHeightSheet()
 
         view.backgroundColor = UIColor.systemBackground()
         addCloseButton()

@@ -3,6 +3,10 @@ package org.ergoplatform.ios.wallet
 import org.ergoplatform.ios.ui.buildIconBadge
 import kotlinx.coroutines.delay
 import org.ergoplatform.uilogic.STRING_LABEL_NFT_NO_IMAGE
+import org.ergoplatform.uilogic.STRING_LABEL_NO_COLLECTIBLES
+import org.ergoplatform.uilogic.STRING_LABEL_NO_TOKENS
+import org.ergoplatform.uilogic.STRING_LABEL_TAB_COLLECTIBLES
+import org.ergoplatform.uilogic.STRING_LABEL_TAB_TOKENS
 import kotlinx.coroutines.Dispatchers
 import org.ergoplatform.ios.IosCacheManager
 import org.ergoplatform.tokens.NftContentCache
@@ -117,6 +121,7 @@ import org.robovm.apple.uikit.UIImageView
 import org.robovm.apple.uikit.UILabel
 import org.robovm.apple.uikit.UILayoutConstraintAxis
 import org.robovm.apple.uikit.UIRefreshControl
+import org.robovm.apple.uikit.UISegmentedControl
 import org.robovm.apple.uikit.UIStackView
 import org.robovm.apple.uikit.UIStackViewAlignment
 import org.robovm.apple.uikit.UIStackViewDistribution
@@ -415,7 +420,7 @@ class WalletDetailsViewController(private val walletId: Int) : CoroutineViewCont
             addressImage.leftToSuperview(inset = DEFAULT_MARGIN).topToSuperview().bottomToBottomOf(addressNameContainer)
             addressTitle.leftToRightOf(addressImage, DEFAULT_MARGIN * 2).topToSuperview()
                 .rightToSuperview(inset = DEFAULT_MARGIN)
-            scanQrButton.rightToSuperview(inset = -DEFAULT_MARGIN).centerVerticallyTo(addressTitle)
+            scanQrButton.rightToSuperview(inset = DEFAULT_MARGIN).centerVerticallyTo(addressTitle)
             addressNameContainer.leftToLeftOf(addressTitle).topToBottomOf(addressTitle, DEFAULT_MARGIN / 2)
                 .rightToSuperview(inset = DEFAULT_MARGIN)
             horizontalStack.topToBottomOf(addressNameContainer, DEFAULT_MARGIN).rightToSuperview(inset = DEFAULT_MARGIN)
@@ -501,6 +506,25 @@ class WalletDetailsViewController(private val walletId: Int) : CoroutineViewCont
             numberOfLines = 1
         }
 
+        // Tokens and collectibles (NFTs) are shown on two tabs, tokens first.
+        // Null until the user chose a tab.
+        private var showCollectibles: Boolean? = null
+        private val tabControl = UISegmentedControl(
+            texts.get(STRING_LABEL_TAB_TOKENS), texts.get(STRING_LABEL_TAB_COLLECTIBLES)
+        ).apply {
+            selectedSegment = 0L
+            addOnValueChangedListener {
+                showCollectibles = selectedSegment == 1L
+                refresh()
+            }
+        }
+        private val tabContainer = UIView(CGRect.Zero()).apply {
+            layoutMargins = UIEdgeInsets.Zero()
+            addSubview(tabControl)
+            tabControl.topToSuperview(topInset = DEFAULT_MARGIN).widthMatchesSuperview()
+                .bottomToSuperview(bottomInset = DEFAULT_MARGIN)
+        }
+
         init {
             val tokenImage = buildIconBadge("square.stack.3d.up", WIDTH_ICONS)
             val tokensTitle = Body1BoldLabel().apply {
@@ -526,13 +550,13 @@ class WalletDetailsViewController(private val walletId: Int) : CoroutineViewCont
             tokensNumLabel.leftToRightOf(tokenImage, DEFAULT_MARGIN * 2).centerVerticallyTo(tokenImage)
                 .enforceKeepIntrinsicWidth()
             tokensTitle.leftToRightOf(tokensNumLabel, DEFAULT_MARGIN).centerVerticallyTo(tokensNumLabel)
-            expandButton.rightToSuperview(inset = -DEFAULT_MARGIN)
+            expandButton.rightToSuperview(inset = DEFAULT_MARGIN)
                 .centerVerticallyTo(tokensTitle).enforceKeepIntrinsicWidth()
             filterButton.rightToLeftOf(expandButton, inset = DEFAULT_MARGIN * 2).centerVerticallyTo(tokensTitle)
                 .leftToRightOf(tokensTitle)
                 .enforceKeepIntrinsicWidth()
             tokensListStack.topToBottomOf(tokenImage).bottomToSuperview()
-                .widthMatchesSuperview(inset = DEFAULT_MARGIN * 2)
+                .widthMatchesSuperview(inset = DEFAULT_MARGIN)
             tokenValueLabel.topToBottomOf(tokenImage).leftToLeftOf(tokensNumLabel).rightToSuperview()
                 .bottomToSuperview(canBeLess = true)
         }
@@ -562,7 +586,9 @@ class WalletDetailsViewController(private val walletId: Int) : CoroutineViewCont
             val listExpanded = uiLogic.wallet?.walletConfig?.unfoldTokens == true
             tokenValueLabel.text = ""
             if (listExpanded) {
-                // tokens already known to be NFTs are shown as a grid of tiles below the list
+                // tokens already known to be NFTs are shown as a grid of tiles on their own tab.
+                // The tiles are built in any case, so their pictures load while the tokens are shown
+                val tokenRows = ArrayList<UIView>()
                 val nftTiles = ArrayList<UIView>()
                 // tiles of NFTs the app could not get a picture for, shown as own group at the very end
                 val nftTilesWithoutPicture = ArrayList<UIView>()
@@ -592,14 +618,38 @@ class WalletDetailsViewController(private val walletId: Int) : CoroutineViewCont
                         detailView.widthMatchesSuperview().centerInSuperviewWhenSmaller()
                         layoutMargins = UIEdgeInsets.Zero()
                     }
-                    tokensListStack.addArrangedSubview(container)
+                    tokenRows.add(container)
                     tokensDetailViewMap[tokenId] = detailView
                 }
-                // the grid goes above the list, so it is not below a long list of tokens
-                nftTiles.chunked(NFT_GRID_COLUMNS).forEachIndexed { rowIndex, rowTiles ->
-                    tokensListStack.insertArrangedSubview(buildNftRow(rowTiles), rowIndex.toLong())
+                val hasCollectibles = nftTiles.isNotEmpty() || nftTilesWithoutPicture.isNotEmpty()
+                // the tabs are always there; a wallet holding nothing but NFTs opens on them
+                val collectiblesTab = showCollectibles ?: (hasCollectibles && tokenRows.isEmpty())
+                tabControl.selectedSegment = if (collectiblesTab) 1L else 0L
+                tokensListStack.addArrangedSubview(tabContainer)
+                if (!collectiblesTab) {
+                    tokenRows.forEach { tokensListStack.addArrangedSubview(it) }
+                } else {
+                    nftTiles.chunked(NFT_GRID_COLUMNS).forEach { rowTiles ->
+                        tokensListStack.addArrangedSubview(buildNftRow(rowTiles))
+                    }
                 }
-                if (nftTilesWithoutPicture.isNotEmpty()) {
+                if ((collectiblesTab && !hasCollectibles) || (!collectiblesTab && tokenRows.isEmpty())) {
+                    val emptyLabel = Body2Label().apply {
+                        text = texts.get(
+                            if (collectiblesTab) STRING_LABEL_NO_COLLECTIBLES else STRING_LABEL_NO_TOKENS
+                        )
+                        textColor = UIColor.secondaryLabel()
+                        textAlignment = NSTextAlignment.Center
+                    }
+                    val emptyContainer = UIView(CGRect.Zero()).apply {
+                        layoutMargins = UIEdgeInsets.Zero()
+                        addSubview(emptyLabel)
+                        emptyLabel.topToSuperview(topInset = DEFAULT_MARGIN * 3).widthMatchesSuperview()
+                            .bottomToSuperview(bottomInset = DEFAULT_MARGIN * 3)
+                    }
+                    tokensListStack.addArrangedSubview(emptyContainer)
+                }
+                if (collectiblesTab && nftTilesWithoutPicture.isNotEmpty()) {
                     val headline = Body2Label().apply {
                         text = texts.get(STRING_LABEL_NFT_NO_IMAGE)
                         textColor = UIColor.secondaryLabel()

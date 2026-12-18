@@ -6,16 +6,96 @@
     android:layout_height="match_parent"
     android:orientation="vertical">
 
-    <!-- Title row, stays in place. The activity's transparent toolbar with the add wallet button lies on top of it -->
-    <TextView
-        style="@style/TextAppearance.App.Headline1"
+    <!-- Title row, stays in place: title, then ERG price and sync state.
+         The activity's transparent toolbar lies on top of it and holds the scan and add wallet
+         buttons, the padding at the end keeps their space free -->
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="?attr/actionBarSize"
         android:gravity="center_vertical"
-        android:paddingHorizontal="@dimen/activity_horizontal_margin"
-        android:text="@string/title_wallets" />
+        android:orientation="horizontal"
+        android:paddingStart="@dimen/activity_horizontal_margin"
+        android:paddingEnd="100dp">
 
-    <!-- Everything below the title scrolls together: balance hero, price and sync row, wallets -->
+        <TextView
+            style="@style/TextAppearance.App.Headline1"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:singleLine="true"
+            android:text="@string/title_wallets" />
+
+        <FrameLayout
+            android:id="@+id/ergo_logo"
+            android:layout_width="26dp"
+            android:layout_height="26dp"
+            android:layout_marginStart="12dp">
+
+            <ImageView
+                android:id="@+id/ergo_logo_back"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:contentDescription="@null"
+                android:src="@drawable/ic_ergologo_bg"
+                app:tint="@color/primary" />
+
+            <ImageView
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:contentDescription="@null"
+                android:src="@drawable/ic_ergologo_sigma"
+                app:tint="@color/primary" />
+        </FrameLayout>
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/ergo_price"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:singleLine="true"
+                android:textColor="@color/text_color"
+                android:textSize="12sp"
+                android:visibility="gone"
+                tools:text="1 ERG ≈ 0.15 USD"
+                tools:visibility="visible" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <ImageView
+                    android:id="@+id/connection_error"
+                    android:layout_width="14dp"
+                    android:layout_height="14dp"
+                    android:layout_marginEnd="4dp"
+                    android:contentDescription="@null"
+                    android:src="@drawable/ic_cloud_off_24"
+                    android:visibility="gone"
+                    app:tint="@color/primary"
+                    tools:visibility="visible" />
+
+                <TextView
+                    android:id="@+id/synctime"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:singleLine="true"
+                    android:textColor="@color/darkgrey"
+                    android:textSize="12sp"
+                    tools:text="synced just now" />
+            </LinearLayout>
+        </LinearLayout>
+    </LinearLayout>
+
+    <!-- Everything below the title scrolls together: balance hero and wallets -->
     <androidx.swiperefreshlayout.widget.SwipeRefreshLayout
         android:id="@+id/swipe_refresh_layout"
         android:layout_width="match_parent"
@@ -230,106 +310,6 @@
                 </LinearLayout>
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
-
-    <FrameLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content">
-
-        <androidx.constraintlayout.widget.ConstraintLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_margin="@dimen/activity_horizontal_margin">
-
-            <FrameLayout
-                android:id="@+id/ergo_logo"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                app:layout_constraintBottom_toBottomOf="parent"
-                app:layout_constraintStart_toStartOf="parent"
-                app:layout_constraintTop_toTopOf="parent">
-
-                <ImageView
-                    android:id="@+id/ergo_logo_back"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:contentDescription="@null"
-                    android:src="@drawable/ic_ergologo_bg" />
-
-                <ImageView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:contentDescription="@null"
-                    android:src="@drawable/ic_ergologo_sigma" />
-
-                <ImageView
-                    android:id="@+id/connection_error"
-                    android:layout_width="30dp"
-                    android:layout_height="wrap_content"
-                    android:layout_gravity="end|bottom"
-                    android:contentDescription="@null"
-                    android:src="@drawable/ic_cloud_off_24"
-                    android:visibility="invisible"
-                    app:tint="@color/primary"
-                    tools:visibility="visible" />
-
-            </FrameLayout>
-
-            <TextView
-                android:id="@+id/label_ergo_price"
-                style="@style/TextAppearance.App.Fiat"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:singleLine="true"
-                android:text="@string/label_erg_price"
-                app:layout_constraintBottom_toTopOf="@id/synctime"
-                app:layout_constraintStart_toStartOf="@id/synctime" />
-
-            <org.fabiomsr.moneytextview.MoneyTextView
-                android:id="@+id/ergo_price"
-                style="@style/MoneyTextViewFiatStyle"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="3sp"
-                android:ellipsize="middle"
-                android:singleLine="true"
-                android:visibility="gone"
-
-                app:baseTextColor="@color/lightgrey"
-                app:layout_constraintBottom_toBottomOf="@id/label_ergo_price"
-                app:layout_constraintStart_toEndOf="@id/label_ergo_price"
-                tools:amount="10.12"
-                tools:symbol="EUR"
-                tools:visibility="visible" />
-
-            <TextView
-                android:id="@+id/synctime"
-                style="@style/TextAppearance.App.Fiat"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="@dimen/activity_horizontal_margin"
-                android:layout_marginEnd="@dimen/margin_and_half"
-                android:singleLine="true"
-                android:text="@string/label_last_sync"
-                app:layout_constraintBottom_toBottomOf="parent"
-                app:layout_constraintEnd_toEndOf="parent"
-                app:layout_constraintStart_toEndOf="@id/ergo_logo" />
-
-        </androidx.constraintlayout.widget.ConstraintLayout>
-
-        <ImageView
-            android:id="@+id/button_scan"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_gravity="end|bottom"
-            android:layout_marginHorizontal="@dimen/half_horizontal_margin"
-            android:layout_marginBottom="4dp"
-            android:contentDescription="@string/label_scan_qr"
-            android:padding="@dimen/half_horizontal_margin"
-            android:src="@drawable/ic_qr_code_scanner_24"
-            app:tint="@color/text_color" />
-
-
-    </FrameLayout>
 
         <androidx.recyclerview.widget.RecyclerView
             android:id="@+id/recyclerview"

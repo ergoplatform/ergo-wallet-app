@@ -25,6 +25,7 @@ class ChooseSpendingWalletViewController(
 
     override fun viewDidLoad() {
         super.viewDidLoad()
+        useHalfHeightSheet()
         texts = IosStringProvider(getAppDelegate().texts)
 
         view.backgroundColor = UIColor.systemBackground()

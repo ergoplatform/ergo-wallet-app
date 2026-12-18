@@ -4,6 +4,7 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.FrameLayout
 import android.widget.LinearLayout
 import androidx.core.view.setPadding
 import androidx.fragment.app.Fragment
@@ -143,11 +144,14 @@ class AppOverviewFragment : Fragment() {
                 )
             )
         }
-        val binding = FragmentAppOverviewItemBinding.inflate(layoutInflater, row, true)
-        (binding.root.layoutParams as LinearLayout.LayoutParams).apply {
-            width = 0
-            height = LinearLayout.LayoutParams.MATCH_PARENT
-            weight = 1f
+        // every tile sits in a cell that is exactly half the row, so a single tile in the
+        // last row is as wide as the tiles above it
+        val cell = FrameLayout(requireContext())
+        row.addView(cell, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f))
+        val binding = FragmentAppOverviewItemBinding.inflate(layoutInflater, cell, true)
+        binding.root.layoutParams = binding.root.layoutParams.apply {
+            width = ViewGroup.LayoutParams.MATCH_PARENT
+            height = ViewGroup.LayoutParams.MATCH_PARENT
         }
         binding.labelAppTitle.text = mosaikApp.name
 
@@ -173,6 +177,8 @@ class AppOverviewFragment : Fragment() {
         mosaikApp.iconFile?.let { fileId ->
             AndroidCacheFiles(requireContext()).readFileContent(fileId)?.let { iconContent ->
                 try {
+                    // the app's own icon keeps its colors
+                    binding.imageAppIcon.imageTintList = null
                     binding.imageAppIcon.setImageBitmap(
                         decodeSampledBitmapFromByteArray(iconContent, 500, 500)
                     )

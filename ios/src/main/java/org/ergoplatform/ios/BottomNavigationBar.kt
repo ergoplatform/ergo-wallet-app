@@ -33,7 +33,7 @@ class BottomNavigationBar : UITabBarController() {
         val mosaikItem = createNavController(
             AppOverviewViewController(),
             appDelegate.texts.get(STRING_TITLE_MOSAIK),
-            UIImage.systemImageNamed(IMAGE_MOSAIK)
+            UIImage.systemImageNamed(IMAGE_DISCOVER)
         )
         setViewControllers(
             NSArray(

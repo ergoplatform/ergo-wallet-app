@@ -53,6 +53,10 @@
     <string name="label_tokens">tokens</string>
     <string name="label_more_tokens">more tokens</string>
     <string name="label_unnamed_token">(unnamed token)</string>
+    <string name="label_tab_tokens">Tokens</string>
+    <string name="label_tab_collectibles">Collectibles</string>
+    <string name="label_no_collectibles">No collectibles in this wallet</string>
+    <string name="label_no_tokens">No tokens in this wallet</string>
     <string name="label_nft_no_image">No image available</string>
     <string name="label_unconfirmed">unconfirmed</string>
     <string name="button_receive">Receive</string>
@@ -345,7 +349,7 @@
     <string name="label_token_video">Video</string>
 
     <!-- Mosaik view -->
-    <string name="title_mosaik">dApps</string>
+    <string name="title_mosaik">Discover</string>
     <string name="hint_app_url">App URL</string>
     <string name="desc_mosaik">You can use and add dApps that support wallet integration here.
         Decentralized applications (dApps) are third-party plug-ins that connect your wallet to smart

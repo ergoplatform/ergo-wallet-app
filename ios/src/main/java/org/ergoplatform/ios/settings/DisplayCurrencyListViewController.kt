@@ -19,6 +19,7 @@ class DisplayCurrencyListViewController(private val clickListener: (String) -> U
 
     override fun viewDidLoad() {
         super.viewDidLoad()
+        useHalfHeightSheet()
         view.backgroundColor = UIColor.systemBackground()
 
         activityView = UIActivityIndicatorView(UIActivityIndicatorViewStyle.Large)

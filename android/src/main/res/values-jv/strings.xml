@@ -342,7 +342,7 @@ Pindai kode QR menika kanggé nerusaken.</string>
     <string name="label_token_video">Video</string>
 
     <!-- Mosaik view -->
-    <string name="title_mosaik">dApps</string>
+    <string name="title_mosaik">Discover</string>
     <string name="hint_app_url">URL aplikasi</string>
     <string name="desc_mosaik">Panjenengan saged ngenggoni lan nambah dApps ingkang nyengkuyung integrasi dompet ing ngriki.
         Aplikasi terdesentralisasi (dApps) inggih menika plug-in pihak katelu ingkang ng sambungaken dompet panjenengan kaliyan smart
