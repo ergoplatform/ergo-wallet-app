@@ -232,7 +232,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun handleIntent(navController: NavController? = null) {
-        intent.dataString?.let {
+        intent?.dataString?.let {
             handleRequests(it, false, navController)
         }
     }
@@ -247,6 +247,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onNewIntent(intent: Intent?) {
         super.onNewIntent(intent)
+        setIntent(intent)
         handleIntent()
     }
 
