@@ -59,6 +59,7 @@
     <string name="label_no_tokens">No tokens in this wallet</string>
     <string name="label_nft_no_image">No image available</string>
     <string name="label_unconfirmed">unconfirmed</string>
+    <string name="label_pending_wal">pending</string>
     <string name="button_receive">Receive</string>
     <string name="button_send">Send</string>
     <string name="button_display_currency">Display currency: %1$s</string>
