@@ -3,6 +3,8 @@ package org.ergoplatform.ios.wallet
 import org.ergoplatform.ios.ui.buildIconBadge
 import kotlinx.coroutines.delay
 import org.ergoplatform.uilogic.STRING_LABEL_NFT_NO_IMAGE
+import org.ergoplatform.uilogic.STRING_LABEL_NO_COLLECTIBLES
+import org.ergoplatform.uilogic.STRING_LABEL_NO_TOKENS
 import org.ergoplatform.uilogic.STRING_LABEL_TAB_COLLECTIBLES
 import org.ergoplatform.uilogic.STRING_LABEL_TAB_TOKENS
 import kotlinx.coroutines.Dispatchers
@@ -505,8 +507,8 @@ class WalletDetailsViewController(private val walletId: Int) : CoroutineViewCont
         }
 
         // Tokens and collectibles (NFTs) are shown on two tabs, tokens first.
-        // The tabs only show up when the wallet holds NFTs.
-        private var showCollectibles = false
+        // Null until the user chose a tab.
+        private var showCollectibles: Boolean? = null
         private val tabControl = UISegmentedControl(
             texts.get(STRING_LABEL_TAB_TOKENS), texts.get(STRING_LABEL_TAB_COLLECTIBLES)
         ).apply {
@@ -620,17 +622,32 @@ class WalletDetailsViewController(private val walletId: Int) : CoroutineViewCont
                     tokensDetailViewMap[tokenId] = detailView
                 }
                 val hasCollectibles = nftTiles.isNotEmpty() || nftTilesWithoutPicture.isNotEmpty()
-                val collectiblesTab = hasCollectibles && (showCollectibles || tokenRows.isEmpty())
-                if (hasCollectibles && tokenRows.isNotEmpty()) {
-                    tabControl.selectedSegment = if (collectiblesTab) 1L else 0L
-                    tokensListStack.addArrangedSubview(tabContainer)
-                }
+                // the tabs are always there; a wallet holding nothing but NFTs opens on them
+                val collectiblesTab = showCollectibles ?: (hasCollectibles && tokenRows.isEmpty())
+                tabControl.selectedSegment = if (collectiblesTab) 1L else 0L
+                tokensListStack.addArrangedSubview(tabContainer)
                 if (!collectiblesTab) {
                     tokenRows.forEach { tokensListStack.addArrangedSubview(it) }
                 } else {
                     nftTiles.chunked(NFT_GRID_COLUMNS).forEach { rowTiles ->
                         tokensListStack.addArrangedSubview(buildNftRow(rowTiles))
                     }
+                }
+                if ((collectiblesTab && !hasCollectibles) || (!collectiblesTab && tokenRows.isEmpty())) {
+                    val emptyLabel = Body2Label().apply {
+                        text = texts.get(
+                            if (collectiblesTab) STRING_LABEL_NO_COLLECTIBLES else STRING_LABEL_NO_TOKENS
+                        )
+                        textColor = UIColor.secondaryLabel()
+                        textAlignment = NSTextAlignment.Center
+                    }
+                    val emptyContainer = UIView(CGRect.Zero()).apply {
+                        layoutMargins = UIEdgeInsets.Zero()
+                        addSubview(emptyLabel)
+                        emptyLabel.topToSuperview(topInset = DEFAULT_MARGIN * 3).widthMatchesSuperview()
+                            .bottomToSuperview(bottomInset = DEFAULT_MARGIN * 3)
+                    }
+                    tokensListStack.addArrangedSubview(emptyContainer)
                 }
                 if (collectiblesTab && nftTilesWithoutPicture.isNotEmpty()) {
                     val headline = Body2Label().apply {

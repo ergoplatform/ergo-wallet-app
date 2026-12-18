@@ -392,13 +392,25 @@ class WalletDetailsFragment : Fragment(), AddressChooserCallback {
 
                 // Tokens and collectibles are on two tabs, tokens first. The NFT tiles are built
                 // in both cases, so their pictures are loaded before the tab is opened.
-                val hasBoth = nftTokens.isNotEmpty() && tokensViewList.isNotEmpty()
-                val collectiblesTab = nftTokens.isNotEmpty() && (showCollectibles || tokensViewList.isEmpty())
+                // The tabs are always there; a wallet holding nothing but NFTs opens on them.
+                val collectiblesTab =
+                    showCollectibles ?: (nftTokens.isNotEmpty() && tokensViewList.isEmpty())
                 collectibleViews.forEach { it.visibility = if (collectiblesTab) View.VISIBLE else View.GONE }
                 tokensViewList.forEach {
                     it.binding.root.visibility = if (collectiblesTab) View.GONE else View.VISIBLE
                 }
-                if (hasBoth) addView(buildTokenTabs(collectiblesTab), 0)
+                if (if (collectiblesTab) nftTokens.isEmpty() else tokensViewList.isEmpty()) {
+                    addView(TextView(requireContext()).apply {
+                        setText(
+                            if (collectiblesTab) R.string.label_no_collectibles else R.string.label_no_tokens
+                        )
+                        setTextColor(ContextCompat.getColor(context, R.color.darkgrey))
+                        textSize = 14f
+                        gravity = Gravity.CENTER
+                        setPadding(tileMargin, tileMargin * 5, tileMargin, tileMargin * 5)
+                    })
+                }
+                addView(buildTokenTabs(collectiblesTab), 0)
 
                 // with NFT content downloads turned on in the settings, missing pictures are loaded
                 if (nftTokens.isNotEmpty()) {
@@ -449,8 +461,8 @@ class WalletDetailsFragment : Fragment(), AddressChooserCallback {
     // list of token views currently in view
     private val tokensViewList = ArrayList<WalletDetailsTokenEntryView>()
 
-    // tab chosen in the token list: collectibles (NFTs) or, by default, tokens
-    private var showCollectibles = false
+    // tab chosen in the token list: collectibles (NFTs) or tokens, null until the user chose one
+    private var showCollectibles: Boolean? = null
 
     /**
      * Two pill shaped tabs on top of the token list
@@ -479,7 +491,7 @@ class WalletDetailsFragment : Fragment(), AddressChooserCallback {
                     }
                 }
                 setOnClickListener {
-                    if (showCollectibles != collectibles) {
+                    if (!chosen) {
                         showCollectibles = collectibles
                         onDataChanged()
                     }

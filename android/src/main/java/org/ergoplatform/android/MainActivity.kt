@@ -9,6 +9,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.biometric.BiometricPrompt
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.updatePadding
 import androidx.lifecycle.Lifecycle
@@ -43,6 +44,10 @@ class MainActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // The app lays itself out behind the system bars and pads its views (see below).
+        // Android 15 enforces this; asking for it makes older versions behave the same way,
+        // so the system never adds its own offset on top of ours.
+        WindowCompat.setDecorFitsSystemWindows(window, false)
         setContentView(R.layout.activity_main)
         val navView: BottomNavigationView = findViewById(R.id.nav_view)
         setSupportActionBar(findViewById(R.id.toolbar))
@@ -91,7 +96,10 @@ class MainActivity : AppCompatActivity() {
         val lockedBasePaddingTop = lockedView.paddingTop
         val lockedBasePaddingBottom = lockedView.paddingBottom
 
-        ViewCompat.setOnApplyWindowInsetsListener(window.decorView) { _, insets ->
+        // The listener is on the root of the layout, not on the window's decor view, so the
+        // system's own inset handling stays in place
+        val rootLayout = findViewById<View>(R.id.container)
+        ViewCompat.setOnApplyWindowInsetsListener(rootLayout) { _, insets ->
             val bars = insets.getInsets(
                 WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
             )
@@ -106,11 +114,15 @@ class MainActivity : AppCompatActivity() {
             // hide bottom nav bar while soft keyboard is open
             val isImeOpen = insets.isVisible(WindowInsetsCompat.Type.ime())
             navView.visibility = if (isImeOpen) View.GONE else View.VISIBLE
+            // the window is not resized for the keyboard any more, so the layout makes room for it
+            rootLayout.updatePadding(
+                bottom = if (isImeOpen) insets.getInsets(WindowInsetsCompat.Type.ime()).bottom else 0
+            )
             _keyboardStateFlow.value = isImeOpen
 
             insets
         }
-        ViewCompat.requestApplyInsets(window.decorView)
+        ViewCompat.requestApplyInsets(rootLayout)
 
         if (savedInstanceState == null) {
             handleIntent(navController)

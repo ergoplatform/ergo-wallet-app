@@ -55,6 +55,8 @@
     <string name="label_unnamed_token">(unnamed token)</string>
     <string name="label_tab_tokens">Tokens</string>
     <string name="label_tab_collectibles">Collectibles</string>
+    <string name="label_no_collectibles">No collectibles in this wallet</string>
+    <string name="label_no_tokens">No tokens in this wallet</string>
     <string name="label_nft_no_image">No image available</string>
     <string name="label_unconfirmed">unconfirmed</string>
     <string name="button_receive">Receive</string>
