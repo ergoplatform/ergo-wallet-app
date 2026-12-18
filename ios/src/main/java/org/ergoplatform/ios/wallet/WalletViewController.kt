@@ -110,6 +110,10 @@ class WalletViewController : CoroutineViewController() {
             axis = UILayoutConstraintAxis.Horizontal
             alignment = UIStackViewAlignment.Center
             spacing = 10.0
+            // iOS 26 and later draw a rounded capsule around the item: room at both ends keeps
+            // the rounding from cutting into the title
+            isLayoutMarginsRelativeArrangement = true
+            layoutMargins = UIEdgeInsets(0.0, 14.0, 0.0, 14.0)
         }
         navigationItem.titleView = UIView()
         navigationItem.leftBarButtonItem = UIBarButtonItem(titleStack)
@@ -377,8 +381,9 @@ class WalletViewController : CoroutineViewController() {
             }
             addSubview(heroCard)
             // the card is as high as its content, see bindWallets for the height of the header
+            // same side inset as the wallet cards below, so their edges line up
             heroCard.topToSuperview(topInset = HERO_MARGIN)
-                .widthMatchesSuperview(inset = HERO_MARGIN, maxWidth = MAX_WIDTH)
+                .widthMatchesSuperview(inset = DEFAULT_MARGIN, maxWidth = MAX_WIDTH)
 
             val captionLabel = Body2Label().apply {
                 text = texts.get(STRING_LABEL_TOTAL_BALANCE)
