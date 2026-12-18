@@ -16,4 +16,5 @@
     <color name="darkgrey">#555555</color>
     <color name="error">#c62828</color>
     <color name="pending_background">#ffe9df</color>
+    <color name="ic_launcher_background">#ffffff</color>
 </resources>
