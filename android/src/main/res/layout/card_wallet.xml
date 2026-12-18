@@ -205,7 +205,7 @@
                 style="@style/Widget.App.Button.PrimaryTint"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/half_horizontal_margin"
+                android:layout_marginTop="@dimen/activity_vertical_margin"
                 android:layout_marginEnd="@dimen/half_horizontal_margin"
                 android:text="@string/button_receive"
                 app:layout_constraintBottom_toBottomOf="parent"

@@ -67,6 +67,7 @@ const val IMAGE_OPEN_BROWSER = "arrow.up.right.square"
 const val IMAGE_EDIT_CIRCLE = "pencil.circle"
 const val IMAGE_AUTO_FIX = "wand.and.stars"
 const val IMAGE_MOSAIK = "square.grid.2x2"
+const val IMAGE_DISCOVER = "safari"
 const val IMAGE_ARROW_RIGHT = "arrow.right"
 const val IMAGE_STAR_OUTLINED = "star"
 const val IMAGE_STAR_FILLED = "star.fill"
@@ -129,6 +130,22 @@ fun buildIconBadge(systemImageName: String, size: Double): UIView {
     symbol.centerHorizontal().centerVertical()
     badge.fixedWidth(size).fixedHeight(size)
     return badge
+}
+
+/**
+ * Lists to choose from come up as a sheet over the lower half of the screen,
+ * which can be pulled up to full height. Before iOS 15 they keep opening at full height.
+ */
+fun UIViewController.useHalfHeightSheet() {
+    if (Foundation.getMajorSystemVersion() >= 15) {
+        sheetPresentationController?.apply {
+            detents = NSArray(
+                UISheetPresentationControllerDetent.mediumDetent(),
+                UISheetPresentationControllerDetent.largeDetent()
+            )
+            setPrefersGrabberVisible(true)
+        }
+    }
 }
 
 fun getAppDelegate() = UIApplication.getSharedApplication().delegate as Main

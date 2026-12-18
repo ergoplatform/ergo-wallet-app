@@ -147,7 +147,7 @@ class WalletCell : AbstractTableViewCell(WALLET_CELL) {
             .topToBottomOf(stackView, DEFAULT_MARGIN * 3)
 
         transactionButtonStack.widthMatchesSuperview(false, DEFAULT_MARGIN)
-            .topToBottomOf(detailsButton, DEFAULT_MARGIN)
+            .topToBottomOf(detailsButton, DEFAULT_MARGIN * 2)
             .bottomToSuperview(false, DEFAULT_MARGIN)
 
         configButton.topToSuperview().rightToSuperview()

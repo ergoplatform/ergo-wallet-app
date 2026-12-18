@@ -13,6 +13,7 @@ import org.ergoplatform.uilogic.STRING_BUTTON_RECEIVE
 import org.ergoplatform.uilogic.STRING_BUTTON_SEND
 import org.ergoplatform.uilogic.STRING_LABEL_SCAN_QR
 import org.ergoplatform.uilogic.STRING_LABEL_TOTAL_BALANCE
+import org.ergoplatform.uilogic.STRING_TITLE_WALLETS
 import org.ergoplatform.wallet.getBalanceForAllAddresses
 import org.ergoplatform.uilogic.STRING_LABEL_ERG_PRICE
 import org.ergoplatform.uilogic.STRING_LABEL_LAST_SYNC
@@ -44,7 +45,6 @@ class WalletViewController : CoroutineViewController() {
 
     override fun viewDidLoad() {
         val addWalletButton = UIBarButtonItem(UIBarButtonSystemItem.Add)
-        navigationItem.rightBarButtonItem = addWalletButton
         addWalletButton.tintColor = UIColor.label()
         addWalletButton.setOnClickListener {
             val navController = UINavigationController(AddWalletChooserViewController())
@@ -59,7 +59,8 @@ class WalletViewController : CoroutineViewController() {
         )
         uiBarButtonItem.setOnClickListener { startQrScan() }
         uiBarButtonItem.tintColor = UIColor.label()
-        navigationItem.leftBarButtonItem = uiBarButtonItem
+        // the first item is the outermost one
+        navigationItem.rightBarButtonItems = NSArray(addWalletButton, uiBarButtonItem)
 
         view.addSubview(tableView)
         tableView.edgesToSuperview(true)
@@ -97,6 +98,21 @@ class WalletViewController : CoroutineViewController() {
         }
         tableView.tableHeaderView = header
         tableView.tableHeaderView.backgroundColor = UIColor.systemBackground()
+
+        // Title with ERG price and sync state next to it take the left side of the bar.
+        // The empty title view hides the centered title, which stays set for the back button
+        // of the screens opened from here.
+        val titleLabel = Headline2Label().apply {
+            text = getAppDelegate().texts.get(STRING_TITLE_WALLETS)
+            numberOfLines = 1
+        }
+        val titleStack = UIStackView(NSArray(titleLabel, header.statusView)).apply {
+            axis = UILayoutConstraintAxis.Horizontal
+            alignment = UIStackViewAlignment.Center
+            spacing = 10.0
+        }
+        navigationItem.titleView = UIView()
+        navigationItem.leftBarButtonItem = UIBarButtonItem(titleStack)
     }
 
     private fun startQrScan() {
@@ -264,7 +280,7 @@ class WalletViewController : CoroutineViewController() {
     }
 
     @CustomClass
-    class HeaderView : UIView(CGRect(0.0, 0.0, 0.0, STATUS_ROW_HEIGHT + HERO_MARGIN)) {
+    class HeaderView : UIView(CGRect(0.0, 0.0, 0.0, HERO_MARGIN)) {
         // Balance hero: total over all wallets and the main actions, shown when there is a wallet
         private val heroCard = UIView(CGRect.Zero())
         private val totalBalanceView = ErgoAmountView(true, FONT_SIZE_HEADLINE1)
@@ -280,8 +296,8 @@ class WalletViewController : CoroutineViewController() {
         private val collapseButton = UIImageView()
         private lateinit var heroButtonRow: UIView
 
-        // logo, ERG price and last sync time
-        private val statusRow = UIView(CGRect.Zero())
+        // logo, ERG price and last sync time: not part of this view, shown in the navigation bar
+        lateinit var statusView: UIView
         private val ergoLogo: UIImageView
         private val noConnection: UIImageView
         private val fiatLabel = Body1Label()
@@ -295,6 +311,8 @@ class WalletViewController : CoroutineViewController() {
                 // balance is dimmed while new data is loaded
                 totalBalanceView.alpha = if (refreshing) 0.4 else 1.0
                 totalFiatLabel.alpha = totalBalanceView.alpha
+                // the logo makes room for the activity indicator while data is loaded
+                ergoLogo.alpha = if (refreshing) 0.0 else 1.0
                 if (refreshing) {
                     refreshView.startAnimating()
                     noConnection.isHidden = true
@@ -305,28 +323,48 @@ class WalletViewController : CoroutineViewController() {
             }
 
         init {
-            ergoLogo = UIImageView(ergoLogoImage.imageWithTintColor(UIColor.label()))
+            ergoLogo = UIImageView(ergoLogoImage.imageWithTintColor(uiColorErgo))
             ergoLogo.contentMode = UIViewContentMode.ScaleAspectFit
 
             noConnection = UIImageView(
-                getIosSystemImage(IMAGE_NO_CONNECTION, UIImageSymbolScale.Small)
+                getIosSystemImage(IMAGE_NO_CONNECTION, UIImageSymbolScale.Small, 14.0)
             )
             noConnection.contentMode = UIViewContentMode.Center
             noConnection.tintColor = UIColor.systemRed()
             noConnection.isHidden = true
 
-            val stackview = UIStackView(NSArray(fiatLabel, syncLabel))
-            stackview.axis = UILayoutConstraintAxis.Vertical
-            addSubview(statusRow)
-            statusRow.widthMatchesSuperview().bottomToSuperview().fixedHeight(STATUS_ROW_HEIGHT)
-            statusRow.addSubview(stackview)
-            statusRow.addSubview(ergoLogo)
-            statusRow.addSubview(refreshView)
-            statusRow.addSubview(noConnection)
-            ergoLogo.leftToSuperview().topToSuperview().bottomToSuperview().fixedWidth(STATUS_ROW_HEIGHT)
-            noConnection.rightToSuperview().topToSuperview().bottomToSuperview().fixedWidth(STATUS_ROW_HEIGHT)
-            refreshView.rightToSuperview().topToSuperview().bottomToSuperview().fixedWidth(STATUS_ROW_HEIGHT)
-            stackview.topToSuperview().bottomToSuperview().leftToRightOf(ergoLogo).rightToLeftOf(refreshView)
+            fiatLabel.apply {
+                font = appFont(STATUS_FONT_SIZE)
+                numberOfLines = 1
+                setAdjustsFontSizeToFitWidth(true)
+                setMinimumScaleFactor(0.8)
+                setContentCompressionResistancePriority(250f, UILayoutConstraintAxis.Horizontal)
+            }
+            syncLabel.apply {
+                font = appFont(STATUS_FONT_SIZE)
+                textColor = UIColor.secondaryLabel()
+                numberOfLines = 1
+                setAdjustsFontSizeToFitWidth(true)
+                setMinimumScaleFactor(0.8)
+                setContentCompressionResistancePriority(250f, UILayoutConstraintAxis.Horizontal)
+            }
+
+            // logo with the activity indicator on top of it
+            val logoContainer = UIView(CGRect.Zero())
+            logoContainer.addSubview(ergoLogo)
+            logoContainer.addSubview(refreshView)
+            logoContainer.fixedWidth(STATUS_LOGO_SIZE).fixedHeight(STATUS_LOGO_SIZE)
+            ergoLogo.edgesToSuperview()
+            refreshView.edgesToSuperview()
+
+            val textStack = UIStackView(NSArray(fiatLabel, syncLabel))
+            textStack.axis = UILayoutConstraintAxis.Vertical
+
+            statusView = UIStackView(NSArray(logoContainer, textStack, noConnection)).apply {
+                axis = UILayoutConstraintAxis.Horizontal
+                alignment = UIStackViewAlignment.Center
+                spacing = 6.0
+            }
 
             setupHero()
         }
@@ -343,7 +381,7 @@ class WalletViewController : CoroutineViewController() {
             addSubview(heroCard)
             heroCard.topToSuperview(topInset = HERO_MARGIN)
                 .widthMatchesSuperview(inset = HERO_MARGIN, maxWidth = MAX_WIDTH)
-                .bottomToSuperview(bottomInset = STATUS_ROW_HEIGHT)
+                .bottomToSuperview()
 
             val captionLabel = Body2Label().apply {
                 text = texts.get(STRING_LABEL_TOTAL_BALANCE)
@@ -468,7 +506,7 @@ class WalletViewController : CoroutineViewController() {
             totalBalance = ErgoAmount(wallets.sumOf { it.getBalanceForAllAddresses() })
             totalBalanceView.setErgoAmount(totalBalance)
             refreshFiatValue()
-            return HERO_MARGIN + STATUS_ROW_HEIGHT +
+            return HERO_MARGIN +
                     (if (!showHero) 0.0 else if (collapsed) HERO_HEIGHT_COLLAPSED else HERO_HEIGHT)
         }
 
@@ -498,7 +536,8 @@ class WalletViewController : CoroutineViewController() {
         }
 
         companion object {
-            const val STATUS_ROW_HEIGHT = 70.0
+            const val STATUS_LOGO_SIZE = 26.0
+            const val STATUS_FONT_SIZE = 12.0
             const val HERO_MARGIN = 12.0
             const val HERO_HEIGHT = 244.0
             const val HERO_HEIGHT_COLLAPSED = 132.0

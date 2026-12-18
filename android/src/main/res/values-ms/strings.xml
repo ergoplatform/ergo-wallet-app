@@ -341,7 +341,7 @@
     <string name="label_token_video">Video</string>
 
     <!-- Mosaik view -->
-    <string name="title_mosaik">dApps</string>
+    <string name="title_mosaik">Terokai</string>
     <string name="hint_app_url">URL Aplikasi</string>
     <string name="desc_mosaik">Anda dapat menggunakan dan menambahkan dApps yang menyokong integrasi dompet di sini. 
         Aplikasi terpencar (dApps) ialah palam masuk pihak ketiga yang menghubungkan dompet anda ke kontrak 

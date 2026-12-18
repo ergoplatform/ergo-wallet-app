@@ -22,6 +22,7 @@
             android:layout_height="40dp"
             android:contentDescription="@null"
             android:src="@drawable/ic_mosaik_24"
+            app:tint="@color/text_color"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toTopOf="parent" />
 

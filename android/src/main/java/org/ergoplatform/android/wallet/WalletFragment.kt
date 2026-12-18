@@ -30,6 +30,7 @@ import org.ergoplatform.persistance.Wallet
 import org.ergoplatform.persistance.WalletConfig
 import org.ergoplatform.tokens.fillTokenOverview
 import org.ergoplatform.tokens.getTokenErgoValueSum
+import org.ergoplatform.utils.formatFiatToString
 import org.ergoplatform.utils.getTimeSpanString
 import org.ergoplatform.wallet.*
 import java.util.*
@@ -97,7 +98,6 @@ class WalletFragment : Fragment(), WalletChooserCallback {
                 .navigate(R.id.createWalletDialog)
         }
 
-        binding.buttonScan.setOnClickListener { (requireActivity() as? MainActivity)?.scanQrCode() }
         binding.buttonHeroScan.setOnClickListener { (requireActivity() as? MainActivity)?.scanQrCode() }
         binding.buttonHeroReceive.setOnClickListener { onBalanceHeroAction(false) }
         binding.buttonHeroSend.setOnClickListener { onBalanceHeroAction(true) }
@@ -156,7 +156,7 @@ class WalletFragment : Fragment(), WalletChooserCallback {
                         if (!isRefreshing) {
                             binding.swipeRefreshLayout.isRefreshing = false
                             binding.connectionError.visibility =
-                                if (nodeConnector.lastHadError) View.VISIBLE else View.INVISIBLE
+                                if (nodeConnector.lastHadError) View.VISIBLE else View.GONE
                             refreshTimeSinceSyncLabel()
                         } else {
                             binding.ergoLogoBack.clearAnimation()
@@ -170,12 +170,13 @@ class WalletFragment : Fragment(), WalletChooserCallback {
                             binding.ergoPrice.visibility = View.GONE
                         } else {
                             binding.ergoPrice.visibility = View.VISIBLE
-                            binding.ergoPrice.amount = value.toDouble()
-                            binding.ergoPrice.setSymbol(
-                                nodeConnector.fiatCurrency.uppercase()
-                            )
+                            binding.ergoPrice.text = getString(R.string.label_erg_price) + " " +
+                                    formatFiatToString(
+                                        value.toDouble(),
+                                        nodeConnector.fiatCurrency,
+                                        AndroidStringProvider(requireContext())
+                                    )
                         }
-                        binding.labelErgoPrice.visibility = binding.ergoPrice.visibility
                         updateBalanceHero()
                     }
                 }
@@ -197,8 +198,6 @@ class WalletFragment : Fragment(), WalletChooserCallback {
         binding.heroCollapse.setImageResource(
             if (collapsed) R.drawable.ic_chevron_down_24 else R.drawable.ic_chevron_up_24
         )
-        // the expanded hero has its own scan button
-        binding.buttonScan.visibility = if (hasWallets && !collapsed) View.GONE else View.VISIBLE
         if (!hasWallets) return
 
         val hideBalances = Preferences(requireContext()).hideBalances
@@ -268,6 +267,10 @@ class WalletFragment : Fragment(), WalletChooserCallback {
 
     override fun onOptionsItemSelected(item: MenuItem): Boolean {
         when (item.itemId) {
+            R.id.menu_scan_qr -> {
+                (requireActivity() as? MainActivity)?.scanQrCode()
+                return true
+            }
             R.id.menu_add_wallet -> {
                 findNavController().navigateSafe(WalletFragmentDirections.actionToAddWalletChooserFragment())
                 return true

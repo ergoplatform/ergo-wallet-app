@@ -1,5 +1,6 @@
 package org.ergoplatform.ios.transactions
 
+import org.ergoplatform.ios.ui.useHalfHeightSheet
 import com.badlogic.gdx.utils.I18NBundle
 import org.ergoplatform.ios.tokens.GenuineImageContainer
 import org.ergoplatform.ios.tokens.ThumbnailContainer
@@ -57,6 +58,7 @@ class ChooseTokenListViewController(
 
     override fun viewDidLoad() {
         super.viewDidLoad()
+        useHalfHeightSheet()
 
         view.backgroundColor = UIColor.systemBackground()
         addCloseButton()

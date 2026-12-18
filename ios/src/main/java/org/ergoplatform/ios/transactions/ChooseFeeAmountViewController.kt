@@ -23,6 +23,7 @@ class ChooseFeeAmountViewController(
 
     override fun viewDidLoad() {
         super.viewDidLoad()
+        useHalfHeightSheet()
 
         view.backgroundColor = UIColor.systemBackground()
         val closeButton = addCloseButton()

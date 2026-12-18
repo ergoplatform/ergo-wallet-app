@@ -158,24 +158,25 @@ class SettingsFragment : Fragment() {
     }
 
     private fun setDayNightModeButtonColor(mode: Int) {
-        binding.darkModeSystem.backgroundTintList =
-            ResourcesCompat.getColorStateList(
-                resources,
-                if (mode == AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM) R.color.primary else R.color.secondary,
-                null
+        listOf(
+            binding.darkModeSystem to AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM,
+            binding.darkModeDay to AppCompatDelegate.MODE_NIGHT_NO,
+            binding.darkModeNight to AppCompatDelegate.MODE_NIGHT_YES,
+        ).forEach { (button, buttonMode) ->
+            val chosen = mode == buttonMode
+            button.backgroundTintList = ResourcesCompat.getColorStateList(
+                resources, if (chosen) R.color.primary else R.color.secondary, null
             )
-        binding.darkModeDay.backgroundTintList =
-            ResourcesCompat.getColorStateList(
-                resources,
-                if (mode == AppCompatDelegate.MODE_NIGHT_NO) R.color.primary else R.color.secondary,
-                null
+            // the text has to contrast with the background: dark on orange,
+            // and the opposite of the text color on the other buttons
+            button.setTextColor(
+                ResourcesCompat.getColorStateList(
+                    resources,
+                    if (chosen) R.color.text_color_onbrand else R.color.text_color_ondark,
+                    null
+                )
             )
-        binding.darkModeNight.backgroundTintList =
-            ResourcesCompat.getColorStateList(
-                resources,
-                if (mode == AppCompatDelegate.MODE_NIGHT_YES) R.color.primary else R.color.secondary,
-                null
-            )
+        }
     }
 
     fun showDisplayCurrency() {
