@@ -74,6 +74,27 @@ class SendFundsUiLogicTest {
         }
     }
 
+    @Test
+    fun calcGrossAmountHandlesOverflow() {
+        runBlocking {
+            val uiLogic = buildUiLogicWithWallet()
+
+            // Boundary without overflow: exact Long.MAX_VALUE
+            uiLogic.setAmountToSendErg(ErgoAmount(Long.MAX_VALUE - Parameters.MinFee))
+            assertEquals(Long.MAX_VALUE, uiLogic.grossAmount.nanoErgs)
+
+            // Overflow via setAmountToSendErg saturates cleanly instead of throwing ArithmeticException
+            uiLogic.setAmountToSendErg(ErgoAmount(Long.MAX_VALUE - Parameters.MinFee + 1))
+            assertEquals(Long.MAX_VALUE, uiLogic.grossAmount.nanoErgs)
+
+            // Overflow via user text input saturates cleanly and still notifies observers
+            val notificationsBefore = uiLogic.amountNotifications
+            uiLogic.inputAmountChanged("9223372036.854775807")
+            assertEquals(Long.MAX_VALUE, uiLogic.grossAmount.nanoErgs)
+            assertTrue(uiLogic.amountNotifications > notificationsBefore)
+        }
+    }
+
     private suspend fun buildUiLogicWithWallet(): TestSendFundsUiLogic {
         val uiLogic = TestSendFundsUiLogic()
 
@@ -85,6 +106,7 @@ class SendFundsUiLogicTest {
     }
 
     class TestSendFundsUiLogic : SendFundsUiLogic() {
+        var amountNotifications = 0
 
         override val coroutineScope: CoroutineScope
             get() = CoroutineScope(EmptyCoroutineContext)
@@ -106,7 +128,7 @@ class SendFundsUiLogicTest {
         }
 
         override fun notifyAmountsChanged() {
-
+            amountNotifications++
         }
 
         override fun notifyBalanceChanged() {

@@ -30,6 +30,7 @@ class SaveWalletUiLogic(val mnemonic: SecretString, private val fromRestore: Boo
             ))
 
     private val derivedAddressesFound = emptyList<String>().toMutableList()
+    @Volatile
     private var derivedAddressesSearchJob: Job? = null
 
     // methods
@@ -40,8 +41,10 @@ class SaveWalletUiLogic(val mnemonic: SecretString, private val fromRestore: Boo
         if (hasAlternativeAddress) {
             useDeprecatedDerivation = !useDeprecatedDerivation
             derivedAddressesSearchJob?.cancel()
-            derivedAddressesFound.clear()
             derivedAddressesSearchJob = null
+            synchronized(derivedAddressesFound) {
+                derivedAddressesFound.clear()
+            }
             publicAddress = getPublicErgoAddressFromMnemonic(signingSecrets)
         }
     }
@@ -59,14 +62,18 @@ class SaveWalletUiLogic(val mnemonic: SecretString, private val fromRestore: Boo
         }
 
         derivedAddressesSearchJob?.cancel()
+        synchronized(derivedAddressesFound) {
+            derivedAddressesFound.clear()
+        }
+        val searchSecrets = signingSecrets
         coroutineScope {
             derivedAddressesSearchJob = launch(Dispatchers.IO) {
                 var derivedAddressIdx = 1
                 var histFound = true
                 try {
-                    while (histFound) {
+                    while (histFound && isActive) {
                         val derivedAddress =
-                            getPublicErgoAddressFromMnemonic(signingSecrets, derivedAddressIdx)
+                            getPublicErgoAddressFromMnemonic(searchSecrets, derivedAddressIdx)
 
                         val nodeHistFound = if (ergoApiService.preferNodeAsExplorer) try {
                             ergoApiService.getNodeConfirmedTransactionsForAddress(
@@ -78,17 +85,26 @@ class SaveWalletUiLogic(val mnemonic: SecretString, private val fromRestore: Boo
                         else false
 
                         histFound = nodeHistFound ||
-                                ergoApiService.getConfirmedTransactionsForAddress(
+                                (isActive && ergoApiService.getConfirmedTransactionsForAddress(
                                     derivedAddress,
                                     1,
                                     0
                                 )
-                                    .execute().body()!!.items.isNotEmpty() && isActive
+                                    .execute().body()!!.items.isNotEmpty() && isActive)
 
                         if (histFound) {
-                            derivedAddressesFound.add(derivedAddress)
-                            callback(derivedAddressIdx)
-                            derivedAddressIdx++
+                            val added = synchronized(derivedAddressesFound) {
+                                if (isActive) {
+                                    derivedAddressesFound.add(derivedAddress)
+                                    true
+                                } else {
+                                    false
+                                }
+                            }
+                            if (added) {
+                                callback(derivedAddressIdx)
+                                derivedAddressIdx++
+                            }
                         }
                     }
                 } catch (t: Throwable) {
@@ -126,6 +142,11 @@ class SaveWalletUiLogic(val mnemonic: SecretString, private val fromRestore: Boo
         encType: Int,
         secretStorage: ByteArray?
     ) {
+        derivedAddressesSearchJob?.cancel()
+        derivedAddressesSearchJob = null
+        val derivedAddressesSnapshot = synchronized(derivedAddressesFound) {
+            derivedAddressesFound.toList()
+        }
         val publicAddress = this.publicAddress
 
         // check if the wallet already exists
@@ -155,7 +176,7 @@ class SaveWalletUiLogic(val mnemonic: SecretString, private val fromRestore: Boo
             walletDbProvider.insertWalletConfig(walletConfig)
 
             // add derived addresses, if we've found some
-            derivedAddressesFound.forEachIndexed { idx, nextAddress ->
+            derivedAddressesSnapshot.forEachIndexed { idx, nextAddress ->
                 // this address could be already added as a read only address - delete it
                 walletDbProvider.deleteWalletConfigAndStates(nextAddress)
                 walletDbProvider.insertWalletAddress(
@@ -175,6 +196,8 @@ class SaveWalletUiLogic(val mnemonic: SecretString, private val fromRestore: Boo
     }
 
     fun eraseSecrets() {
+        derivedAddressesSearchJob?.cancel()
+        derivedAddressesSearchJob = null
         // it is enough to erase mnemonic: all SigningSecrets contain them
         mnemonic.erase()
     }

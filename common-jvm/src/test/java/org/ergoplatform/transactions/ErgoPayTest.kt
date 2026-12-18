@@ -59,4 +59,28 @@ class ErgoPayTest {
         // val fetchedRequest = getErgoPaySigningRequest(DYNAMIC_ERGO_PAY_URI, "3Ww2oseMJ33tkQUcXANnwHhq8gVsQLUPthXRiPsisKzGB74Zc9HD")
         // assertNotNull(fetchedRequest)
     }
+
+    @Test
+    fun caseInsensitiveSchemePrefixTest() {
+        assertEquals(
+            "https://example.com/roundTrip",
+            ergoPayUrlToHttpUrl("ergopay://example.com/roundTrip")
+        )
+        assertEquals(
+            "https://example.com/roundTrip",
+            ergoPayUrlToHttpUrl("ERGOPAY://example.com/roundTrip")
+        )
+        assertEquals(
+            "https://example.com/roundTrip",
+            ergoPayUrlToHttpUrl("ErgoPay://example.com/roundTrip")
+        )
+        assertEquals(
+            "http://127.0.0.1:8080/roundTrip",
+            ergoPayUrlToHttpUrl("ERGOPAY://127.0.0.1:8080/roundTrip")
+        )
+
+        val upperStatic = "ERGOPAY:" + STATIC_ERGO_PAY_URI.substringAfter("ergopay:")
+        assertTrue(isErgoPayStaticRequest(upperStatic))
+        assertNotNull(getErgoPaySigningRequest(upperStatic).reducedTx)
+    }
 }

@@ -113,17 +113,18 @@ abstract class TokenInformationModelLogic {
                     eip4Token!!.getHttpContentLink(preferencesProvider),
                     object : ProgressListener {
                         override fun update(bytesRead: Long, contentLength: Long, done: Boolean) {
-                            downloadState = if (done) StateDownload.DONE else StateDownload.RUNNING
+                            downloadState = StateDownload.RUNNING
                             downloadPercent =
                                 if (contentLength > 0) bytesRead.toFloat() / contentLength.toFloat() else 0f
-                            onDownloadStateUpdated()
+                            if (!done) {
+                                onDownloadStateUpdated()
+                            }
                         }
                     })
                 val responseBytes = cachedContent ?: downloadedContent!!.bytes
                 contentSource = downloadedContent?.source
                     ?: tokenId?.let { id -> cacheFileManager?.let { NftContentCache.readSource(it, id) } }
                 downloadedData = responseBytes
-                downloadState = StateDownload.DONE
 
                 val contentSha256 = MessageDigest.getInstance("SHA-256").digest(responseBytes)
                 sha256Check = eip4Token?.nftContentHash?.let {
@@ -133,6 +134,7 @@ abstract class TokenInformationModelLogic {
                         null
                     }
                 }
+                downloadState = StateDownload.DONE
 
                 // what the user sees here is also what the NFT's tile shows
                 if (downloadedContent != null && tokenId != null) {

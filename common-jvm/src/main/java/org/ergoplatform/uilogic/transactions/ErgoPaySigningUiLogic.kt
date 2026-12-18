@@ -207,7 +207,7 @@ abstract class ErgoPaySigningUiLogic : SubmitTransactionUiLogic() {
                         initWallet(
                             database,
                             it.first,
-                            it.second
+                            if (p2pkAddresses.size == 1) it.second else -1
                         )
                     }
                 }

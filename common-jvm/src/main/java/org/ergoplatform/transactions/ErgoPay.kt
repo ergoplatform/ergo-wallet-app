@@ -90,9 +90,13 @@ fun getErgoPaySigningRequest(
     return epsr
 }
 
-private fun ergoPayUrlToHttpUrl(ergopayUrl: String) =
-    (if (isLocalOrIpAddress(ergopayUrl)) "http:" else "https:") +
-            ergopayUrl.substringAfter(uriSchemePrefix)
+internal fun ergoPayUrlToHttpUrl(ergopayUrl: String): String {
+    val urlWithoutPrefix = if (isErgoPaySigningRequest(ergopayUrl))
+        ergopayUrl.substring(uriSchemePrefix.length)
+    else
+        ergopayUrl.substringAfter(uriSchemePrefix)
+    return (if (isLocalOrIpAddress(ergopayUrl)) "http:" else "https:") + urlWithoutPrefix
+}
 
 private fun ergoPayAddressRequestSetAddress(requestData: String, p2pkAddress: String) =
     requestData.replace(placeHolderP2Pk, p2pkAddress)
