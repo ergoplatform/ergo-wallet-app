@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- rounded highlight behind icon and label of the chosen tab -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_checked="true">
+        <inset android:insetBottom="5dp" android:insetLeft="6dp" android:insetRight="6dp" android:insetTop="5dp">
+            <shape android:shape="rectangle">
+                <corners android:radius="19dp" />
+                <solid android:color="@color/bottom_nav_selected" />
+            </shape>
+        </inset>
+    </item>
+    <item android:drawable="@android:color/transparent" />
+</selector>

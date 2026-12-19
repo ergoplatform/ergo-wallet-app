@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- brand orange with a lighter corner, same in light and dark mode -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <corners android:radius="20dp" />
+    <gradient
+        android:angle="315"
+        android:endColor="#ff5e18"
+        android:startColor="#ff8a4a"
+        android:type="linear" />
+</shape>

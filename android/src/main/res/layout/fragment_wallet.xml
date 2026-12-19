@@ -6,29 +6,24 @@
     android:layout_height="match_parent"
     android:orientation="vertical">
 
-    <!-- Title row, stays in place: title, then ERG price and sync state.
-         The activity's transparent toolbar lies on top of it and holds the scan and add wallet
-         buttons, the padding at the end keeps their space free -->
+    <!-- Status row, stays in place: logo, ERG price and sync state. Hidden as long as there is
+         no wallet. The activity's transparent toolbar lies on top of it and holds the buttons to
+         hide balances, scan and add a wallet; the padding at the end keeps their space free -->
     <LinearLayout
+        android:id="@+id/status_row"
         android:layout_width="match_parent"
         android:layout_height="?attr/actionBarSize"
         android:gravity="center_vertical"
         android:orientation="horizontal"
         android:paddingStart="@dimen/activity_horizontal_margin"
-        android:paddingEnd="100dp">
-
-        <TextView
-            style="@style/TextAppearance.App.Headline1"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:singleLine="true"
-            android:text="@string/title_wallets" />
+        android:paddingEnd="148dp"
+        android:visibility="gone"
+        tools:visibility="visible">
 
         <FrameLayout
             android:id="@+id/ergo_logo"
-            android:layout_width="26dp"
-            android:layout_height="26dp"
-            android:layout_marginStart="12dp">
+            android:layout_width="34dp"
+            android:layout_height="34dp">
 
             <ImageView
                 android:id="@+id/ergo_logo_back"
@@ -49,7 +44,7 @@
         <LinearLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginStart="8dp"
+            android:layout_marginStart="10dp"
             android:layout_weight="1"
             android:orientation="vertical">
 
@@ -60,7 +55,7 @@
                 android:ellipsize="end"
                 android:singleLine="true"
                 android:textColor="@color/text_color"
-                android:textSize="12sp"
+                android:textSize="14sp"
                 android:visibility="gone"
                 tools:text="1 ERG ≈ 0.15 USD"
                 tools:visibility="visible" />
@@ -95,7 +90,7 @@
         </LinearLayout>
     </LinearLayout>
 
-    <!-- Everything below the title scrolls together: balance hero and wallets -->
+    <!-- Everything below scrolls together: balance hero and wallets -->
     <androidx.swiperefreshlayout.widget.SwipeRefreshLayout
         android:id="@+id/swipe_refresh_layout"
         android:layout_width="match_parent"
@@ -112,7 +107,8 @@
         android:layout_height="wrap_content"
         android:orientation="vertical">
 
-        <!-- Balance hero: total over all wallets and the main actions. Shown when there is a wallet -->
+        <!-- Balance hero: the sum over all wallets in brand orange, send and receive next to it.
+             Shown with two or more wallets, as it repeats the only wallet card otherwise -->
         <com.google.android.material.card.MaterialCardView
             android:id="@+id/hero_card"
             style="@style/width_match_parent_max_500"
@@ -120,193 +116,116 @@
             android:layout_gravity="center_horizontal"
             android:layout_marginHorizontal="@dimen/activity_horizontal_margin"
             android:visibility="gone"
+            app:cardBackgroundColor="@color/primary"
+            app:cardCornerRadius="20dp"
+            app:strokeWidth="0dp"
             tools:visibility="visible">
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:paddingStart="20dp"
-                android:paddingTop="10dp"
-                android:paddingEnd="10dp"
-                android:paddingBottom="20dp">
+                android:background="@drawable/bg_hero_card"
+                android:baselineAligned="false"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:padding="20dp">
 
                 <LinearLayout
-                    android:layout_width="match_parent"
+                    android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal">
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <!-- shrinks its text to stay on one line -->
+                    <TextView
+                        android:id="@+id/total_balance"
+                        android:layout_width="match_parent"
+                        android:layout_height="46dp"
+                        android:fontFamily="@font/space_grotesk"
+                        android:gravity="center_vertical|start"
+                        android:maxLines="1"
+                        android:textColor="@color/onbrand"
+                        android:textStyle="bold"
+                        app:autoSizeMaxTextSize="34sp"
+                        app:autoSizeMinTextSize="16sp"
+                        app:autoSizeTextType="uniform"
+                        tools:text="1284.5234 ERG" />
 
                     <TextView
-                        android:layout_width="0dp"
+                        android:id="@+id/total_fiat"
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:letterSpacing="0.08"
-                        android:text="@string/label_total_balance"
-                        android:textAllCaps="true"
-                        android:textColor="@color/darkgrey"
-                        android:textSize="12sp" />
-
-                    <!-- masks the balances on this screen -->
-                    <ImageView
-                        android:id="@+id/hero_hide"
-                        android:layout_width="40dp"
-                        android:layout_height="40dp"
-                        android:background="?attr/selectableItemBackgroundBorderless"
-                        android:clickable="true"
-                        android:contentDescription="@null"
-                        android:focusable="true"
-                        android:padding="8dp"
-                        android:src="@drawable/ic_visibility_24"
-                        app:tint="@color/darkgrey" />
-
-                    <!-- collapses the hero to the balance only -->
-                    <ImageView
-                        android:id="@+id/hero_collapse"
-                        android:layout_width="40dp"
-                        android:layout_height="40dp"
-                        android:background="?attr/selectableItemBackgroundBorderless"
-                        android:clickable="true"
-                        android:contentDescription="@null"
-                        android:focusable="true"
-                        android:padding="8dp"
-                        android:src="@drawable/ic_chevron_up_24"
-                        app:tint="@color/darkgrey" />
+                        android:ellipsize="end"
+                        android:singleLine="true"
+                        android:textColor="@color/hero_text_secondary"
+                        android:textSize="15sp"
+                        android:visibility="gone"
+                        tools:text="≈ 1027.62 USD"
+                        tools:visibility="visible" />
                 </LinearLayout>
 
-                <org.fabiomsr.moneytextview.MoneyTextView
-                    android:id="@+id/total_balance"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="2dp"
-                    app:baseTextSize="36sp"
-                    app:baseTextStyle="bold"
-                    app:decimalDigitsTextSize="@dimen/body1_textsize"
-                    app:decimalMargin="4dp"
-                    app:symbolMargin="6dp"
-                    tools:amount="1284.52" />
-
-                <TextView
-                    android:id="@+id/total_balance_hidden"
-                    style="@style/TextAppearance.App.Headline1"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="2dp"
-                    android:text="••••••"
-                    android:textSize="36sp"
-                    android:visibility="gone"
-                    tools:ignore="HardcodedText" />
-
-                <org.fabiomsr.moneytextview.MoneyTextView
-                    android:id="@+id/total_fiat"
-                    style="@style/MoneyTextViewFiatStyle"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:visibility="gone"
-                    app:baseTextColor="@color/darkgrey"
-                    tools:amount="1027.62"
-                    tools:symbol="USD"
-                    tools:visibility="visible" />
-
                 <LinearLayout
-                    android:id="@+id/hero_actions"
-                    android:layout_width="match_parent"
+                    android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="18dp"
-                    android:layout_marginEnd="10dp"
-                    android:baselineAligned="false"
-                    android:orientation="horizontal">
+                    android:layout_marginStart="12dp"
+                    android:orientation="vertical">
 
                     <LinearLayout
-                        android:id="@+id/button_hero_receive"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:background="?attr/selectableItemBackgroundBorderless"
+                        android:id="@+id/button_hero_send"
+                        android:layout_width="128dp"
+                        android:layout_height="44dp"
+                        android:background="@drawable/bg_hero_button_filled"
                         android:clickable="true"
                         android:focusable="true"
-                        android:gravity="center_horizontal"
-                        android:orientation="vertical">
+                        android:gravity="center"
+                        android:orientation="horizontal">
 
                         <ImageView
-                            android:layout_width="56dp"
-                            android:layout_height="56dp"
-                            android:background="@drawable/bg_hero_action"
+                            android:layout_width="18dp"
+                            android:layout_height="18dp"
                             android:contentDescription="@null"
-                            android:padding="16dp"
-                            android:src="@drawable/ic_received_24"
-                            app:tint="@color/text_color" />
+                            android:src="@drawable/ic_send_24"
+                            app:tint="@color/white" />
 
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="6dp"
-                            android:ellipsize="end"
+                            android:layout_marginStart="8dp"
                             android:singleLine="true"
-                            android:text="@string/button_receive"
-                            android:textSize="13sp" />
+                            android:text="@string/button_send"
+                            android:textColor="@color/white"
+                            android:textSize="15sp"
+                            android:textStyle="bold" />
                     </LinearLayout>
 
                     <LinearLayout
-                        android:id="@+id/button_hero_send"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:background="?attr/selectableItemBackgroundBorderless"
+                        android:id="@+id/button_hero_receive"
+                        android:layout_width="128dp"
+                        android:layout_height="44dp"
+                        android:layout_marginTop="10dp"
+                        android:background="@drawable/bg_hero_button_outlined"
                         android:clickable="true"
                         android:focusable="true"
-                        android:gravity="center_horizontal"
-                        android:orientation="vertical">
+                        android:gravity="center"
+                        android:orientation="horizontal">
 
                         <ImageView
-                            android:layout_width="56dp"
-                            android:layout_height="56dp"
-                            android:background="@drawable/bg_hero_action_primary"
+                            android:layout_width="18dp"
+                            android:layout_height="18dp"
                             android:contentDescription="@null"
-                            android:padding="16dp"
-                            android:src="@drawable/ic_send_24"
+                            android:src="@drawable/ic_received_24"
                             app:tint="@color/onbrand" />
 
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="6dp"
-                            android:ellipsize="end"
+                            android:layout_marginStart="8dp"
                             android:singleLine="true"
-                            android:text="@string/button_send"
-                            android:textSize="13sp" />
+                            android:text="@string/button_receive"
+                            android:textColor="@color/onbrand"
+                            android:textSize="15sp"
+                            android:textStyle="bold" />
                     </LinearLayout>
-
-                    <LinearLayout
-                        android:id="@+id/button_hero_scan"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:background="?attr/selectableItemBackgroundBorderless"
-                        android:clickable="true"
-                        android:focusable="true"
-                        android:gravity="center_horizontal"
-                        android:orientation="vertical">
-
-                        <ImageView
-                            android:layout_width="56dp"
-                            android:layout_height="56dp"
-                            android:background="@drawable/bg_hero_action"
-                            android:contentDescription="@null"
-                            android:padding="16dp"
-                            android:src="@drawable/ic_qr_code_scanner_24"
-                            app:tint="@color/text_color" />
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="6dp"
-                            android:ellipsize="end"
-                            android:singleLine="true"
-                            android:text="@string/label_scan_qr"
-                            android:textSize="13sp" />
-                    </LinearLayout>
-
                 </LinearLayout>
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>

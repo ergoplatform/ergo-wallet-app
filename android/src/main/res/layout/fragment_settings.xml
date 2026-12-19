@@ -10,72 +10,97 @@
         android:layout_height="match_parent"
         tools:context=".settings.SettingsFragment">
 
-        <LinearLayout
+        <!-- About box: logo, name and version, credits. The card has the color of the screen,
+             so the logo clip, which has that color as its background, blends in -->
+        <FrameLayout
             android:id="@+id/screen_header"
-            style="@style/Widget.App.Group.Header"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="vertical"
             android:paddingHorizontal="@dimen/activity_horizontal_margin"
+            android:paddingTop="@dimen/activity_horizontal_margin"
             app:layout_constraintTop_toTopOf="parent">
 
-            <!-- Animated logo: the video plays on top of the static logo, which stays as fallback -->
-            <FrameLayout
-                android:layout_width="140dp"
-                android:layout_height="140dp"
-                android:layout_gravity="start"
-                android:layout_marginStart="-16dp">
+            <com.google.android.material.card.MaterialCardView
+                style="@style/width_match_parent_max_500"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center_horizontal"
+                app:cardBackgroundColor="?attr/colorSurface">
 
-                <ImageView
-                    android:id="@+id/ergo_logo"
+                <LinearLayout
                     android:layout_width="match_parent"
-                    android:layout_height="match_parent"
-                    android:layout_margin="24dp"
-                    android:contentDescription="@null"
-                    android:src="@drawable/ic_ergologo" />
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="@dimen/activity_horizontal_margin">
 
-                <TextureView
-                    android:id="@+id/logo_video"
-                    android:layout_width="match_parent"
-                    android:layout_height="match_parent" />
-            </FrameLayout>
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
 
-            <TextView
-                style="@style/TextAppearance.App.Headline1"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_gravity="start"
-                android:ellipsize="middle"
-                android:singleLine="true"
-                android:text="@string/app_name" />
+                        <!-- Animated logo: the video plays on top of the static logo, which stays as fallback -->
+                        <FrameLayout
+                            android:layout_width="96dp"
+                            android:layout_height="96dp">
 
-            <TextView
-                android:id="@+id/label_version"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_gravity="start"
-                tools:text="0.1.2" />
+                            <ImageView
+                                android:id="@+id/ergo_logo"
+                                android:layout_width="match_parent"
+                                android:layout_height="match_parent"
+                                android:layout_margin="16dp"
+                                android:contentDescription="@null"
+                                android:src="@drawable/ic_ergologo" />
 
-            <TextView
-                android:id="@+id/label_build_by"
-                style="@style/TextAppearance.App.Body1"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginVertical="@dimen/half_horizontal_margin"
-                android:gravity="start"
-                tools:text="@string/desc_about" />
+                            <TextureView
+                                android:id="@+id/logo_video"
+                                android:layout_width="match_parent"
+                                android:layout_height="match_parent" />
+                        </FrameLayout>
 
-            <TextView
-                android:id="@+id/label_more_info"
-                style="@style/TextAppearance.App.Body1"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginBottom="@dimen/activity_vertical_margin"
-                android:gravity="start"
-                android:text="@string/desc_about_moreinfo" />
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="12dp"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
 
+                            <TextView
+                                style="@style/TextAppearance.App.Headline1"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:ellipsize="end"
+                                android:singleLine="true"
+                                android:text="@string/app_name" />
 
-        </LinearLayout>
+                            <TextView
+                                android:id="@+id/label_version"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:textColor="@color/darkgrey"
+                                tools:text="0.1.2" />
+                        </LinearLayout>
+                    </LinearLayout>
+
+                    <TextView
+                        android:id="@+id/label_build_by"
+                        style="@style/TextAppearance.App.Body1"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/half_horizontal_margin"
+                        android:gravity="start"
+                        tools:text="@string/desc_about" />
+
+                    <TextView
+                        android:id="@+id/label_more_info"
+                        style="@style/TextAppearance.App.Body1"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/half_horizontal_margin"
+                        android:gravity="start"
+                        android:text="@string/desc_about_moreinfo" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+        </FrameLayout>
 
         <LinearLayout
             android:layout_width="0dp"

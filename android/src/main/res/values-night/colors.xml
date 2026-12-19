@@ -12,4 +12,5 @@
     <color name="error">#ff6b60</color>
     <color name="pending_background">#3a1d10</color>
     <color name="ic_launcher_background">#111111</color>
+    <color name="bottom_nav_selected">#0a0a0a</color>
 </resources>

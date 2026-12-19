@@ -4,6 +4,7 @@ import android.content.Intent
 import android.os.Bundle
 import android.view.MenuItem
 import android.view.View
+import android.view.ViewGroup
 import android.widget.Button
 import androidx.appcompat.app.AppCompatActivity
 import androidx.biometric.BiometricPrompt
@@ -11,6 +12,7 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.updateLayoutParams
 import androidx.core.view.updatePadding
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
@@ -92,9 +94,14 @@ class MainActivity : AppCompatActivity() {
         val lockedView = findViewById<View>(R.id.layout_app_locked)
         val toolbarBasePaddingTop = toolbar.paddingTop
         val navHostBasePaddingTop = navHostFragmentView.paddingTop
-        val navViewBasePaddingBottom = navView.paddingBottom
+        val navViewBaseMarginBottom =
+            (navView.layoutParams as ViewGroup.MarginLayoutParams).bottomMargin
         val lockedBasePaddingTop = lockedView.paddingTop
         val lockedBasePaddingBottom = lockedView.paddingBottom
+
+        // The bottom bar floats: it must not pad itself for the system navigation bar, as the
+        // Material component does by default. Its bottom margin is set below.
+        ViewCompat.setOnApplyWindowInsetsListener(navView) { _, insets -> insets }
 
         // The listener is on the root of the layout, not on the window's decor view, so the
         // system's own inset handling stays in place
@@ -105,7 +112,10 @@ class MainActivity : AppCompatActivity() {
             )
             toolbar.updatePadding(top = toolbarBasePaddingTop + bars.top)
             navHostFragmentView.updatePadding(top = navHostBasePaddingTop + bars.top)
-            navView.updatePadding(bottom = navViewBasePaddingBottom + bars.bottom)
+            // the floating bar keeps its shape and moves up above the system navigation bar
+            navView.updateLayoutParams<ViewGroup.MarginLayoutParams> {
+                bottomMargin = navViewBaseMarginBottom + bars.bottom
+            }
             lockedView.updatePadding(
                 top = lockedBasePaddingTop + bars.top,
                 bottom = lockedBasePaddingBottom + bars.bottom,

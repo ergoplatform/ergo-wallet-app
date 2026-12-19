@@ -64,8 +64,8 @@
     <string name="button_display_currency">Display currency: %1$s</string>
     <string name="label_last_sync">synced %1$s</string>
     <string name="label_erg_price">1 ERG ≈</string>
-    <string name="label_total_balance">Total balance of all wallets</string>
-    <string name="check_show_balance_hero">Show total balance card on the wallets screen</string>
+    <string name="check_show_balance_hero">Show total balance card on the wallets screen (with two or more wallets)</string>
+    <string name="menu_hide_balances">Hide or show balances</string>
     <string name="label_fiat_amount">≈ %1$s</string>
     <string name="label_wallet_default">My wallet</string>
     <string name="label_readonly_wallet_default">My wallet (Read only)</string>
