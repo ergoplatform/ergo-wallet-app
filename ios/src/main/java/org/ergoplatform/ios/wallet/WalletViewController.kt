@@ -11,7 +11,6 @@ import org.ergoplatform.ios.transactions.SendFundsViewController
 import org.ergoplatform.persistance.Wallet
 import org.ergoplatform.uilogic.STRING_BUTTON_RECEIVE
 import org.ergoplatform.uilogic.STRING_BUTTON_SEND
-import org.ergoplatform.uilogic.STRING_LABEL_ERG_AMOUNT
 import org.ergoplatform.wallet.getBalanceForAllAddresses
 import org.ergoplatform.uilogic.STRING_LABEL_ERG_PRICE
 import org.ergoplatform.uilogic.STRING_LABEL_LAST_SYNC
@@ -407,8 +406,17 @@ class WalletViewController : CoroutineViewController() {
             heroCard.topToSuperview(topInset = HERO_MARGIN)
                 .widthMatchesSuperview(inset = DEFAULT_MARGIN, maxWidth = MAX_WIDTH)
 
+            // small label above the number: the number stands alone and reads at a glance
+            val unitLabel = Body2Label().apply {
+                text = "ERG"
+                font = appFont(12.0, true)
+                textColor = secondaryOnErgo
+                numberOfLines = 1
+            }
             totalBalanceLabel.apply {
                 textColor = uiColorOnErgo
+                // the text font has plainer digits than the headline font
+                font = appFont(FONT_SIZE_HEADLINE1, true)
                 numberOfLines = 1
                 text = " "
                 // large amounts shrink to stay on one line
@@ -418,13 +426,14 @@ class WalletViewController : CoroutineViewController() {
             }
             totalFiatLabel.apply {
                 textColor = secondaryOnErgo
+                font = appFont(15.0)
                 numberOfLines = 1
                 text = " "
                 setContentCompressionResistancePriority(250f, UILayoutConstraintAxis.Horizontal)
             }
-            val balanceStack = UIStackView(NSArray(totalBalanceLabel, totalFiatLabel)).apply {
+            val balanceStack = UIStackView(NSArray(unitLabel, totalBalanceLabel, totalFiatLabel)).apply {
                 axis = UILayoutConstraintAxis.Vertical
-                spacing = 2.0
+                spacing = 1.0
             }
 
             val buttonStack = UIStackView(
@@ -498,7 +507,7 @@ class WalletViewController : CoroutineViewController() {
             totalBalance = ErgoAmount(wallets.sumOf { it.getBalanceForAllAddresses() })
             totalBalanceLabel.text =
                 if (prefs.hideBalances) "••••••"
-                else stringProvider.getString(STRING_LABEL_ERG_AMOUNT, totalBalance.toStringRoundToDecimals())
+                else totalBalance.toStringGrouped()
             refreshFiatValue()
             if (!showHero) return HERO_MARGIN
             // the card's height is measured; the same margin as above the card separates it

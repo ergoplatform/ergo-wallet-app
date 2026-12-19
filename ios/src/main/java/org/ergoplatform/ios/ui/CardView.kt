@@ -11,6 +11,12 @@ import org.robovm.apple.uikit.UIView
  */
 const val CARD_PADDING = 8.0
 
+/**
+ * Space a card keeps free above and below itself, so the borders of cards that follow each
+ * other in a list do not touch.
+ */
+const val CARD_SPACING = 5.0
+
 open class CardView : UIView(CGRect.Zero()) {
     // rounded background with the border, the content lies on top of it
     private val backgroundView = UIView(CGRect.Zero())
@@ -32,8 +38,9 @@ open class CardView : UIView(CGRect.Zero()) {
 
         this.addSubview(backgroundView)
         this.addSubview(contentView)
-        backgroundView.widthMatchesSuperview().superViewWrapsHeight()
-        contentView.widthMatchesSuperview(inset = CARD_PADDING).superViewWrapsHeight(constant = CARD_PADDING)
+        backgroundView.widthMatchesSuperview().superViewWrapsHeight(constant = CARD_SPACING)
+        contentView.widthMatchesSuperview(inset = CARD_PADDING)
+            .superViewWrapsHeight(constant = CARD_SPACING + CARD_PADDING)
     }
 
     var cardBorderColor: CGColor?

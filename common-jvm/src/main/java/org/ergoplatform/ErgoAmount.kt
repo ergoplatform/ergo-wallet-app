@@ -38,6 +38,15 @@ class ErgoAmount(val nanoErgs: Long) {
 
     fun toBigDecimal() = nanoErgs.toBigDecimal().movePointLeft(nanoPowerOfTen)
 
+    /**
+     * Amount with thousands separators and two to four decimals, for large displays.
+     * Decimals beyond the fourth are cut off, not rounded up.
+     */
+    fun toStringGrouped(): String =
+        java.text.DecimalFormat("#,##0.00##").apply {
+            roundingMode = java.math.RoundingMode.DOWN
+        }.format(toBigDecimal())
+
     fun toStringTrimTrailingZeros(): String {
         return toString().trimEnd('0').trimEnd('.')
     }

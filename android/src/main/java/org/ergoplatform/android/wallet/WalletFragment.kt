@@ -190,7 +190,7 @@ class WalletFragment : Fragment(), WalletChooserCallback {
         val totalBalance = ErgoAmount(lastWalletList.sumOf { it.getBalanceForAllAddresses() })
         binding.totalBalance.text =
             if (hideBalances) "••••••"
-            else getString(R.string.label_erg_amount, totalBalance.toStringRoundToDecimals())
+            else totalBalance.toStringGrouped()
 
         val nodeConnector = WalletStateSyncManager.getInstance()
         if (hideBalances || !nodeConnector.hasFiatValue) {

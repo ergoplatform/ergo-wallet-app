@@ -136,20 +136,33 @@
                     android:layout_weight="1"
                     android:orientation="vertical">
 
-                    <!-- shrinks its text to stay on one line -->
+                    <!-- small label above the number: the number stands alone and reads at a glance -->
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="@font/inter"
+                        android:letterSpacing="0.12"
+                        android:text="ERG"
+                        android:textColor="@color/hero_text_secondary"
+                        android:textSize="12sp"
+                        android:textStyle="bold"
+                        tools:ignore="HardcodedText" />
+
+                    <!-- shrinks its text to stay on one line; the text font has plainer digits
+                         than the headline font -->
                     <TextView
                         android:id="@+id/total_balance"
                         android:layout_width="match_parent"
-                        android:layout_height="46dp"
-                        android:fontFamily="@font/space_grotesk"
+                        android:layout_height="42dp"
+                        android:fontFamily="@font/inter"
                         android:gravity="center_vertical|start"
                         android:maxLines="1"
                         android:textColor="@color/onbrand"
                         android:textStyle="bold"
-                        app:autoSizeMaxTextSize="34sp"
-                        app:autoSizeMinTextSize="16sp"
+                        app:autoSizeMaxTextSize="32sp"
+                        app:autoSizeMinTextSize="14sp"
                         app:autoSizeTextType="uniform"
-                        tools:text="1284.5234 ERG" />
+                        tools:text="11,224.9130" />
 
                     <TextView
                         android:id="@+id/total_fiat"
@@ -158,9 +171,9 @@
                         android:ellipsize="end"
                         android:singleLine="true"
                         android:textColor="@color/hero_text_secondary"
-                        android:textSize="15sp"
+                        android:textSize="14sp"
                         android:visibility="gone"
-                        tools:text="≈ 1027.62 USD"
+                        tools:text="≈ 1,621.98 USD"
                         tools:visibility="visible" />
                 </LinearLayout>
 
