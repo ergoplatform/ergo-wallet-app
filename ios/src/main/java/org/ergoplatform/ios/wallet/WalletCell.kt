@@ -130,10 +130,10 @@ class WalletCell : AbstractTableViewCell(WALLET_CELL) {
 
         // Details above Receive and Send. As a stack, so the card gets shorter when Receive
         // and Send are hidden.
-        val buttonStack = UIStackView(NSArray(detailsButton, transactionButtonStack)).apply {
-            axis = UILayoutConstraintAxis.Vertical
-            spacing = DEFAULT_MARGIN * 2
-        }
+        val buttonStack = UIStackView(NSArray(detailsButton, transactionButtonStack))
+        buttonStack.axis = UILayoutConstraintAxis.Vertical
+        // not inside an apply block: this function has a local variable called "spacing"
+        buttonStack.spacing = DEFAULT_MARGIN * 2
 
         cardView.contentView.addSubviews(
             listOf(
