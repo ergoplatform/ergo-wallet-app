@@ -184,6 +184,9 @@ class WalletFragment : Fragment(), WalletChooserCallback {
         // repeat what the wallet card says, so it needs at least two.
         val showHero = lastWalletList.size > 1 && prefs.showBalanceHero
         binding.heroCard.visibility = if (showHero) View.VISIBLE else View.GONE
+        // Send and Receive are on the balance card. The wallet cards only carry them when
+        // that card is not shown, so they are always within reach on this screen.
+        (binding.recyclerview.adapter as? WalletAdapter)?.showTransactionButtons = !showHero
         if (!showHero) return
 
         val hideBalances = prefs.hideBalances
@@ -321,8 +324,17 @@ class WalletAdapter(initWalletList: List<Wallet>) :
         return cardViewHolder
     }
 
+    // whether the cards have their own Send and Receive buttons
+    var showTransactionButtons: Boolean = true
+        set(value) {
+            if (field != value) {
+                field = value
+                notifyDataSetChanged()
+            }
+        }
+
     override fun onBindViewHolder(holder: WalletViewHolder, position: Int) {
-        holder.bind(walletList.get(position))
+        holder.bind(walletList.get(position), showTransactionButtons)
     }
 
     override fun getItemCount(): Int {
@@ -332,7 +344,9 @@ class WalletAdapter(initWalletList: List<Wallet>) :
 }
 
 class WalletViewHolder(val binding: CardWalletBinding) : RecyclerView.ViewHolder(binding.root) {
-    fun bind(wallet: Wallet) {
+    fun bind(wallet: Wallet, showTransactionButtons: Boolean = true) {
+        binding.buttonReceive.visibility = if (showTransactionButtons) View.VISIBLE else View.GONE
+        binding.buttonSend.visibility = binding.buttonReceive.visibility
         binding.walletName.text = wallet.walletConfig.displayName
         val walletBalance = ErgoAmount(wallet.getBalanceForAllAddresses())
         binding.walletBalance.setAmount(walletBalance.toBigDecimal())

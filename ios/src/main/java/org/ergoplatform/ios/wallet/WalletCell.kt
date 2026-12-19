@@ -42,8 +42,13 @@ class WalletCell : AbstractTableViewCell(WALLET_CELL) {
     private lateinit var tokenStack: UIStackView
     private lateinit var configButton: UIView
     private lateinit var walletImage: UIImageView
+    private lateinit var transactionButtonStack: UIStackView
 
     private var wallet: Wallet? = null
+
+    // Receive and Send are on the balance card of the wallets screen; the cards only carry
+    // them when that card is not shown. Set before binding.
+    var showTransactionButtons = true
 
     override fun setupView() {
         this.selectionStyle = UITableViewCellSelectionStyle.None
@@ -116,19 +121,25 @@ class WalletCell : AbstractTableViewCell(WALLET_CELL) {
         walletImage.tintColor = UIColor.secondaryLabel()
         walletImage.enforceKeepIntrinsicWidth()
 
-        val transactionButtonStack = UIStackView(NSArray(receiveButton, sendButton))
+        transactionButtonStack = UIStackView(NSArray(receiveButton, sendButton))
         transactionButtonStack.spacing = DEFAULT_MARGIN
         transactionButtonStack.distribution = UIStackViewDistribution.FillEqually
 
         unfoldTokensButton = UIImageView()
         unfoldTokensButton.tintColor = UIColor.label()
 
+        // Details above Receive and Send. As a stack, so the card gets shorter when Receive
+        // and Send are hidden.
+        val buttonStack = UIStackView(NSArray(detailsButton, transactionButtonStack)).apply {
+            axis = UILayoutConstraintAxis.Vertical
+            spacing = DEFAULT_MARGIN * 2
+        }
+
         cardView.contentView.addSubviews(
             listOf(
                 stackView,
                 walletImage,
-                detailsButton,
-                transactionButtonStack,
+                buttonStack,
                 unfoldTokensButton,
                 configButton
             )
@@ -143,11 +154,8 @@ class WalletCell : AbstractTableViewCell(WALLET_CELL) {
 
         fiatBalance.textColor = UIColor.secondaryLabel()
 
-        detailsButton.widthMatchesSuperview(false, DEFAULT_MARGIN)
+        buttonStack.widthMatchesSuperview(false, DEFAULT_MARGIN)
             .topToBottomOf(stackView, DEFAULT_MARGIN * 3)
-
-        transactionButtonStack.widthMatchesSuperview(false, DEFAULT_MARGIN)
-            .topToBottomOf(detailsButton, DEFAULT_MARGIN * 2)
             .bottomToSuperview(false, DEFAULT_MARGIN)
 
         configButton.topToSuperview().rightToSuperview()
@@ -197,6 +205,7 @@ class WalletCell : AbstractTableViewCell(WALLET_CELL) {
 
     private fun bindImmediately(wallet: Wallet) {
         this.wallet = wallet
+        transactionButtonStack.isHidden = !showTransactionButtons
         nameLabel.text = wallet.walletConfig.displayName
         walletImage.image = getIosSystemImage(
             if (wallet.isReadOnly()) IMAGE_READONLY_WALLET else IMAGE_WALLET,

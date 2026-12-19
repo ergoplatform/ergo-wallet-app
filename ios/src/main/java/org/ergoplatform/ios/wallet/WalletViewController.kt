@@ -243,6 +243,11 @@ class WalletViewController : CoroutineViewController() {
     }
 
     /**
+     * The balance hero needs two or more wallets and can be turned off in the settings
+     */
+    private fun isBalanceHeroShown() = shownData.size > 1 && getAppDelegate().prefs.showBalanceHero
+
+    /**
      * The header's height depends on whether the balance hero is shown
      */
     private fun updateHeaderHeight() {
@@ -288,6 +293,7 @@ class WalletViewController : CoroutineViewController() {
             } else {
                 val cell = p0.dequeueReusableCell(WALLET_CELL)
                 (cell as? WalletCell)?.let {
+                    it.showTransactionButtons = !isBalanceHeroShown()
                     it.bind(shownData.get(p1.row))
                     it.clickListener =
                         { vc -> this@WalletViewController.navigationController.pushViewController(vc, true) }
