@@ -1,5 +1,6 @@
 package org.ergoplatform.ios.settings
 
+import org.ergoplatform.api.TOKEN_VERIFICATION_ENABLED
 import com.badlogic.gdx.utils.I18NBundle
 import org.ergoplatform.WalletStateSyncManager
 import org.ergoplatform.ios.CrashHandler
@@ -167,7 +168,12 @@ class SettingsViewController : CoroutineViewController() {
             textAlignment = NSTextAlignment.Left
         }
         val descTokenVerification = UITextView(CGRect.Zero()).apply {
-            setHtmlText(texts.get(STRING_DESC_TOKEN_VERIFICATION))
+            setHtmlText(
+                texts.get(
+                    if (TOKEN_VERIFICATION_ENABLED) STRING_DESC_TOKEN_VERIFICATION
+                    else STRING_DESC_TOKEN_VERIFICATION_OFF
+                )
+            )
             textAlignment = NSTextAlignment.Left
             font = appFont(FONT_SIZE_BODY1)
         }

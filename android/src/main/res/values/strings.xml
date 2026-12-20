@@ -392,6 +392,7 @@
     <string name="button_dark_mode_day">Light</string>
     <string name="button_dark_mode_night">Dark</string>
     <string name="desc_token_settings">Token and NFT settings</string>
+    <string name="desc_token_verification_off">Ergo Wallet does not check whether a token is genuine. Anyone can create a token with any name, so compare the token ID with a source you trust before you rely on a name.</string>
     <string name="desc_token_verification">Ergo Wallet verifies token authenticity by using <a href="https://www.tokenjay.app">TokenJay</a>\'s services.
       You can set to use another service in\n\'Node and API connections\'.</string>
     <string name="desc_expert_settings">Expert settings</string>

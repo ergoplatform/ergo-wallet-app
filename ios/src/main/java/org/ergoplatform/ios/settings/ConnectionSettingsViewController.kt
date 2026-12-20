@@ -1,5 +1,6 @@
 package org.ergoplatform.ios.settings
 
+import org.ergoplatform.api.TOKEN_VERIFICATION_ENABLED
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import org.ergoplatform.ApiServiceManager
@@ -81,7 +82,8 @@ class ConnectionSettingsViewController : ViewControllerWithKeyboardLayoutGuide()
             returnKeyType = UIReturnKeyType.Next
             delegate = object : UITextFieldDelegateAdapter() {
                 override fun shouldReturn(textField: UITextField?): Boolean {
-                    tokenVerificationInput.becomeFirstResponder()
+                    if (TOKEN_VERIFICATION_ENABLED) tokenVerificationInput.becomeFirstResponder()
+                    else ipfsGatewayInput.becomeFirstResponder()
                     return true
                 }
             }
@@ -137,6 +139,8 @@ class ConnectionSettingsViewController : ViewControllerWithKeyboardLayoutGuide()
 
         val tokenVerificationLabel = Body1Label().apply {
             text = texts.get(STRING_LABEL_TOKEN_VERIFICATION_URL)
+            // hidden while the token verification service is not used
+            isHidden = !TOKEN_VERIFICATION_ENABLED
         }
 
         tokenVerificationInput = EndIconTextField().apply {
@@ -149,6 +153,7 @@ class ConnectionSettingsViewController : ViewControllerWithKeyboardLayoutGuide()
             }
             text = prefs.prefTokenVerificationUrl
             clearButtonMode = UITextFieldViewMode.Always
+            isHidden = !TOKEN_VERIFICATION_ENABLED
         }
 
         val ipfsGatewayTitle = Body1Label().apply {
