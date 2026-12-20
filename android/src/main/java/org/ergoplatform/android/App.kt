@@ -4,6 +4,8 @@ import StageConstants
 import android.app.Application
 import android.app.NotificationChannel
 import android.app.NotificationManager
+import android.content.Context
+import android.net.ConnectivityManager
 import android.os.Build
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.biometric.BiometricManager
@@ -29,6 +31,11 @@ class App : Application() {
         AppCompatDelegate.setDefaultNightMode(preferences.dayNightMode)
         WalletStateSyncManager.getInstance()
             .loadPreferenceValues(preferences, AppDatabase.getInstance(applicationContext))
+        // token prices are a larger download, by default not made on metered connections
+        WalletStateSyncManager.getInstance().isConnectionMetered = {
+            (getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager)
+                ?.isActiveNetworkMetered ?: false
+        }
 
         LogUtils.stackTraceLogger = { lastStackTrace = it }
         LogUtils.logDebug = BuildConfig.DEBUG

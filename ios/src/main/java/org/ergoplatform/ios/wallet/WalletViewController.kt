@@ -11,9 +11,6 @@ import org.ergoplatform.ios.transactions.SendFundsViewController
 import org.ergoplatform.persistance.Wallet
 import org.ergoplatform.uilogic.STRING_BUTTON_RECEIVE
 import org.ergoplatform.uilogic.STRING_BUTTON_SEND
-import org.ergoplatform.uilogic.STRING_LABEL_SCAN_QR
-import org.ergoplatform.uilogic.STRING_LABEL_TOTAL_BALANCE
-import org.ergoplatform.uilogic.STRING_TITLE_WALLETS
 import org.ergoplatform.wallet.getBalanceForAllAddresses
 import org.ergoplatform.uilogic.STRING_LABEL_ERG_PRICE
 import org.ergoplatform.uilogic.STRING_LABEL_LAST_SYNC
@@ -43,6 +40,12 @@ class WalletViewController : CoroutineViewController() {
 
     private lateinit var header: HeaderView
 
+    // Items of the navigation bar. They are only there when there is a wallet: without one,
+    // the screen shows the ways to add a wallet and nothing else.
+    private lateinit var statusBarItem: UIBarButtonItem
+    private lateinit var actionBarItems: NSArray<UIBarButtonItem>
+    private lateinit var hideBalancesButton: UIBarButtonItem
+
     override fun viewDidLoad() {
         val addWalletButton = UIBarButtonItem(UIBarButtonSystemItem.Add)
         addWalletButton.tintColor = UIColor.label()
@@ -59,8 +62,22 @@ class WalletViewController : CoroutineViewController() {
         )
         uiBarButtonItem.setOnClickListener { startQrScan() }
         uiBarButtonItem.tintColor = UIColor.label()
+        // masks the balances on this screen
+        hideBalancesButton = UIBarButtonItem(
+            getIosSystemImage(IMAGE_SHOW_BALANCES, UIImageSymbolScale.Small),
+            UIBarButtonItemStyle.Plain
+        )
+        hideBalancesButton.tintColor = UIColor.label()
+        hideBalancesButton.setOnClickListener {
+            val prefs = getAppDelegate().prefs
+            prefs.hideBalances = !prefs.hideBalances
+            updateHeaderHeight()
+            // wallet cards mask their balances as well
+            tableView.reloadData()
+            updateBarItems()
+        }
         // the first item is the outermost one
-        navigationItem.rightBarButtonItems = NSArray(addWalletButton, uiBarButtonItem)
+        actionBarItems = NSArray(addWalletButton, uiBarButtonItem, hideBalancesButton)
 
         view.addSubview(tableView)
         tableView.edgesToSuperview(true)
@@ -87,36 +104,44 @@ class WalletViewController : CoroutineViewController() {
         tableView.estimatedRowHeight = UITableView.getAutomaticDimension()
 
         header = HeaderView()
-        header.onScanClicked = { startQrScan() }
         header.onReceiveClicked = { startFromBalanceHero(false) }
         header.onSendClicked = { startFromBalanceHero(true) }
-        header.onCollapseChanged = { updateHeaderHeight() }
-        header.onHideBalancesChanged = {
-            updateHeaderHeight()
-            // wallet cards mask their balances as well
-            tableView.reloadData()
-        }
         tableView.tableHeaderView = header
         tableView.tableHeaderView.backgroundColor = UIColor.systemBackground()
 
-        // Title with ERG price and sync state next to it take the left side of the bar.
+        // Logo, ERG price and sync state take the left side of the bar.
         // The empty title view hides the centered title, which stays set for the back button
         // of the screens opened from here.
-        val titleLabel = Headline2Label().apply {
-            text = getAppDelegate().texts.get(STRING_TITLE_WALLETS)
-            numberOfLines = 1
-        }
-        val titleStack = UIStackView(NSArray(titleLabel, header.statusView)).apply {
+        val statusStack = UIStackView(NSArray(header.statusView)).apply {
             axis = UILayoutConstraintAxis.Horizontal
             alignment = UIStackViewAlignment.Center
-            spacing = 10.0
             // iOS 26 and later draw a rounded capsule around the item: room at both ends keeps
-            // the rounding from cutting into the title
+            // the rounding from cutting into the content
             isLayoutMarginsRelativeArrangement = true
-            layoutMargins = UIEdgeInsets(0.0, 14.0, 0.0, 14.0)
+            layoutMargins = UIEdgeInsets(0.0, 12.0, 0.0, 14.0)
         }
         navigationItem.titleView = UIView()
-        navigationItem.leftBarButtonItem = UIBarButtonItem(titleStack)
+        statusBarItem = UIBarButtonItem(statusStack)
+        updateBarItems()
+    }
+
+    /**
+     * Shows the items of the navigation bar when there is a wallet and removes them otherwise
+     */
+    private fun updateBarItems() {
+        if (shownData.isEmpty()) {
+            navigationItem.leftBarButtonItem = null
+            navigationItem.rightBarButtonItems = NSArray<UIBarButtonItem>()
+        } else {
+            hideBalancesButton.image = getIosSystemImage(
+                if (getAppDelegate().prefs.hideBalances) IMAGE_HIDE_BALANCES else IMAGE_SHOW_BALANCES,
+                UIImageSymbolScale.Small
+            )
+            if (navigationItem.leftBarButtonItem == null) {
+                navigationItem.leftBarButtonItem = statusBarItem
+                navigationItem.rightBarButtonItems = actionBarItems
+            }
+        }
     }
 
     private fun startQrScan() {
@@ -213,11 +238,17 @@ class WalletViewController : CoroutineViewController() {
             tableView.reloadData()
 
             updateHeaderHeight()
+            updateBarItems()
         }
     }
 
     /**
-     * The header's height depends on whether the balance hero is shown and whether it is collapsed
+     * The balance hero needs two or more wallets and can be turned off in the settings
+     */
+    private fun isBalanceHeroShown() = shownData.size > 1 && getAppDelegate().prefs.showBalanceHero
+
+    /**
+     * The header's height depends on whether the balance hero is shown
      */
     private fun updateHeaderHeight() {
         val headerHeight = header.bindWallets(shownData)
@@ -262,6 +293,7 @@ class WalletViewController : CoroutineViewController() {
             } else {
                 val cell = p0.dequeueReusableCell(WALLET_CELL)
                 (cell as? WalletCell)?.let {
+                    it.showTransactionButtons = !isBalanceHeroShown()
                     it.bind(shownData.get(p1.row))
                     it.clickListener =
                         { vc -> this@WalletViewController.navigationController.pushViewController(vc, true) }
@@ -285,20 +317,14 @@ class WalletViewController : CoroutineViewController() {
 
     @CustomClass
     class HeaderView : UIView(CGRect(0.0, 0.0, 0.0, HERO_MARGIN)) {
-        // Balance hero: total over all wallets and the main actions, shown when there is a wallet
+        // Balance hero: the sum over all wallets on brand orange, send and receive next to it.
+        // Shown with two or more wallets, as it repeats the only wallet card otherwise.
         private val heroCard = UIView(CGRect.Zero())
-        private val totalBalanceView = ErgoAmountView(true, FONT_SIZE_HEADLINE1)
+        private val totalBalanceLabel = Headline1Label()
         private val totalFiatLabel = Body1Label()
         private var totalBalance = ErgoAmount.ZERO
         var onReceiveClicked: (() -> Unit)? = null
         var onSendClicked: (() -> Unit)? = null
-        var onScanClicked: (() -> Unit)? = null
-        var onCollapseChanged: (() -> Unit)? = null
-        var onHideBalancesChanged: (() -> Unit)? = null
-        private val hideButton = UIImageView()
-        private val hiddenBalanceLabel = Headline1Label()
-        private val collapseButton = UIImageView()
-        private lateinit var heroButtonRow: UIView
 
         // logo, ERG price and last sync time: not part of this view, shown in the navigation bar
         lateinit var statusView: UIView
@@ -313,8 +339,8 @@ class WalletViewController : CoroutineViewController() {
             set(refreshing) {
                 field = refreshing
                 // balance is dimmed while new data is loaded
-                totalBalanceView.alpha = if (refreshing) 0.4 else 1.0
-                totalFiatLabel.alpha = totalBalanceView.alpha
+                totalBalanceLabel.alpha = if (refreshing) 0.4 else 1.0
+                totalFiatLabel.alpha = totalBalanceLabel.alpha
                 // the logo makes room for the activity indicator while data is loaded
                 ergoLogo.alpha = if (refreshing) 0.0 else 1.0
                 if (refreshing) {
@@ -339,7 +365,7 @@ class WalletViewController : CoroutineViewController() {
 
             // the labels keep the width their text needs, so the bar gives them the room
             fiatLabel.apply {
-                font = appFont(STATUS_FONT_SIZE)
+                font = appFont(STATUS_FONT_SIZE + 1.0)
                 numberOfLines = 1
                 setContentCompressionResistancePriority(900f, UILayoutConstraintAxis.Horizontal)
             }
@@ -372,10 +398,11 @@ class WalletViewController : CoroutineViewController() {
 
         private fun setupHero() {
             val texts = getAppDelegate().texts
+            val secondaryOnErgo = UIColor(0.067, 0.067, 0.067, 0.7)
 
             heroCard.apply {
-                backgroundColor = UIColor.secondarySystemBackground()
-                layer.cornerRadius = 16.0
+                backgroundColor = uiColorErgo
+                layer.cornerRadius = 20.0
                 layer.setMasksToBounds(true)
                 isHidden = true
             }
@@ -385,133 +412,112 @@ class WalletViewController : CoroutineViewController() {
             heroCard.topToSuperview(topInset = HERO_MARGIN)
                 .widthMatchesSuperview(inset = DEFAULT_MARGIN, maxWidth = MAX_WIDTH)
 
-            val captionLabel = Body2Label().apply {
-                text = texts.get(STRING_LABEL_TOTAL_BALANCE)
-                textColor = UIColor.secondaryLabel()
+            // small label above the number: the number stands alone and reads at a glance
+            val unitLabel = Body2Label().apply {
+                text = "ERG"
+                font = appFont(12.0, true)
+                textColor = secondaryOnErgo
                 numberOfLines = 1
             }
-            totalFiatLabel.apply {
-                textColor = UIColor.secondaryLabel()
+            totalBalanceLabel.apply {
+                textColor = uiColorOnErgo
+                // the text font has plainer digits than the headline font
+                font = appFont(FONT_SIZE_HEADLINE1, true)
                 numberOfLines = 1
                 text = " "
+                // large amounts shrink to stay on one line
+                setAdjustsFontSizeToFitWidth(true)
+                setMinimumScaleFactor(0.45)
+                setContentCompressionResistancePriority(250f, UILayoutConstraintAxis.Horizontal)
+            }
+            totalFiatLabel.apply {
+                textColor = secondaryOnErgo
+                font = appFont(15.0)
+                numberOfLines = 1
+                text = " "
+                setContentCompressionResistancePriority(250f, UILayoutConstraintAxis.Horizontal)
+            }
+            val balanceStack = UIStackView(NSArray(unitLabel, totalBalanceLabel, totalFiatLabel)).apply {
+                axis = UILayoutConstraintAxis.Vertical
+                spacing = 1.0
             }
 
-            val buttonRow = UIStackView(
+            val buttonStack = UIStackView(
                 NSArray(
-                    buildHeroAction(texts.get(STRING_BUTTON_RECEIVE), IMAGE_RECEIVE, false) { onReceiveClicked?.invoke() },
-                    buildHeroAction(texts.get(STRING_BUTTON_SEND), IMAGE_SEND, true) { onSendClicked?.invoke() },
-                    buildHeroAction(texts.get(STRING_LABEL_SCAN_QR), IMAGE_QR_SCAN, false) { onScanClicked?.invoke() },
+                    buildHeroButton(texts.get(STRING_BUTTON_SEND), IMAGE_SEND, true) { onSendClicked?.invoke() },
+                    buildHeroButton(texts.get(STRING_BUTTON_RECEIVE), IMAGE_RECEIVE, false) { onReceiveClicked?.invoke() },
                 )
             ).apply {
+                axis = UILayoutConstraintAxis.Vertical
+                spacing = 10.0
+            }
+
+            val heroStack = UIStackView(NSArray(balanceStack, buttonStack)).apply {
                 axis = UILayoutConstraintAxis.Horizontal
-                distribution = UIStackViewDistribution.FillEqually
-            }
-
-            hiddenBalanceLabel.apply {
-                text = "••••••"
-                numberOfLines = 1
-                isHidden = true
-            }
-
-            val heroStack = UIStackView(
-                NSArray(captionLabel, totalBalanceView, hiddenBalanceLabel, totalFiatLabel, buttonRow)
-            ).apply {
-                axis = UILayoutConstraintAxis.Vertical
-                spacing = 4.0
-                setCustomSpacing(14.0, totalFiatLabel)
-            }
-            heroButtonRow = buttonRow
-            heroCard.addSubview(heroStack)
-            heroStack.topToSuperview(topInset = 16.0).widthMatchesSuperview(inset = 16.0)
-                .bottomToSuperview(bottomInset = 16.0)
-
-            // collapses the hero to the balance only
-            collapseButton.apply {
-                contentMode = UIViewContentMode.Center
-                tintColor = UIColor.secondaryLabel()
-                isUserInteractionEnabled = true
-                addGestureRecognizer(UITapGestureRecognizer {
-                    val prefs = getAppDelegate().prefs
-                    prefs.walletHeroCollapsed = !prefs.walletHeroCollapsed
-                    onCollapseChanged?.invoke()
-                })
-            }
-            heroCard.addSubview(collapseButton)
-            collapseButton.topToSuperview(topInset = 4.0).rightToSuperview(inset = 4.0)
-                .fixedWidth(40.0).fixedHeight(40.0)
-
-            // masks the balances on this screen
-            hideButton.apply {
-                contentMode = UIViewContentMode.Center
-                tintColor = UIColor.secondaryLabel()
-                isUserInteractionEnabled = true
-                addGestureRecognizer(UITapGestureRecognizer {
-                    val prefs = getAppDelegate().prefs
-                    prefs.hideBalances = !prefs.hideBalances
-                    onHideBalancesChanged?.invoke()
-                })
-            }
-            heroCard.addSubview(hideButton)
-            hideButton.topToSuperview(topInset = 4.0).rightToLeftOf(collapseButton)
-                .fixedWidth(40.0).fixedHeight(40.0)
-        }
-
-        private fun buildHeroAction(caption: String, imageName: String, primary: Boolean, action: () -> Unit): UIView {
-            val circle = UIImageView(getIosSystemImage(imageName, UIImageSymbolScale.Small, 22.0)).apply {
-                contentMode = UIViewContentMode.Center
-                backgroundColor = if (primary) uiColorErgo else UIColor.systemBackground()
-                tintColor = if (primary) uiColorOnErgo else UIColor.label()
-                layer.cornerRadius = HERO_BUTTON_SIZE / 2
-                layer.setMasksToBounds(true)
-            }
-            circle.fixedWidth(HERO_BUTTON_SIZE).fixedHeight(HERO_BUTTON_SIZE)
-
-            val label = Body2Label().apply {
-                text = caption
-                numberOfLines = 1
-                textAlignment = NSTextAlignment.Center
-                // long captions shrink instead of being cut off
-                setAdjustsFontSizeToFitWidth(true)
-                setMinimumScaleFactor(0.7)
-            }
-
-            // the label may use the full column width
-            label.setContentCompressionResistancePriority(250f, UILayoutConstraintAxis.Horizontal)
-
-            return UIStackView(NSArray(circle, label)).apply {
-                axis = UILayoutConstraintAxis.Vertical
                 alignment = UIStackViewAlignment.Center
-                spacing = 6.0
-                isUserInteractionEnabled = true
-                addGestureRecognizer(UITapGestureRecognizer { action() })
+                spacing = 12.0
             }
+            heroCard.addSubview(heroStack)
+            heroStack.topToSuperview(topInset = 20.0).widthMatchesSuperview(inset = 20.0)
+                .bottomToSuperview(bottomInset = 20.0)
         }
 
         /**
-         * Shows the total balance for the given wallets, hides the hero when there are none.
+         * Pill shaped button of the balance hero: filled with ink or outlined
+         */
+        private fun buildHeroButton(caption: String, imageName: String, filled: Boolean, action: () -> Unit): UIView {
+            val contentColor = if (filled) UIColor.white() else uiColorOnErgo
+            val icon = UIImageView(getIosSystemImage(imageName, UIImageSymbolScale.Small, 16.0)).apply {
+                contentMode = UIViewContentMode.Center
+                tintColor = contentColor
+            }
+            val label = Body1BoldLabel().apply {
+                text = caption
+                numberOfLines = 1
+                textColor = contentColor
+                font = appFont(15.0, true)
+            }
+            val content = UIStackView(NSArray(icon, label)).apply {
+                axis = UILayoutConstraintAxis.Horizontal
+                alignment = UIStackViewAlignment.Center
+                spacing = 8.0
+            }
+
+            val button = UIView(CGRect.Zero()).apply {
+                layer.cornerRadius = HERO_BUTTON_HEIGHT / 2
+                layer.setMasksToBounds(true)
+                if (filled) {
+                    backgroundColor = uiColorOnErgo
+                } else {
+                    layer.borderWidth = 1.5
+                    layer.borderColor = uiColorOnErgo.cgColor
+                }
+                isUserInteractionEnabled = true
+                addGestureRecognizer(UITapGestureRecognizer { action() })
+            }
+            button.addSubview(content)
+            button.fixedWidth(HERO_BUTTON_WIDTH).fixedHeight(HERO_BUTTON_HEIGHT)
+            content.centerVertical().centerHorizontal()
+            return button
+        }
+
+        /**
+         * Shows the total balance for the given wallets. The hero is hidden with less than two.
          * @return height the header needs
          */
         fun bindWallets(wallets: List<Wallet>): Double {
-            val collapsed = getAppDelegate().prefs.walletHeroCollapsed
+            val prefs = getAppDelegate().prefs
             // the card can be turned off in the settings
-            val showHero = wallets.isNotEmpty() && getAppDelegate().prefs.showBalanceHero
+            val showHero = wallets.size > 1 && prefs.showBalanceHero
             heroCard.isHidden = !showHero
-            heroButtonRow.isHidden = collapsed
-            collapseButton.image = getIosSystemImage(
-                if (collapsed) "chevron.down" else "chevron.up", UIImageSymbolScale.Small, 18.0
-            )
-            val hideBalances = getAppDelegate().prefs.hideBalances
-            hideButton.image = getIosSystemImage(
-                if (hideBalances) "eye.slash" else "eye", UIImageSymbolScale.Small, 18.0
-            )
-            totalBalanceView.isHidden = hideBalances
-            hiddenBalanceLabel.isHidden = !hideBalances
             totalBalance = ErgoAmount(wallets.sumOf { it.getBalanceForAllAddresses() })
-            totalBalanceView.setErgoAmount(totalBalance)
+            totalBalanceLabel.text =
+                if (prefs.hideBalances) "••••••"
+                else totalBalance.toStringGrouped()
             refreshFiatValue()
             if (!showHero) return HERO_MARGIN
-            // the card's height is measured, so it fits its content in the expanded and in the
-            // collapsed state; the same margin as above the card separates it from the wallets
+            // the card's height is measured; the same margin as above the card separates it
+            // from the wallets
             val cardHeight = heroCard.getSystemLayoutSizeFittingSize(UILayoutFittingSize.Compressed).height
             return HERO_MARGIN + cardHeight + HERO_MARGIN
         }
@@ -542,10 +548,11 @@ class WalletViewController : CoroutineViewController() {
         }
 
         companion object {
-            const val STATUS_LOGO_SIZE = 26.0
+            const val STATUS_LOGO_SIZE = 32.0
             const val STATUS_FONT_SIZE = 12.0
             const val HERO_MARGIN = 12.0
-            const val HERO_BUTTON_SIZE = 52.0
+            const val HERO_BUTTON_WIDTH = 128.0
+            const val HERO_BUTTON_HEIGHT = 44.0
         }
     }
 

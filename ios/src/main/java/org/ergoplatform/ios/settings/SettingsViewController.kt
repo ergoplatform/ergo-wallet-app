@@ -1,5 +1,6 @@
 package org.ergoplatform.ios.settings
 
+import org.ergoplatform.api.TOKEN_VERIFICATION_ENABLED
 import com.badlogic.gdx.utils.I18NBundle
 import org.ergoplatform.WalletStateSyncManager
 import org.ergoplatform.ios.CrashHandler
@@ -84,6 +85,23 @@ class SettingsViewController : CoroutineViewController() {
         // App Lock settings
         val appLockSettingsContainer = buildAppLockSettings(texts, preferences)
 
+        // Where prices come from
+        val ergPriceOnChainSwitch = UiSwitchWithLabel(texts.get(STRING_CHECK_ERG_PRICE_ON_CHAIN)).apply {
+            switch.isOn = preferences.ergPriceOnChain
+            switch.addOnValueChangedListener {
+                preferences.ergPriceOnChain = switch.isOn
+                // the price is read from the new source with the next refresh
+                WalletStateSyncManager.getInstance().invalidateCache()
+            }
+        }
+        val tokenPricesMobileDataSwitch =
+            UiSwitchWithLabel(texts.get(STRING_CHECK_TOKEN_PRICES_MOBILE_DATA)).apply {
+                switch.isOn = preferences.tokenPricesOnMobileData
+                switch.addOnValueChangedListener {
+                    preferences.tokenPricesOnMobileData = switch.isOn
+                }
+            }
+
         // Card with the total balance on the wallets screen
         val balanceHeroSwitch = UiSwitchWithLabel(texts.get(STRING_CHECK_SHOW_BALANCE_HERO)).apply {
             switch.isOn = preferences.showBalanceHero
@@ -105,6 +123,8 @@ class SettingsViewController : CoroutineViewController() {
                     moreInfo,
                     createHorizontalSeparator(),
                     fiatCurrencyContainer,
+                    ergPriceOnChainSwitch,
+                    tokenPricesMobileDataSwitch,
                     createHorizontalSeparator(),
                     nftSettingsContainer,
                     createHorizontalSeparator(),
@@ -167,7 +187,12 @@ class SettingsViewController : CoroutineViewController() {
             textAlignment = NSTextAlignment.Left
         }
         val descTokenVerification = UITextView(CGRect.Zero()).apply {
-            setHtmlText(texts.get(STRING_DESC_TOKEN_VERIFICATION))
+            setHtmlText(
+                texts.get(
+                    if (TOKEN_VERIFICATION_ENABLED) STRING_DESC_TOKEN_VERIFICATION
+                    else STRING_DESC_TOKEN_VERIFICATION_OFF
+                )
+            )
             textAlignment = NSTextAlignment.Left
             font = appFont(FONT_SIZE_BODY1)
         }

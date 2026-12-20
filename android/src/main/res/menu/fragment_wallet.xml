@@ -2,6 +2,12 @@
 <menu xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto">
     <item
+        android:id="@+id/menu_hide_balances"
+        android:icon="@drawable/ic_visibility_24"
+        android:title="@string/menu_hide_balances"
+        app:iconTint="@color/text_color"
+        app:showAsAction="always" />
+    <item
         android:id="@+id/menu_scan_qr"
         android:icon="@drawable/ic_qr_code_scanner_24"
         android:title="@string/label_scan_qr"

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Rounded highlight behind icon and label of the chosen tab.
+     The space around it comes from the offsets of a layer list. An inset drawable must not be
+     used here: a view takes the insets of its background as its own padding, which squeezes
+     icon and label into each other. -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_checked="true">
+        <layer-list>
+            <item android:bottom="5dp" android:left="6dp" android:right="6dp" android:top="5dp">
+                <shape android:shape="rectangle">
+                    <corners android:radius="19dp" />
+                    <solid android:color="@color/bottom_nav_selected" />
+                </shape>
+            </item>
+        </layer-list>
+    </item>
+    <item android:drawable="@android:color/transparent" />
+</selector>

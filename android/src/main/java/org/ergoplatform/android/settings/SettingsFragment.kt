@@ -18,6 +18,8 @@ import androidx.core.content.res.ResourcesCompat
 import androidx.fragment.app.Fragment
 import androidx.navigation.fragment.findNavController
 import androidx.navigation.navGraphViewModels
+import org.ergoplatform.WalletStateSyncManager
+import org.ergoplatform.api.TOKEN_VERIFICATION_ENABLED
 import org.ergoplatform.android.*
 import org.ergoplatform.android.databinding.FragmentSettingsBinding
 import org.ergoplatform.android.ui.AndroidStringProvider
@@ -61,6 +63,18 @@ class SettingsFragment : Fragment() {
 
         setupLogoVideo()
 
+        binding.switchErgPriceOnChain.isChecked = Preferences(requireContext()).ergPriceOnChain
+        binding.switchErgPriceOnChain.setOnCheckedChangeListener { _, isChecked ->
+            Preferences(requireContext()).ergPriceOnChain = isChecked
+            // the price is read from the new source with the next refresh
+            WalletStateSyncManager.getInstance().invalidateCache()
+        }
+        binding.switchTokenPricesMobileData.isChecked =
+            Preferences(requireContext()).tokenPricesOnMobileData
+        binding.switchTokenPricesMobileData.setOnCheckedChangeListener { _, isChecked ->
+            Preferences(requireContext()).tokenPricesOnMobileData = isChecked
+        }
+
         binding.switchBalanceHero.isChecked = Preferences(requireContext()).showBalanceHero
         binding.switchBalanceHero.setOnCheckedChangeListener { _, isChecked ->
             Preferences(requireContext()).showBalanceHero = isChecked
@@ -69,7 +83,8 @@ class SettingsFragment : Fragment() {
         // makes the links clickable
         binding.labelMoreInfo.enableLinks()
         binding.labelCoingecko.enableLinks()
-        binding.labelTokenVerification.enableLinks()
+        if (TOKEN_VERIFICATION_ENABLED) binding.labelTokenVerification.enableLinks()
+        else binding.labelTokenVerification.setText(R.string.desc_token_verification_off)
 
         showDisplayCurrency()
 

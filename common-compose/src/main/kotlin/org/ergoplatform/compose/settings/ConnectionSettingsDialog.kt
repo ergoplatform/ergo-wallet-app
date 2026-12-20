@@ -1,5 +1,6 @@
 package org.ergoplatform.compose.settings
 
+import org.ergoplatform.api.TOKEN_VERIFICATION_ENABLED
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -140,7 +141,9 @@ fun ColumnScope.ConnectionSettingsLayout(
 
     ConnectionTextField(nodeFallbackUrl, stringProvider, STRING_LABEL_NODE_FALLBACK_URL)
 
-    ConnectionTextField(tokenVerificationUrl, stringProvider, STRING_LABEL_TOKEN_VERIFICATION_URL)
+    // hidden while the token verification service is not used
+    if (TOKEN_VERIFICATION_ENABLED)
+        ConnectionTextField(tokenVerificationUrl, stringProvider, STRING_LABEL_TOKEN_VERIFICATION_URL)
 
     ConnectionTextField(
         ipfsGatewayUrl,

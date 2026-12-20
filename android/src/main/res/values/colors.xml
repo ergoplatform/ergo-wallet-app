@@ -17,4 +17,7 @@
     <color name="error">#c62828</color>
     <color name="pending_background">#ffe9df</color>
     <color name="ic_launcher_background">#ffffff</color>
+    <!-- second line of text on the orange balance card, same in light and dark mode -->
+    <color name="hero_text_secondary">#b3111111</color>
+    <color name="bottom_nav_selected">#e6e4df</color>
 </resources>

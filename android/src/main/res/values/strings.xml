@@ -51,6 +51,7 @@
 
     <!-- Wallet -->
     <string name="label_tokens">tokens</string>
+    <string name="label_read_only">Read only</string>
     <string name="label_more_tokens">more tokens</string>
     <string name="label_unnamed_token">(unnamed token)</string>
     <string name="label_tab_tokens">Tokens</string>
@@ -64,8 +65,10 @@
     <string name="button_display_currency">Display currency: %1$s</string>
     <string name="label_last_sync">synced %1$s</string>
     <string name="label_erg_price">1 ERG ≈</string>
-    <string name="label_total_balance">Total balance of all wallets</string>
-    <string name="check_show_balance_hero">Show total balance card on the wallets screen</string>
+    <string name="check_erg_price_on_chain">Read the ERG price from the ERG/SigUSD pool on chain. This works for USD only: with any other display currency the price comes from CoinGecko.</string>
+    <string name="check_token_prices_mobile_data">Update token prices on mobile data too. Token prices are read from the DEX pools on chain about once an hour, by default only on Wi-Fi.</string>
+    <string name="check_show_balance_hero">Show total balance card on the wallets screen (with two or more wallets)</string>
+    <string name="menu_hide_balances">Hide or show balances</string>
     <string name="label_fiat_amount">≈ %1$s</string>
     <string name="label_wallet_default">My wallet</string>
     <string name="label_readonly_wallet_default">My wallet (Read only)</string>
@@ -391,6 +394,7 @@
     <string name="button_dark_mode_day">Light</string>
     <string name="button_dark_mode_night">Dark</string>
     <string name="desc_token_settings">Token and NFT settings</string>
+    <string name="desc_token_verification_off">Ergo Wallet does not check whether a token is genuine. Anyone can create a token with any name, so compare the token ID with a source you trust before you rely on a name.</string>
     <string name="desc_token_verification">Ergo Wallet verifies token authenticity by using <a href="https://www.tokenjay.app">TokenJay</a>\'s services.
       You can set to use another service in\n\'Node and API connections\'.</string>
     <string name="desc_expert_settings">Expert settings</string>
