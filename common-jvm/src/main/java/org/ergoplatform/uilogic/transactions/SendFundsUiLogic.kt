@@ -2,9 +2,15 @@ package org.ergoplatform.uilogic.transactions
 
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.ergoplatform.*
+import org.ergoplatform.api.nameservice.NameResolution
+import org.ergoplatform.api.nameservice.NameServiceClient
+import org.ergoplatform.api.nameservice.NameServiceError
+import org.ergoplatform.api.nameservice.NameServiceException
 import org.ergoplatform.appkit.Address
 import org.ergoplatform.sdk.ErgoToken
 import org.ergoplatform.appkit.Parameters
@@ -30,6 +36,119 @@ abstract class SendFundsUiLogic : SubmitTransactionUiLogic(), FilterTokenListUiL
             field = value
             calcGrossAmount()
         }
+
+    /**
+     * What the name service said about [receiverAddress], when the user entered a name and not
+     * an address. See [checkReceiverName].
+     */
+    var receiverNameState: ReceiverNameState = ReceiverNameState.None
+        private set
+    private var resolveNameJob: Job? = null
+
+    sealed class ReceiverNameState {
+        object None : ReceiverNameState()
+        object Resolving : ReceiverNameState()
+        data class Resolved(val resolution: NameResolution) : ReceiverNameState()
+        data class Failed(val error: NameServiceError, val serviceName: String?) : ReceiverNameState()
+    }
+
+    /**
+     * The address the payment goes to: the one the name service gave for the name the user
+     * entered, or what the user entered
+     */
+    val receiverAddressToUse: String
+        get() = (receiverNameState as? ReceiverNameState.Resolved)?.resolution
+            ?.takeIf { it.entered == receiverAddress.trim() }?.address
+            ?: receiverAddress
+
+    /**
+     * To call when the receiver input changed. When a name service is set up and the input may
+     * be a name, the service is asked for its address after a short pause in typing.
+     * [notifyReceiverNameChanged] reports every change of [receiverNameState].
+     */
+    fun checkReceiverName(preferences: PreferencesProvider) {
+        val input = receiverAddress.trim()
+        val serviceUrl = preferences.prefNameServiceUrl
+
+        val current = receiverNameState
+        if (current is ReceiverNameState.Resolved && current.resolution.entered == input) return
+
+        resolveNameJob?.cancel()
+        if (serviceUrl.isBlank() || !NameServiceClient.couldBeName(input) || isValidErgoAddress(input)) {
+            if (current != ReceiverNameState.None) {
+                receiverNameState = ReceiverNameState.None
+                notifyReceiverNameChanged()
+            }
+            return
+        }
+
+        if (current != ReceiverNameState.Resolving) {
+            receiverNameState = ReceiverNameState.Resolving
+            notifyReceiverNameChanged()
+        }
+        resolveNameJob = coroutineScope.launch(Dispatchers.IO) {
+            delay(700) // the user may still be typing
+            val newState = try {
+                ReceiverNameState.Resolved(
+                    NameServiceClient.resolve(serviceUrl, input, isErgoMainNet) { isValidErgoAddress(it) }
+                )
+            } catch (e: NameServiceException) {
+                ReceiverNameState.Failed(e.error, e.serviceName)
+            } catch (t: Throwable) {
+                ReceiverNameState.Failed(NameServiceError.FAILED, null)
+            }
+            // the answer is dropped when the input changed meanwhile
+            if (isActive && receiverAddress.trim() == input) {
+                receiverNameState = newState
+                notifyReceiverNameChanged()
+            }
+        }
+    }
+
+    /**
+     * @return what to show below the receiver input about the entered name, and whether it is
+     *         an error. null when there is nothing to show.
+     */
+    fun getReceiverNameText(texts: StringProvider): Pair<String, Boolean>? {
+        return when (val state = receiverNameState) {
+            ReceiverNameState.None -> null
+            ReceiverNameState.Resolving -> Pair(texts.getString(STRING_LABEL_NAME_RESOLVING), false)
+            is ReceiverNameState.Resolved -> {
+                val resolution = state.resolution
+                // the service may spell the name differently than the user did
+                val spelledAs =
+                    if (resolution.name.equals(resolution.entered, ignoreCase = true)) ""
+                    else texts.getString(STRING_LABEL_NAME_RESOLVED_AS, resolution.name) + "\n"
+                Pair(
+                    resolution.address + "\n" + spelledAs +
+                            texts.getString(STRING_LABEL_NAME_RESOLVED_BY, resolution.serviceName),
+                    false
+                )
+            }
+            is ReceiverNameState.Failed -> {
+                val service = state.serviceName ?: texts.getString(STRING_LABEL_NAME_SERVICE)
+                Pair(
+                    when (state.error) {
+                        NameServiceError.NOT_CLAIMED, NameServiceError.INVALID_NAME ->
+                            texts.getString(STRING_ERROR_NAME_INVALID, service)
+                        NameServiceError.NOT_REGISTERED ->
+                            texts.getString(STRING_ERROR_NAME_NOT_REGISTERED, service)
+                        NameServiceError.EXPIRED -> texts.getString(STRING_ERROR_NAME_EXPIRED)
+                        NameServiceError.INSECURE, NameServiceError.UNREACHABLE,
+                        NameServiceError.MALFORMED, NameServiceError.UNSUPPORTED_VERSION ->
+                            texts.getString(STRING_ERROR_NAME_SERVICE_UNUSABLE)
+                        NameServiceError.WRONG_NETWORK ->
+                            texts.getString(STRING_ERROR_NAME_SERVICE_NETWORK, service)
+                        NameServiceError.UNRESOLVABLE, NameServiceError.RATE_LIMITED,
+                        NameServiceError.UNAVAILABLE, NameServiceError.FAILED ->
+                            texts.getString(STRING_ERROR_NAME_FAILED, service)
+                    },
+                    true
+                )
+            }
+        }
+    }
+
     var message: String = ""
     val maxMessageLength = 1000 // we allow only 1k characters to be sent - no pollution wanted
 
@@ -294,7 +413,7 @@ abstract class SendFundsUiLogic : SubmitTransactionUiLogic(), FilterTokenListUiL
     }
 
     fun checkCanMakePayment(preferences: PreferencesProvider): CheckCanPayResponse {
-        val receiverOk = isValidErgoAddress(receiverAddress)
+        val receiverOk = isValidErgoAddress(receiverAddressToUse)
         val amountOk = getActualAmountToSendNanoErgs() >= Parameters.MinChangeValue
         val tokensOk = tokensChosen.values.none { it.value <= 0 }
         val messageOk = getActualMessageToSend() == null || preferences.sendTxMessages
@@ -382,7 +501,7 @@ abstract class SendFundsUiLogic : SubmitTransactionUiLogic(), FilterTokenListUiL
         val serializedTx = withContext(Dispatchers.IO) {
             val derivedAddresses = getSigningDerivedAddresses()
             ErgoFacade.prepareSerializedErgoTx(
-                Address.create(receiverAddress),
+                Address.create(receiverAddressToUse),
                 getActualMessageToSend(),
                 getActualAmountToSendNanoErgs(),
                 tokensChosen.values.toList(),
@@ -532,6 +651,8 @@ abstract class SendFundsUiLogic : SubmitTransactionUiLogic(), FilterTokenListUiL
         }
     }
 
+    /** [receiverNameState] changed. May be called from a background thread. */
+    open fun notifyReceiverNameChanged() {}
     abstract fun notifyTokensChosenChanged()
     abstract fun notifyAmountsChanged()
     abstract fun notifyBalanceChanged()

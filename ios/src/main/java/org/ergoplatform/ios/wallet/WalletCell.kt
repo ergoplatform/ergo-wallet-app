@@ -211,23 +211,26 @@ class WalletCell : AbstractTableViewCell(WALLET_CELL) {
         readOnlyTag.isHidden = !wallet.isReadOnly()
 
         val ergoAmount = ErgoAmount(wallet.getBalanceForAllAddresses())
-        balanceLabel.text = if (hideBalances) "••••••" else ergoAmount.toStringGrouped()
-        balanceUnitLabel.isHidden = hideBalances
+        // Hidden balances keep their lines, so the card keeps its height and nothing moves
+        // when they are switched: only the numbers are masked
+        balanceLabel.text = if (hideBalances) HIDDEN_AMOUNT else ergoAmount.toStringGrouped()
 
         val nodeConnector = WalletStateSyncManager.getInstance()
         val ergoPrice = nodeConnector.fiatValue.value
         val stringProvider = IosStringProvider(textBundle)
-        fiatBalance.isHidden = hideBalances || ergoPrice == 0f
-        fiatBalance.text = formatFiatToString(
-            ergoPrice.toDouble() * ergoAmount.toDouble(),
-            nodeConnector.fiatCurrency, stringProvider
-        )
+        fiatBalance.isHidden = ergoPrice == 0f
+        fiatBalance.text =
+            if (hideBalances) HIDDEN_AMOUNT + " " + nodeConnector.fiatCurrency.uppercase()
+            else formatFiatToString(
+                ergoPrice.toDouble() * ergoAmount.toDouble(),
+                nodeConnector.fiatCurrency, stringProvider
+            )
 
         val unconfirmedErgs = wallet.getUnconfirmedBalanceForAllAddresses()
-        unconfirmedBalance.isHidden = hideBalances || unconfirmedErgs == 0L
+        unconfirmedBalance.isHidden = unconfirmedErgs == 0L
         unconfirmedBalance.text = textBundle.format(
             STRING_LABEL_ERG_AMOUNT,
-            ErgoAmount(unconfirmedErgs).toStringRoundToDecimals()
+            if (hideBalances) HIDDEN_AMOUNT else ErgoAmount(unconfirmedErgs).toStringRoundToDecimals()
         ) + " " + textBundle.get(STRING_LABEL_UNCONFIRMED)
 
         // a row of token icons, then how many more tokens there are

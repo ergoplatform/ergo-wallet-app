@@ -51,13 +51,16 @@ fun isValidErgoAddress(addressString: String): Boolean {
 }
 
 fun getDefaultExplorerApiUrl() =
-    if (isErgoMainNet) "https://api-p2p.ergoplatform.com/"
+    if (isErgoMainNet) RestApiErgoClient.defaultMainnetExplorerUrl + "/"
     else RestApiErgoClient.defaultTestnetExplorerUrl + "/"
 
 /**
- * The explorer that was the default up to 2.5.1, now the backup on mainnet
+ * The backup explorer on mainnet. It was the first choice in 2.5.3 and the test builds of
+ * 2.5.4, but it takes very long for lookups by token and often gives up on them, so the two
+ * changed places. The node default is still the p2p node: explorer and node then run on
+ * separate servers, and one of them failing does not take the other along.
  */
-fun getFormerDefaultExplorerApiUrl() = RestApiErgoClient.defaultMainnetExplorerUrl + "/"
+const val MAINNET_BACKUP_EXPLORER_API_URL = "https://api-p2p.ergoplatform.com/"
 
 fun getExplorerWebUrl() =
     if (isErgoMainNet) "https://explorer.ergoplatform.com/"

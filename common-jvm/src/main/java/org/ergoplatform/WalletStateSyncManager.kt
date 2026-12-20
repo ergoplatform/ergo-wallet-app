@@ -4,6 +4,7 @@ import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.ergoplatform.api.OkHttpSingleton
 import org.ergoplatform.api.coingecko.CoinGeckoApi
+import org.ergoplatform.api.coinpaprika.CoinPaprikaPriceApi
 import org.ergoplatform.api.dexpools.DexPoolPriceApi
 import org.ergoplatform.mosaik.MosaikNotificationSyncManager
 import org.ergoplatform.persistance.*
@@ -203,37 +204,54 @@ class WalletStateSyncManager {
         var fFiatValue = fiatValue.value
         if (fiatCurrency.isNotEmpty()) {
             LogUtils.logDebug(this.javaClass.simpleName, "Refresh fiat value")
-            try {
-                // On chain, from the ERG/SigUSD pool, when the user chose that. The pool gives
-                // a price in USD only: every other currency comes from CoinGecko, and so does
-                // USD when the pool could not be read.
-                val onChainPrice =
-                    if (preferences.ergPriceOnChain && isErgoMainNet
-                        && fiatCurrency.equals(FIAT_CURRENCY_DEFAULT, ignoreCase = true)
-                    ) try {
-                        DexPoolPriceApi(preferences.prefExplorerApiUrl).getErgPriceInUsd()
-                    } catch (t: Throwable) {
-                        LogUtils.logDebug(
-                            this.javaClass.simpleName, "ERG price from pool failed: " + t.message, t
-                        )
-                        null
-                    } else null
+            // CoinGecko by default. The ERG/USD oracle pool on chain is asked first when the
+            // user chose that, and otherwise steps in when CoinGecko does not answer. The
+            // oracle gives a price in USD only. CoinPaprika is the last resort, and for every
+            // other currency the only backup.
+            val oracleUsable = isErgoMainNet
+                    && fiatCurrency.equals(FIAT_CURRENCY_DEFAULT, ignoreCase = true)
+            val oracleFirst = oracleUsable && preferences.ergPriceOnChain
 
-                if (onChainPrice != null && onChainPrice > 0f) {
-                    fFiatValue = onChainPrice
-                } else {
-                    val currencyGetPrice =
-                        coinGeckoApi.currencyGetPrice(fiatCurrency).execute().body()
-                    fFiatValue = currencyGetPrice?.ergoPrice?.get(fiatCurrency) ?: 0f
+            val oraclePrice: () -> Float? = {
+                try {
+                    DexPoolPriceApi(preferences.prefExplorerApiUrl, preferences.prefNodeUrl)
+                        .getErgPriceInUsd()
+                } catch (t: Throwable) {
+                    LogUtils.logDebug(
+                        this.javaClass.simpleName, "ERG price from oracle pool failed: " + t.message, t
+                    )
+                    null
                 }
-            } catch (t: Throwable) {
-                LogUtils.logDebug(
-                    this.javaClass.simpleName,
-                    "refreshErgFiatValue error: " + t.message,
-                    t
-                )
-                // don't set to zero here, keep last value in case of connection error
             }
+            val coinGeckoPrice: () -> Float? = {
+                try {
+                    coinGeckoApi.currencyGetPrice(fiatCurrency).execute().body()
+                        ?.ergoPrice?.get(fiatCurrency)?.takeIf { it > 0f }
+                } catch (t: Throwable) {
+                    LogUtils.logDebug(
+                        this.javaClass.simpleName, "refreshErgFiatValue error: " + t.message, t
+                    )
+                    null
+                }
+            }
+
+            val coinPaprikaPrice: () -> Float? = {
+                try {
+                    CoinPaprikaPriceApi.getErgPrice(fiatCurrency)
+                } catch (t: Throwable) {
+                    LogUtils.logDebug(
+                        this.javaClass.simpleName, "ERG price from CoinPaprika failed: " + t.message, t
+                    )
+                    null
+                }
+            }
+
+            val firstTwo =
+                if (oracleFirst) oraclePrice() ?: coinGeckoPrice()
+                else coinGeckoPrice() ?: (if (oracleUsable) oraclePrice() else null)
+            val newValue = firstTwo ?: coinPaprikaPrice()
+            // the last value is kept when no source answered
+            if (newValue != null && newValue > 0f) fFiatValue = newValue
         } else {
             fFiatValue = 0f
         }

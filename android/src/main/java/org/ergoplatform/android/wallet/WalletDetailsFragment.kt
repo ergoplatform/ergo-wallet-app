@@ -61,6 +61,9 @@ import org.ergoplatform.uilogic.transactions.AddressTransactionWithTokens
 
 private const val NFT_GRID_COLUMNS = 3
 
+// rows of the token list shown before "Show all tokens"
+private const val TOKEN_LIST_LIMIT = 40
+
 class WalletDetailsFragment : Fragment(), AddressChooserCallback {
 
     private val walletDetailsViewModel: WalletDetailsViewModel by viewModels()
@@ -280,10 +283,16 @@ class WalletDetailsFragment : Fragment(), AddressChooserCallback {
                 val nftTokens = ArrayList<Pair<WalletToken, TokenInformation>>()
                 // rows and headlines of the NFT grid, to show or hide them with the chosen tab
                 val collectibleViews = ArrayList<View>()
+                // tokens left out of a long list until the user asks for all of them
+                var tokensNotShown = 0
                 tokensList.forEach { token ->
                     val knownTokenInfo = tokenInfoMap[token.tokenId!!]
                     if (knownTokenInfo != null && knownTokenInfo.thumbnailType != THUMBNAIL_TYPE_NONE) {
                         nftTokens.add(Pair(token, knownTokenInfo))
+                        return@forEach
+                    }
+                    if (!showAllTokens && tokensViewList.size >= TOKEN_LIST_LIMIT) {
+                        tokensNotShown++
                         return@forEach
                     }
 
@@ -410,6 +419,24 @@ class WalletDetailsFragment : Fragment(), AddressChooserCallback {
                         setPadding(tileMargin, tileMargin * 5, tileMargin, tileMargin * 5)
                     })
                 }
+                // a wallet with hundreds of tokens would make this page endless: the list stops
+                // after TOKEN_LIST_LIMIT rows and continues on request
+                if (tokensNotShown > 0 && !collectiblesTab) {
+                    addView(TextView(requireContext()).apply {
+                        text = getString(
+                            R.string.label_show_all_tokens,
+                            (tokensViewList.size + tokensNotShown).toString()
+                        )
+                        setTextColor(ContextCompat.getColor(context, R.color.primary))
+                        textSize = 15f
+                        gravity = Gravity.CENTER
+                        setPadding(tileMargin, tileMargin * 3, tileMargin, tileMargin * 3)
+                        setOnClickListener {
+                            showAllTokens = true
+                            onDataChanged()
+                        }
+                    })
+                }
                 addView(buildTokenTabs(collectiblesTab), 0)
 
                 // with NFT content downloads turned on in the settings, missing pictures are loaded
@@ -463,6 +490,9 @@ class WalletDetailsFragment : Fragment(), AddressChooserCallback {
 
     // tab chosen in the token list: collectibles (NFTs) or tokens, null until the user chose one
     private var showCollectibles: Boolean? = null
+
+    // true when the user asked for the whole token list, see TOKEN_LIST_LIMIT
+    private var showAllTokens = false
 
     /**
      * Two pill shaped tabs on top of the token list

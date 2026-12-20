@@ -38,6 +38,10 @@ class SendFundsViewModel : SubmitTransactionViewModel() {
     private val _tokensChosenLiveData = MutableLiveData<List<String>>()
     val tokensChosenLiveData: LiveData<List<String>> = _tokensChosenLiveData
 
+    // posted whenever the name service state of the receiver input changes, see uiLogic.receiverNameState
+    private val _receiverNameChanged = MutableLiveData<Long>()
+    val receiverNameChanged: LiveData<Long> = _receiverNameChanged
+
     private val _errorMessageLiveData = SingleLiveEvent<String>()
     val errorMessageLiveData: LiveData<String> = _errorMessageLiveData
 
@@ -78,6 +82,10 @@ class SendFundsViewModel : SubmitTransactionViewModel() {
 
         override fun onNotifySuggestedFees() {
             _suggestedFeeData.postValue(uiLogic.suggestedFeeItems)
+        }
+
+        override fun notifyReceiverNameChanged() {
+            _receiverNameChanged.postValue(System.currentTimeMillis())
         }
 
         override fun notifyTokensChosenChanged() {

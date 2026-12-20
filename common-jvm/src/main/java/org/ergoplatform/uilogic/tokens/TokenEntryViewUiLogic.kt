@@ -46,13 +46,15 @@ abstract class TokenEntryViewUiLogic(
         val price = if (!singularToken) {
             val walletSyncManager = WalletStateSyncManager.getInstance()
             val tokenPrice = walletSyncManager.getTokenPrice(tokenId)
+            // the source of the price is named on the token's own page, a list row is too
+            // narrow for it
             tokenPrice?.let {
                 formatTokenPriceToString(
                     balanceAmount,
                     it.ergValue,
                     walletSyncManager,
                     textProvider
-                ) + " [${it.priceSource}]"
+                )
             }
         } else null
         setDisplayedPrice(price)

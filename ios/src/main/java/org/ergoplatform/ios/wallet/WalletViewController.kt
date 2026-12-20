@@ -512,7 +512,7 @@ class WalletViewController : CoroutineViewController() {
             heroCard.isHidden = !showHero
             totalBalance = ErgoAmount(wallets.sumOf { it.getBalanceForAllAddresses() })
             totalBalanceLabel.text =
-                if (prefs.hideBalances) "••••••"
+                if (prefs.hideBalances) HIDDEN_AMOUNT
                 else totalBalance.toStringGrouped()
             refreshFiatValue()
             if (!showHero) return HERO_MARGIN
@@ -540,8 +540,11 @@ class WalletViewController : CoroutineViewController() {
                 if (ergoPrice == 0f) " " // needs to be a blank, iOS handles empty like hidden
                 else stringProvider.getString(STRING_LABEL_ERG_PRICE) + " " +
                         formatFiatToString(ergoPrice.toDouble(), nodeConnector.fiatCurrency, stringProvider)
+            // hidden balances keep the line, with the number masked
             totalFiatLabel.text =
-                if (ergoPrice == 0f || getAppDelegate().prefs.hideBalances) " "
+                if (ergoPrice == 0f) " "
+                else if (getAppDelegate().prefs.hideBalances)
+                    "≈ " + HIDDEN_AMOUNT + " " + nodeConnector.fiatCurrency.uppercase()
                 else "≈ " + formatFiatToString(
                     ergoPrice.toDouble() * totalBalance.toDouble(), nodeConnector.fiatCurrency, stringProvider
                 )

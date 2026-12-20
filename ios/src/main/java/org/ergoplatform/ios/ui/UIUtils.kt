@@ -71,6 +71,9 @@ const val IMAGE_DISCOVER = "safari"
 const val IMAGE_CHEVRON_RIGHT = "chevron.right"
 const val IMAGE_SHOW_BALANCES = "eye"
 const val IMAGE_HIDE_BALANCES = "eye.slash"
+
+// shown in place of a number while balances are hidden
+const val HIDDEN_AMOUNT = "\u2022\u2022\u2022\u2022\u2022\u2022"
 const val IMAGE_ARROW_RIGHT = "arrow.right"
 const val IMAGE_STAR_OUTLINED = "star"
 const val IMAGE_STAR_FILLED = "star.fill"
@@ -95,7 +98,10 @@ fun appHeadlineFont(size: Double): UIFont =
 
 // See https://developer.apple.com/design/human-interface-guidelines/ios/visual-design/color/#system-colors
 // Brand orange of ergoplatform.org (#ff5e18). Errors keep using UIColor.systemRed()
-val uiColorErgo get() = UIColor(1.0, 0.369, 0.094, 1.0)
+// One instance for the life of the app, like the other brand colors below. A color made anew
+// for every use is released as soon as nothing refers to it, and with it the CGColor a layer
+// was just about to get from it (uiColorErgo.cgColor): that crashed at start now and then.
+val uiColorErgo: UIColor by lazy { UIColor(1.0, 0.369, 0.094, 1.0) }
 // Brand color for text: the orange is too light to read on a white background, so light mode
 // uses the darker ember shade (#b93a00) and dark mode the lighter one (#ff8a55), as on ergoplatform.org
 val uiColorErgoText: UIColor by lazy {
@@ -110,7 +116,7 @@ val uiColorErgoText: UIColor by lazy {
 val uiColorOutline: UIColor get() = UIColor.systemGray3()
 const val OUTLINE_CORNER_RADIUS = 12.0
 // text and icons on top of a uiColorErgo fill
-val uiColorOnErgo get() = UIColor(0.067, 0.067, 0.067, 1.0)
+val uiColorOnErgo: UIColor by lazy { UIColor(0.067, 0.067, 0.067, 1.0) }
 val ergoLogoImage get() = UIImage.getImage("ergologo")
 val ergoLogoFilledImage get() = UIImage.getImage("ergologofilled")
 val tokenLogoImage get() = UIImage.getImage("tokenlogo")

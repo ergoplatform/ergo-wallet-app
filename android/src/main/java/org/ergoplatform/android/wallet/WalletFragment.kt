@@ -35,7 +35,9 @@ import org.ergoplatform.android.tokens.getBundledTokenIcon
 import org.ergoplatform.android.tokens.inflateAndBindTokenView
 import org.ergoplatform.android.tokens.setTokenPrice
 import org.ergoplatform.android.ui.AndroidStringProvider
+import org.ergoplatform.android.ui.hiddenAmountPlaceholder
 import org.ergoplatform.android.ui.navigateSafe
+import org.ergoplatform.android.ui.setAmountBlurred
 import org.ergoplatform.persistance.Wallet
 import org.ergoplatform.persistance.WalletConfig
 import org.ergoplatform.tokens.WALLET_CARD_TOKEN_ICONS
@@ -205,20 +207,26 @@ class WalletFragment : Fragment(), WalletChooserCallback {
 
         val hideBalances = prefs.hideBalances
         val totalBalance = ErgoAmount(lastWalletList.sumOf { it.getBalanceForAllAddresses() })
+        // Hidden balances keep their lines, so nothing moves when they are switched: the
+        // amounts are blurred (see setAmountBlurred)
         binding.totalBalance.text =
-            if (hideBalances) "••••••"
+            if (hideBalances) hiddenAmountPlaceholder
             else totalBalance.toStringGrouped()
+        binding.totalBalance.setAmountBlurred(hideBalances)
 
         val nodeConnector = WalletStateSyncManager.getInstance()
-        if (hideBalances || !nodeConnector.hasFiatValue) {
+        if (!nodeConnector.hasFiatValue) {
             binding.totalFiat.visibility = View.GONE
         } else {
             binding.totalFiat.visibility = View.VISIBLE
-            binding.totalFiat.text = "≈ " + formatFiatToString(
-                nodeConnector.fiatValue.value * totalBalance.toDouble(),
-                nodeConnector.fiatCurrency,
-                AndroidStringProvider(requireContext())
-            )
+            binding.totalFiat.text =
+                if (hideBalances) "≈ " + hiddenAmountPlaceholder + " " + nodeConnector.fiatCurrency.uppercase()
+                else "≈ " + formatFiatToString(
+                    nodeConnector.fiatValue.value * totalBalance.toDouble(),
+                    nodeConnector.fiatCurrency,
+                    AndroidStringProvider(requireContext())
+                )
+            binding.totalFiat.setAmountBlurred(hideBalances)
         }
     }
 
@@ -375,10 +383,13 @@ class WalletViewHolder(val binding: CardWalletBinding) : RecyclerView.ViewHolder
 
         // balance, with the currency smaller and greyed
         val walletBalance = ErgoAmount(wallet.getBalanceForAllAddresses())
-        if (hideBalances) {
-            binding.walletBalance.text = "••••••"
-        } else {
-            val amount = walletBalance.toStringGrouped()
+        // hidden balances keep their lines and are blurred, so the cards keep their height
+        binding.walletBalance.setAmountBlurred(hideBalances)
+        binding.walletFiat.setAmountBlurred(hideBalances)
+        binding.walletUnconfirmed.setAmountBlurred(hideBalances)
+        run {
+            val amount =
+                if (hideBalances) hiddenAmountPlaceholder else walletBalance.toStringGrouped()
             val text = SpannableString("$amount ERG")
             text.setSpan(RelativeSizeSpan(0.75f), amount.length, text.length, 0)
             text.setSpan(
@@ -389,24 +400,27 @@ class WalletViewHolder(val binding: CardWalletBinding) : RecyclerView.ViewHolder
         }
 
         val nodeConnector = WalletStateSyncManager.getInstance()
-        if (hideBalances || !nodeConnector.hasFiatValue) {
+        if (!nodeConnector.hasFiatValue) {
             binding.walletFiat.visibility = View.GONE
         } else {
             binding.walletFiat.visibility = View.VISIBLE
-            binding.walletFiat.text = formatFiatToString(
-                nodeConnector.fiatValue.value * walletBalance.toDouble(),
-                nodeConnector.fiatCurrency,
-                AndroidStringProvider(context)
-            )
+            binding.walletFiat.text =
+                if (hideBalances) hiddenAmountPlaceholder + " " + nodeConnector.fiatCurrency.uppercase()
+                else formatFiatToString(
+                    nodeConnector.fiatValue.value * walletBalance.toDouble(),
+                    nodeConnector.fiatCurrency,
+                    AndroidStringProvider(context)
+                )
         }
 
         val unconfirmed = wallet.getUnconfirmedBalanceForAllAddresses()
-        if (hideBalances || unconfirmed == 0L) {
+        if (unconfirmed == 0L) {
             binding.walletUnconfirmed.visibility = View.GONE
         } else {
             binding.walletUnconfirmed.visibility = View.VISIBLE
             binding.walletUnconfirmed.text = context.getString(
-                R.string.label_erg_amount, ErgoAmount(unconfirmed).toStringRoundToDecimals()
+                R.string.label_erg_amount,
+                if (hideBalances) hiddenAmountPlaceholder else ErgoAmount(unconfirmed).toStringRoundToDecimals()
             ) + " " + context.getString(R.string.label_unconfirmed)
         }
 

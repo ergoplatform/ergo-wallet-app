@@ -96,6 +96,8 @@
             style="@style/TextAppearance.App.Body1"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:maxWidth="150dp"
             android:maxLines="1"
             android:textStyle="bold"
             tools:text="1230000" />
@@ -106,6 +108,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:ellipsize="end"
+            android:maxWidth="150dp"
             android:maxLines="1"
             android:textColor="@color/darkgrey"
             tools:text="904.2 ERG" />

@@ -48,6 +48,8 @@ fun ColumnScope.ConnectionSettingsLayout(
         remember { mutableStateOf(TextFieldValue(preferences.prefTokenVerificationUrl)) }
     val ipfsGatewayUrl =
         remember { mutableStateOf(TextFieldValue(preferences.prefIpfsGatewayUrl)) }
+    val nameServiceUrl =
+        remember { mutableStateOf(TextFieldValue(preferences.prefNameServiceUrl)) }
     val preferNodeExplorerApi =
         remember { mutableStateOf(preferences.isPreferNodeExplorer) }
 
@@ -58,6 +60,7 @@ fun ColumnScope.ConnectionSettingsLayout(
         preferences.prefNodeFallbackUrl = nodeFallbackUrl.value.text
         preferences.prefIpfsGatewayUrl = ipfsGatewayUrl.value.text
         preferences.prefTokenVerificationUrl = tokenVerificationUrl.value.text
+        preferences.prefNameServiceUrl = nameServiceUrl.value.text
         preferences.isPreferNodeExplorer = preferNodeExplorerApi.value
 
         // reset api service of NodeConnector to load new settings
@@ -145,11 +148,21 @@ fun ColumnScope.ConnectionSettingsLayout(
     if (TOKEN_VERIFICATION_ENABLED)
         ConnectionTextField(tokenVerificationUrl, stringProvider, STRING_LABEL_TOKEN_VERIFICATION_URL)
 
+    ConnectionTextField(ipfsGatewayUrl, stringProvider, STRING_LABEL_IPFS_HTTP_GATEWAY)
+
+    // optional: resolves names to addresses on the send screen, see NameServiceClient
     ConnectionTextField(
-        ipfsGatewayUrl,
+        nameServiceUrl,
         stringProvider,
-        STRING_LABEL_IPFS_HTTP_GATEWAY,
-        applySettings
+        STRING_LABEL_NAME_SERVICE_URL,
+        applySettings,
+        bottomPadding = defaultPadding / 4
+    )
+    Text(
+        remember { stringProvider.getString(STRING_DESC_NAME_SERVICE) },
+        Modifier.padding(bottom = defaultPadding),
+        style = labelStyle(LabelStyle.BODY2),
+        color = foregroundColor(ForegroundColor.SECONDARY)
     )
 
     Row(Modifier.align(Alignment.End)) {
@@ -164,6 +177,7 @@ fun ColumnScope.ConnectionSettingsLayout(
                     TextFieldValue(preferences.defaultTokenVerificationUrl)
                 ipfsGatewayUrl.value =
                     TextFieldValue(preferences.defaultIpfsGatewayUrl)
+                nameServiceUrl.value = TextFieldValue("")
                 preferNodeExplorerApi.value = false
             },
             colors = secondaryButtonColors(),

@@ -36,12 +36,21 @@ const val N2T_POOL_TEMPLATE_HASH =
     "2dcc7830afe8f355b945850c60ff2b41fdb3e8ade07fde0a7c8a3ec498e8c3f6"
 
 /**
- * NFT of the ERG/SigUSD pool, the largest pool against a stablecoin. Gives the price of ERG in USD.
+ * NFT of the ERG/USD oracle pool. Its box carries the rate the oracle operators agreed on
+ * (register R4: nanoERG for one USD), posted about every 12 minutes from several price services.
+ * It is the rate the SigmaUSD bank works with.
+ *
+ * The ERG/SigUSD pool of the DEX was used for this before. It is a market of its own and its
+ * price can be a few percent off (2.6 % when this was written, the oracle 0.5 %).
  */
-const val ERG_SIGUSD_POOL_NFT =
-    "9916d75132593c8b07fe18bd8d583bda1652eed7565cf41a4738ddd90fc992ec"
-const val SIGUSD_TOKEN_ID =
-    "03faf2cb329f2e90d6d23b58d91bbb6c046aa143261cc21f52fbe2824bfcbf04"
+const val ERG_USD_ORACLE_POOL_NFT =
+    "011d3364de07e5a26f0c4eef0852cddb387039a921b7154ef3cab22c6eda887f"
+
+/**
+ * An oracle rate older than this many blocks (about a day) is not used: the oracle pool has
+ * stopped then, and a price from yesterday is no price.
+ */
+const val ORACLE_RATE_MAX_AGE_BLOCKS = 720
 
 /**
  * Pools holding less ERG than this are ignored: a few trades move their price a lot, and anyone
@@ -70,6 +79,56 @@ class PoolBox {
 
     @SerializedName("assets")
     var assets: List<PoolAsset>? = null
+
+    @SerializedName("settlementHeight")
+    var settlementHeight: Int = 0
+
+    @SerializedName("additionalRegisters")
+    var additionalRegisters: Map<String, BoxRegister>? = null
+}
+
+class BoxRegister {
+    @SerializedName("sigmaType")
+    var sigmaType: String? = null
+
+    @SerializedName("renderedValue")
+    var renderedValue: String? = null
+}
+
+class NetworkState {
+    @SerializedName("height")
+    var height: Int = 0
+}
+
+// the node's own answers, which differ from the explorer's
+class NodeBox {
+    @SerializedName("assets")
+    var assets: List<PoolAsset>? = null
+
+    @SerializedName("inclusionHeight")
+    var inclusionHeight: Int = 0
+
+    /** register name to its serialized value in hex */
+    @SerializedName("additionalRegisters")
+    var additionalRegisters: Map<String, String>? = null
+}
+
+class NodeInfo {
+    @SerializedName("fullHeight")
+    var fullHeight: Int? = null
+}
+
+interface OracleNodeApi {
+    // needs a node with the extra index, which the public nodes have
+    @GET("blockchain/box/unspent/byTokenId/{tokenId}")
+    fun getUnspentBoxesByTokenId(
+        @Path("tokenId") tokenId: String,
+        @Query("offset") offset: Int,
+        @Query("limit") limit: Int
+    ): Call<List<NodeBox>>
+
+    @GET("info")
+    fun getInfo(): Call<NodeInfo>
 }
 
 class PoolAsset {
@@ -99,9 +158,16 @@ interface DexPoolExplorerApi {
         @Path("tokenId") tokenId: String,
         @Query("limit") limit: Int
     ): Call<PoolBoxList>
+
+    @GET("api/v1/networkState")
+    fun getNetworkState(): Call<NetworkState>
 }
 
-class DexPoolPriceApi(explorerApiUrl: String) {
+/**
+ * @param nodeApiUrl the node is asked first for the oracle pool box: it answers in under a
+ *                   second, where the explorers take ten seconds or more for that lookup
+ */
+class DexPoolPriceApi(explorerApiUrl: String, private val nodeApiUrl: String? = null) {
     private val api: DexPoolExplorerApi
 
     init {
@@ -159,21 +225,57 @@ class DexPoolPriceApi(explorerApiUrl: String) {
     }
 
     /**
-     * @return price of one ERG in USD as given by the ERG/SigUSD pool, null if the pool was not found
+     * @return price of one ERG in USD as given by the ERG/USD oracle pool. null if its box was
+     *         not found, does not hold a usable rate or was not updated for about a day.
      * @throws Exception when the explorer could not be asked
      */
     fun getErgPriceInUsd(): Float? {
-        val response = api.getUnspentBoxesByTokenId(ERG_SIGUSD_POOL_NFT, 5).execute()
+        try {
+            getErgPriceInUsdFromNode()?.let { return it }
+        } catch (t: Throwable) {
+            // a node without the index, or one that does not answer: the explorer is asked
+        }
+
+        val response = api.getUnspentBoxesByTokenId(ERG_USD_ORACLE_POOL_NFT, 5).execute()
         if (!response.isSuccessful) throw IllegalStateException("Explorer: " + response.code())
-        val pool = response.body()?.items?.firstOrNull { box ->
-            val assets = box.assets
-            assets != null && assets.size == 3 && assets[0].tokenId == ERG_SIGUSD_POOL_NFT
-                    && assets[2].tokenId == SIGUSD_TOKEN_ID && box.value > 0
+        val oracleBox = response.body()?.items?.firstOrNull { box ->
+            box.assets?.firstOrNull()?.let { it.tokenId == ERG_USD_ORACLE_POOL_NFT && it.amount == 1L } == true
         } ?: return null
-        val sigUsd = pool.assets!![2]
-        // SigUSD has two decimals, which is what the explorer reports. It is not taken for
-        // granted that the field is there.
-        return tokensPerErg(sigUsd.amount, sigUsd.decimals ?: 2, pool.value).toFloat()
+
+        val rate = oracleBox.additionalRegisters?.get("R4")
+            ?.takeIf { it.sigmaType == "SLong" }?.renderedValue?.toLongOrNull()
+        val price = oraclePriceOfRate(rate) ?: return null
+
+        val stateResponse = api.getNetworkState().execute()
+        if (!stateResponse.isSuccessful) throw IllegalStateException("Explorer: " + stateResponse.code())
+        val height = stateResponse.body()?.height ?: 0
+        if (!isOracleRateFresh(oracleBox.settlementHeight, height)) return null
+
+        return price
+    }
+
+    private fun getErgPriceInUsdFromNode(): Float? {
+        val url = nodeApiUrl?.takeIf { it.isNotBlank() } ?: return null
+        val nodeApi = Retrofit.Builder()
+            .baseUrl(url)
+            .addConverterFactory(GsonConverterFactory.create())
+            .client(
+                OkHttpSingleton.getInstance().newBuilder()
+                    .connectTimeout(5, TimeUnit.SECONDS)
+                    .readTimeout(8, TimeUnit.SECONDS)
+                    .build()
+            )
+            .build()
+            .create(OracleNodeApi::class.java)
+
+        val oracleBox = nodeApi.getUnspentBoxesByTokenId(ERG_USD_ORACLE_POOL_NFT, 0, 5).execute()
+            .body()?.firstOrNull { box ->
+                box.assets?.firstOrNull()?.let { it.tokenId == ERG_USD_ORACLE_POOL_NFT && it.amount == 1L } == true
+            } ?: return null
+        val price = oraclePriceOfRate(decodeSigmaLong(oracleBox.additionalRegisters?.get("R4")))
+            ?: return null
+        val height = nodeApi.getInfo().execute().body()?.fullHeight ?: 0
+        return if (isOracleRateFresh(oracleBox.inclusionHeight, height)) price else null
     }
 
     /**
@@ -182,4 +284,43 @@ class DexPoolPriceApi(explorerApiUrl: String) {
     private fun tokensPerErg(tokenReserve: Long, tokenDecimals: Int, nanoErgReserve: Long): BigDecimal =
         BigDecimal(tokenReserve).movePointRight(NANOERG_DECIMALS - tokenDecimals)
             .divide(BigDecimal(nanoErgReserve), 20, RoundingMode.HALF_UP)
+}
+
+/**
+ * @param nanoErgPerUsd rate of the oracle pool box
+ * @return price of one ERG in USD, null for a rate that can't be right
+ */
+fun oraclePriceOfRate(nanoErgPerUsd: Long?): Float? {
+    if (nanoErgPerUsd == null || nanoErgPerUsd <= 0) return null
+    val price = BigDecimal(1000L * 1000L * 1000L)
+        .divide(BigDecimal(nanoErgPerUsd), 10, RoundingMode.HALF_UP).toFloat()
+    // one ERG between a hundredth of a cent and a million dollars
+    return if (price > 0.0001f && price < 1000000f) price else null
+}
+
+fun isOracleRateFresh(boxSettlementHeight: Int, currentHeight: Int): Boolean =
+    boxSettlementHeight > 0 && currentHeight > 0
+            && currentHeight - boxSettlementHeight <= ORACLE_RATE_MAX_AGE_BLOCKS
+
+/**
+ * @param hex a serialized register value as the node gives it
+ * @return its value when it is a Long (type byte 05, then the number as zigzag VLQ), else null
+ */
+fun decodeSigmaLong(hex: String?): Long? {
+    if (hex == null || hex.length < 4 || hex.length > 22 || hex.length % 2 != 0 || !hex.startsWith("05"))
+        return null
+    var result = 0L
+    var shift = 0
+    var position = 2
+    while (position < hex.length) {
+        val byte = hex.substring(position, position + 2).toIntOrNull(16) ?: return null
+        result = result or ((byte and 0x7f).toLong() shl shift)
+        position += 2
+        if (byte and 0x80 == 0) {
+            // nothing may follow the last byte of the number
+            return if (position == hex.length) (result ushr 1) xor -(result and 1L) else null
+        }
+        shift += 7
+    }
+    return null
 }
