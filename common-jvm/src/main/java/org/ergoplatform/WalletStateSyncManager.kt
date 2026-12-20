@@ -4,6 +4,7 @@ import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.ergoplatform.api.OkHttpSingleton
 import org.ergoplatform.api.coingecko.CoinGeckoApi
+import org.ergoplatform.api.coinpaprika.CoinPaprikaPriceApi
 import org.ergoplatform.api.dexpools.DexPoolPriceApi
 import org.ergoplatform.mosaik.MosaikNotificationSyncManager
 import org.ergoplatform.persistance.*
@@ -205,7 +206,8 @@ class WalletStateSyncManager {
             LogUtils.logDebug(this.javaClass.simpleName, "Refresh fiat value")
             // CoinGecko by default. The ERG/USD oracle pool on chain is asked first when the
             // user chose that, and otherwise steps in when CoinGecko does not answer. The
-            // oracle gives a price in USD only: every other currency depends on CoinGecko.
+            // oracle gives a price in USD only. CoinPaprika is the last resort, and for every
+            // other currency the only backup.
             val oracleUsable = isErgoMainNet
                     && fiatCurrency.equals(FIAT_CURRENCY_DEFAULT, ignoreCase = true)
             val oracleFirst = oracleUsable && preferences.ergPriceOnChain
@@ -233,9 +235,21 @@ class WalletStateSyncManager {
                 }
             }
 
-            val newValue =
+            val coinPaprikaPrice: () -> Float? = {
+                try {
+                    CoinPaprikaPriceApi.getErgPrice(fiatCurrency)
+                } catch (t: Throwable) {
+                    LogUtils.logDebug(
+                        this.javaClass.simpleName, "ERG price from CoinPaprika failed: " + t.message, t
+                    )
+                    null
+                }
+            }
+
+            val firstTwo =
                 if (oracleFirst) oraclePrice() ?: coinGeckoPrice()
                 else coinGeckoPrice() ?: (if (oracleUsable) oraclePrice() else null)
+            val newValue = firstTwo ?: coinPaprikaPrice()
             // the last value is kept when no source answered
             if (newValue != null && newValue > 0f) fFiatValue = newValue
         } else {

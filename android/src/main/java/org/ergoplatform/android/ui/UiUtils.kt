@@ -18,6 +18,7 @@ import android.text.method.LinkMovementMethod
 import android.util.Log
 import android.util.TypedValue
 import android.view.View
+import android.view.ViewParent
 import android.view.inputmethod.InputMethodManager
 import android.widget.ImageView
 import android.widget.TextView
@@ -55,9 +56,9 @@ fun View.keepClearOfNavigationBar() {
         val navigationBar = ViewCompat.getRootWindowInsets(this)
             ?.getInsets(WindowInsetsCompat.Type.navigationBars())?.bottom ?: 0
         var roomMadeByParents = 0
-        var ancestor = parent
-        while (ancestor is View) {
-            roomMadeByParents += ancestor.paddingBottom
+        var ancestor: ViewParent? = parent
+        while (ancestor != null) {
+            if (ancestor is View) roomMadeByParents += (ancestor as View).paddingBottom
             ancestor = ancestor.parent
         }
         val wanted = ownPadding + (navigationBar - roomMadeByParents).coerceAtLeast(0)

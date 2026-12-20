@@ -1,7 +1,7 @@
 package org.ergoplatform.persistance
 
 import org.ergoplatform.getDefaultExplorerApiUrl
-import org.ergoplatform.getFormerDefaultExplorerApiUrl
+import org.ergoplatform.MAINNET_BACKUP_EXPLORER_API_URL
 import org.ergoplatform.isErgoMainNet
 
 const val NAME_SHAREDPREFS = "ergowallet"
@@ -14,6 +14,7 @@ const val KEY_EXPLORER_API_URL = "explorerApiUrl"
 const val KEY_PREFER_NODE_EXPLORER = "preferNodeExplorerApi"
 const val KEY_IPFS_GATEWAY_URL = "ipfsGatewayUrl"
 const val KEY_NAME_SERVICE_URL = "nameServiceUrl"
+const val KEY_EXPLORER_ORDER_MIGRATED = "explorerOrderMigrated"
 const val KEY_TOKEN_VERIFY_URL = "tokenVerificationUrl"
 const val KEY_DOWNLOAD_NFT_CONTENT = "downloadNftContent"
 const val KEY_SEND_TX_MESSAGES = "sendTxMessages"
@@ -96,17 +97,40 @@ abstract class PreferencesProvider {
 
     /**
      * Second explorer and node, used when the first ones don't answer (see ApiFailover).
-     * On mainnet these are the explorer and node that were the defaults up to 2.5.1.
      * There are no defaults on testnet; an empty value means there is no backup.
      */
     fun getDefaultExplorerApiFallbackUrl() =
-        if (isErgoMainNet) getFormerDefaultExplorerApiUrl() else ""
+        if (isErgoMainNet) MAINNET_BACKUP_EXPLORER_API_URL else ""
+
+    /**
+     * 2.5.3 and the test builds of 2.5.4 had the two mainnet explorers the other way round.
+     * An install that saved exactly that order moves to the new one, once. Anything the user
+     * set differently stays, and so does that order when the user sets it again later.
+     */
+    private fun migrateExplorerOrder() {
+        if (!isErgoMainNet || getBoolean(KEY_EXPLORER_ORDER_MIGRATED, false)) return
+        val savedPrimary = getString(KEY_EXPLORER_API_URL, "")
+        val savedBackup = getString(KEY_EXPLORER_API_FALLBACK_URL, "")
+        if (savedPrimary == MAINNET_BACKUP_EXPLORER_API_URL
+            && (savedBackup.isEmpty() || savedBackup == getDefaultExplorerApiUrl())
+        ) {
+            saveString(KEY_EXPLORER_API_URL, getDefaultExplorerApiUrl())
+            saveString(KEY_EXPLORER_API_FALLBACK_URL, MAINNET_BACKUP_EXPLORER_API_URL)
+        } else if (savedPrimary.isEmpty() && savedBackup == getDefaultExplorerApiUrl()) {
+            // only the backup was saved, and it is the new first choice
+            saveString(KEY_EXPLORER_API_FALLBACK_URL, MAINNET_BACKUP_EXPLORER_API_URL)
+        }
+        saveBoolean(KEY_EXPLORER_ORDER_MIGRATED, true)
+    }
 
     fun getDefaultNodeFallbackUrl() =
         if (isErgoMainNet) "http://159.65.11.55:9053/" else ""
 
     var prefExplorerApiFallbackUrl: String
-        get() = getString(KEY_EXPLORER_API_FALLBACK_URL, getDefaultExplorerApiFallbackUrl())
+        get() {
+            migrateExplorerOrder()
+            return getString(KEY_EXPLORER_API_FALLBACK_URL, getDefaultExplorerApiFallbackUrl())
+        }
         set(value) = saveString(KEY_EXPLORER_API_FALLBACK_URL, normalizeFallbackUrl(value))
 
     var prefNodeFallbackUrl: String
@@ -119,7 +143,10 @@ abstract class PreferencesProvider {
     }
 
     var prefExplorerApiUrl: String
-        get() = getString(KEY_EXPLORER_API_URL, getDefaultExplorerApiUrl())
+        get() {
+            migrateExplorerOrder()
+            return getString(KEY_EXPLORER_API_URL, getDefaultExplorerApiUrl())
+        }
         set(value) {
             var savedExplorerApiUrl = value
             if (savedExplorerApiUrl.isEmpty()) {
