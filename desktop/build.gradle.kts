@@ -64,7 +64,7 @@ compose.desktop {
     }
 }
 
-project.version = "2.5.3"
+project.version = "2.5.4"
 
 tasks {
     processResources {
