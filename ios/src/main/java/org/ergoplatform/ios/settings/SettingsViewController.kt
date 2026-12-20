@@ -85,6 +85,23 @@ class SettingsViewController : CoroutineViewController() {
         // App Lock settings
         val appLockSettingsContainer = buildAppLockSettings(texts, preferences)
 
+        // Where prices come from
+        val ergPriceOnChainSwitch = UiSwitchWithLabel(texts.get(STRING_CHECK_ERG_PRICE_ON_CHAIN)).apply {
+            switch.isOn = preferences.ergPriceOnChain
+            switch.addOnValueChangedListener {
+                preferences.ergPriceOnChain = switch.isOn
+                // the price is read from the new source with the next refresh
+                WalletStateSyncManager.getInstance().invalidateCache()
+            }
+        }
+        val tokenPricesMobileDataSwitch =
+            UiSwitchWithLabel(texts.get(STRING_CHECK_TOKEN_PRICES_MOBILE_DATA)).apply {
+                switch.isOn = preferences.tokenPricesOnMobileData
+                switch.addOnValueChangedListener {
+                    preferences.tokenPricesOnMobileData = switch.isOn
+                }
+            }
+
         // Card with the total balance on the wallets screen
         val balanceHeroSwitch = UiSwitchWithLabel(texts.get(STRING_CHECK_SHOW_BALANCE_HERO)).apply {
             switch.isOn = preferences.showBalanceHero
@@ -106,6 +123,8 @@ class SettingsViewController : CoroutineViewController() {
                     moreInfo,
                     createHorizontalSeparator(),
                     fiatCurrencyContainer,
+                    ergPriceOnChainSwitch,
+                    tokenPricesMobileDataSwitch,
                     createHorizontalSeparator(),
                     nftSettingsContainer,
                     createHorizontalSeparator(),

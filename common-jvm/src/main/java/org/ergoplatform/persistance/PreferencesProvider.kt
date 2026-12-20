@@ -26,6 +26,9 @@ const val KEY_SHOW_BALANCE_HERO = "showBalanceHero"
 const val KEY_EXPLORER_API_FALLBACK_URL = "explorerApiFallbackUrl"
 const val KEY_NODE_FALLBACK_URL = "nodeFallbackUrl"
 const val KEY_BALANCE_SYNC_INTERVAL = "balanceCheckInterval"
+const val KEY_ERG_PRICE_ON_CHAIN = "ergPriceOnChain"
+const val KEY_TOKEN_PRICES_ON_MOBILE_DATA = "tokenPricesOnMobileData"
+const val KEY_LAST_TOKEN_PRICE_REFRESH = "lastTokenPriceRefreshMs"
 const val FIAT_CURRENCY_DEFAULT = "usd"
 
 // "ipfs/" and the content id are appended to the gateway url
@@ -183,6 +186,32 @@ abstract class PreferencesProvider {
         get() = getBoolean(KEY_SHOW_BALANCE_HERO, true)
         set(value) {
             saveBoolean(KEY_SHOW_BALANCE_HERO, value)
+        }
+
+    /**
+     * true: the price of ERG is read from the ERG/SigUSD pool on chain when the display
+     * currency is USD. false, and for all other currencies: CoinGecko.
+     */
+    var ergPriceOnChain: Boolean
+        get() = getBoolean(KEY_ERG_PRICE_ON_CHAIN, false)
+        set(value) {
+            saveBoolean(KEY_ERG_PRICE_ON_CHAIN, value)
+        }
+
+    /**
+     * Token prices are read from all DEX pools on chain, which is a larger download. By default
+     * this only happens on connections that are not metered.
+     */
+    var tokenPricesOnMobileData: Boolean
+        get() = getBoolean(KEY_TOKEN_PRICES_ON_MOBILE_DATA, false)
+        set(value) {
+            saveBoolean(KEY_TOKEN_PRICES_ON_MOBILE_DATA, value)
+        }
+
+    var lastTokenPriceRefreshMs: Long
+        get() = getLong(KEY_LAST_TOKEN_PRICE_REFRESH, 0)
+        set(time) {
+            saveLong(KEY_LAST_TOKEN_PRICE_REFRESH, time)
         }
 
     var mosaikEnabled: Boolean

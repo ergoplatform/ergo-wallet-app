@@ -57,6 +57,8 @@ class Main : UIApplicationDelegateAdapter() {
         texts = I18NBundle.createBundle(File(internalPath, "i18n/strings"))
         prefs = Preferences()
         WalletStateSyncManager.getInstance().loadPreferenceValues(prefs, database)
+        // token prices are a larger download, by default not made over the mobile network
+        WalletStateSyncManager.getInstance().isConnectionMetered = { isOnMobileNetwork() }
 
         // The window and root view controller are set up in SceneDelegate.willConnect
 
@@ -195,4 +197,15 @@ class Main : UIApplicationDelegateAdapter() {
             }
         }
     }
+}
+
+/**
+ * @return true when the internet is reached over the mobile network, false on Wi-Fi and when
+ *         this could not be found out
+ */
+fun isOnMobileNetwork(): Boolean = try {
+    val flags = org.robovm.apple.systemconfiguration.SCNetworkReachability("api.ergoplatform.com").flags
+    flags != null && flags.contains(org.robovm.apple.systemconfiguration.SCNetworkReachabilityFlags.IsWWAN)
+} catch (t: Throwable) {
+    false
 }

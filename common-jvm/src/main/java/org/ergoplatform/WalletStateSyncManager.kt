@@ -3,10 +3,8 @@ package org.ergoplatform
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.ergoplatform.api.OkHttpSingleton
-import org.ergoplatform.api.TokenPriceApi
 import org.ergoplatform.api.coingecko.CoinGeckoApi
-import org.ergoplatform.api.ergodex.ErgoDexPriceApi
-import org.ergoplatform.api.tokenjay.TokenJayApiClient
+import org.ergoplatform.api.dexpools.DexPoolPriceApi
 import org.ergoplatform.mosaik.MosaikNotificationSyncManager
 import org.ergoplatform.persistance.*
 import org.ergoplatform.uilogic.StringProvider
@@ -36,12 +34,22 @@ class WalletStateSyncManager {
     private val coinGeckoApi: CoinGeckoApi
 
     private val tokenPrices: HashMap<String, TokenPrice> = HashMap()
-    private val tokenPriceRefreshDurationMs = 1000L * 60
+    // Token prices are read from the DEX pools on chain (see DexPoolPriceApi). That is a download
+    // of some hundred kilobytes and takes the explorer up to a minute, so it is done once an hour
+    // at most and, unless the user allows it, not on a metered connection. The prices are kept
+    // in the database. Sources used up to 2.5.2 were the Spectrum API, which is gone, and
+    // TokenJay, which is one person's service and only had two prices left.
+    private val tokenPriceRefreshDurationMs = 1000L * 60 * 60
     private var lastTokenPriceRefreshMs: Long = 0
-    private val tokenPriceSources: List<TokenPriceApi> = listOf(
-        ErgoDexPriceApi(),
-        TokenJayApiClient()
-    )
+
+    @Volatile
+    private var tokenPriceRefreshRunning = false
+
+    /**
+     * Set by the platform: tells whether the connection is a metered one, like mobile data.
+     * Where the platform can't tell, the connection counts as not metered.
+     */
+    var isConnectionMetered: () -> Boolean = { false }
 
     init {
         val retrofitCoinGecko = Retrofit.Builder().baseUrl("https://api.coingecko.com/")
@@ -109,10 +117,8 @@ class WalletStateSyncManager {
                     refreshErgFiatValue(preferences)
                 }
 
-                val refreshTokenPriceJob =
-                    if (System.currentTimeMillis() - lastTokenPriceRefreshMs > tokenPriceRefreshDurationMs)
-                        launch { refreshTokenPrices(database.tokenDbProvider) }
-                    else null
+                // runs on its own, the refresh does not wait for it
+                startTokenPriceRefreshWhenDue(preferences, database)
 
                 // Refresh wallet states
                 try {
@@ -130,7 +136,6 @@ class WalletStateSyncManager {
                 }
 
                 refreshFiatValueJob.join()
-                refreshTokenPriceJob?.join()
 
                 if (!hadError && didSync) {
                     lastRefreshMs = System.currentTimeMillis()
@@ -143,24 +148,42 @@ class WalletStateSyncManager {
         }
     }
 
-    private suspend fun refreshTokenPrices(tokenDbProvider: TokenDbProvider) {
-        val tokenPriceList = tokenPriceSources.map { tokenPriceApi ->
+    @OptIn(DelicateCoroutinesApi::class)
+    private fun startTokenPriceRefreshWhenDue(preferences: PreferencesProvider, database: IAppDatabase) {
+        // pools are only known on mainnet
+        if (!isErgoMainNet || tokenPriceRefreshRunning) return
+        val lastRefresh = maxOf(lastTokenPriceRefreshMs, preferences.lastTokenPriceRefreshMs)
+        if (System.currentTimeMillis() - lastRefresh < tokenPriceRefreshDurationMs) return
+
+        val metered = try {
+            isConnectionMetered()
+        } catch (t: Throwable) {
+            false
+        }
+        if (metered && !preferences.tokenPricesOnMobileData) return
+
+        tokenPriceRefreshRunning = true
+        GlobalScope.launch(Dispatchers.IO) {
             try {
-                tokenPriceApi.getTokenPrices()
+                // nothing to price without a wallet
+                if (database.walletDbProvider.getAllWalletConfigsSynchronous().isNotEmpty()) {
+                    val prices = DexPoolPriceApi(preferences.prefExplorerApiUrl).getTokenPrices()
+                    if (prices.isNotEmpty()) {
+                        val pricesInMap = fillTokenPriceHashMap(prices)
+                        lastTokenPriceRefreshMs = System.currentTimeMillis()
+                        preferences.lastTokenPriceRefreshMs = lastTokenPriceRefreshMs
+                        database.tokenDbProvider.updateTokenPrices(pricesInMap.toList())
+                    }
+                }
             } catch (t: Throwable) {
                 LogUtils.logDebug(
-                    this.javaClass.simpleName,
+                    this@WalletStateSyncManager.javaClass.simpleName,
                     "refreshTokenPrices error: " + t.message,
                     t
                 )
-                null
-            } ?: emptyList()
-        }.flatten().sortedBy { it.second.ordinal }.map { it.first }
-
-        if (tokenPriceList.isNotEmpty()) {
-            val pricesInMap = fillTokenPriceHashMap(tokenPriceList)
-            lastTokenPriceRefreshMs = System.currentTimeMillis()
-            tokenDbProvider.updateTokenPrices(pricesInMap.toList())
+            } finally {
+                tokenPriceRefreshRunning = false
+            }
         }
     }
 
@@ -181,9 +204,28 @@ class WalletStateSyncManager {
         if (fiatCurrency.isNotEmpty()) {
             LogUtils.logDebug(this.javaClass.simpleName, "Refresh fiat value")
             try {
-                val currencyGetPrice =
-                    coinGeckoApi.currencyGetPrice(fiatCurrency).execute().body()
-                fFiatValue = currencyGetPrice?.ergoPrice?.get(fiatCurrency) ?: 0f
+                // On chain, from the ERG/SigUSD pool, when the user chose that. The pool gives
+                // a price in USD only: every other currency comes from CoinGecko, and so does
+                // USD when the pool could not be read.
+                val onChainPrice =
+                    if (preferences.ergPriceOnChain && isErgoMainNet
+                        && fiatCurrency.equals(FIAT_CURRENCY_DEFAULT, ignoreCase = true)
+                    ) try {
+                        DexPoolPriceApi(preferences.prefExplorerApiUrl).getErgPriceInUsd()
+                    } catch (t: Throwable) {
+                        LogUtils.logDebug(
+                            this.javaClass.simpleName, "ERG price from pool failed: " + t.message, t
+                        )
+                        null
+                    } else null
+
+                if (onChainPrice != null && onChainPrice > 0f) {
+                    fFiatValue = onChainPrice
+                } else {
+                    val currencyGetPrice =
+                        coinGeckoApi.currencyGetPrice(fiatCurrency).execute().body()
+                    fFiatValue = currencyGetPrice?.ergoPrice?.get(fiatCurrency) ?: 0f
+                }
             } catch (t: Throwable) {
                 LogUtils.logDebug(
                     this.javaClass.simpleName,

@@ -18,6 +18,7 @@ import androidx.core.content.res.ResourcesCompat
 import androidx.fragment.app.Fragment
 import androidx.navigation.fragment.findNavController
 import androidx.navigation.navGraphViewModels
+import org.ergoplatform.WalletStateSyncManager
 import org.ergoplatform.api.TOKEN_VERIFICATION_ENABLED
 import org.ergoplatform.android.*
 import org.ergoplatform.android.databinding.FragmentSettingsBinding
@@ -61,6 +62,18 @@ class SettingsFragment : Fragment() {
         super.onViewCreated(view, savedInstanceState)
 
         setupLogoVideo()
+
+        binding.switchErgPriceOnChain.isChecked = Preferences(requireContext()).ergPriceOnChain
+        binding.switchErgPriceOnChain.setOnCheckedChangeListener { _, isChecked ->
+            Preferences(requireContext()).ergPriceOnChain = isChecked
+            // the price is read from the new source with the next refresh
+            WalletStateSyncManager.getInstance().invalidateCache()
+        }
+        binding.switchTokenPricesMobileData.isChecked =
+            Preferences(requireContext()).tokenPricesOnMobileData
+        binding.switchTokenPricesMobileData.setOnCheckedChangeListener { _, isChecked ->
+            Preferences(requireContext()).tokenPricesOnMobileData = isChecked
+        }
 
         binding.switchBalanceHero.isChecked = Preferences(requireContext()).showBalanceHero
         binding.switchBalanceHero.setOnCheckedChangeListener { _, isChecked ->
