@@ -51,6 +51,7 @@
 
     <!-- Wallet -->
     <string name="label_tokens">tokens</string>
+    <string name="label_read_only">Read only</string>
     <string name="label_more_tokens">more tokens</string>
     <string name="label_unnamed_token">(unnamed token)</string>
     <string name="label_tab_tokens">Tokens</string>

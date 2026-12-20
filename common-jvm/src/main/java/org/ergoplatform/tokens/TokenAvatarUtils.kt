@@ -1,5 +1,7 @@
 package org.ergoplatform.tokens
 
+import org.ergoplatform.persistance.WalletToken
+
 private val tokenAvatarColors = intArrayOf(
     0x1F5FBF, 0x6B3FB5, 0x0F6B63, 0x9C2F6B,
     0x8A5A00, 0x2F6B2A, 0x3D4A9C, 0x7A3B2E
@@ -38,3 +40,21 @@ fun getTokenAvatarText(tokenName: String): String {
 
     return name.filter { it.isLetterOrDigit() }.take(2).uppercase().ifEmpty { name.take(1) }
 }
+
+/**
+ * @return the tokens to show as a row of icons on a wallet card: tokens the app has an icon for
+ *         come first, then by name
+ */
+fun pickTokensForStrip(
+    tokens: List<WalletToken>,
+    max: Int,
+    hasIcon: (WalletToken) -> Boolean
+): List<WalletToken> =
+    tokens.sortedWith(
+        compareByDescending<WalletToken> { hasIcon(it) }.thenBy { it.name?.lowercase() ?: "" }
+    ).take(max)
+
+/**
+ * Number of token icons a wallet card shows before "+n more tokens"
+ */
+const val WALLET_CARD_TOKEN_ICONS = 5
