@@ -13,6 +13,7 @@ const val KEY_BLOCK_HEIGHT = "blockHeight"
 const val KEY_EXPLORER_API_URL = "explorerApiUrl"
 const val KEY_PREFER_NODE_EXPLORER = "preferNodeExplorerApi"
 const val KEY_IPFS_GATEWAY_URL = "ipfsGatewayUrl"
+const val KEY_NAME_SERVICE_URL = "nameServiceUrl"
 const val KEY_TOKEN_VERIFY_URL = "tokenVerificationUrl"
 const val KEY_DOWNLOAD_NFT_CONTENT = "downloadNftContent"
 const val KEY_SEND_TX_MESSAGES = "sendTxMessages"
@@ -153,6 +154,16 @@ abstract class PreferencesProvider {
             }
 
             saveString(KEY_IPFS_GATEWAY_URL, ipfsGatewayUrl)
+        }
+
+    /**
+     * Address of the name service that resolves names to addresses on the send screen, see
+     * NameServiceClient. Empty by default: names are only resolved when the user chose a service.
+     */
+    var prefNameServiceUrl: String
+        get() = getString(KEY_NAME_SERVICE_URL, "")
+        set(value) {
+            saveString(KEY_NAME_SERVICE_URL, value.trim())
         }
 
     var downloadNftContent: Boolean

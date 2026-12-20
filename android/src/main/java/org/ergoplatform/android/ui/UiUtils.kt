@@ -7,6 +7,9 @@ import android.content.Intent
 import android.content.res.Resources
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.RenderEffect
+import android.graphics.Shader
+import android.os.Build
 import android.net.Uri
 import android.os.Bundle
 import android.os.Handler
@@ -20,6 +23,9 @@ import android.widget.ImageView
 import android.widget.TextView
 import androidx.annotation.IdRes
 import androidx.core.content.ContextCompat
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.updatePadding
 import androidx.fragment.app.Fragment
 import androidx.navigation.NavController
 import androidx.navigation.NavDirections
@@ -34,6 +40,58 @@ import com.google.zxing.BarcodeFormat
 import com.journeyapps.barcodescanner.BarcodeEncoder
 import org.ergoplatform.android.R
 import org.ergoplatform.transactions.MessageSeverity
+
+/**
+ * Keeps the bottom of this view clear of the system navigation bar.
+ *
+ * Android 15 lays every window out behind the system bars, dialogs included, and the bottom
+ * sheets of this Material library version do not make room for the bar then: buttons at the
+ * bottom of a sheet end up below the back/home buttons. This adds the missing room as bottom
+ * padding. Where a parent view already makes room, nothing is added.
+ */
+fun View.keepClearOfNavigationBar() {
+    val ownPadding = paddingBottom
+    val apply = Runnable {
+        val navigationBar = ViewCompat.getRootWindowInsets(this)
+            ?.getInsets(WindowInsetsCompat.Type.navigationBars())?.bottom ?: 0
+        var roomMadeByParents = 0
+        var ancestor = parent
+        while (ancestor is View) {
+            roomMadeByParents += ancestor.paddingBottom
+            ancestor = ancestor.parent
+        }
+        val wanted = ownPadding + (navigationBar - roomMadeByParents).coerceAtLeast(0)
+        if (paddingBottom != wanted) updatePadding(bottom = wanted)
+    }
+    addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> post(apply) }
+    addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
+        override fun onViewAttachedToWindow(v: View) {
+            post(apply)
+        }
+
+        override fun onViewDetachedFromWindow(v: View) {}
+    })
+}
+
+/**
+ * Text shown in place of an amount while balances are hidden. Where the device can blur
+ * (Android 12), a made-up number is blurred, so the real one is not even in the view.
+ */
+val hiddenAmountPlaceholder: String
+    get() = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) "0,000.00" else "\u2022\u2022\u2022\u2022\u2022\u2022"
+
+/**
+ * Blurs this text view while balances are hidden. Its text has to be set to a text made with
+ * [hiddenAmountPlaceholder] before. The view keeps its place, so nothing moves on the screen.
+ */
+fun TextView.setAmountBlurred(blurred: Boolean) {
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        val radius = textSize * 0.45f
+        setRenderEffect(
+            if (blurred) RenderEffect.createBlurEffect(radius, radius, Shader.TileMode.DECAL) else null
+        )
+    }
+}
 
 fun forceShowSoftKeyboard(context: Context) {
     ContextCompat.getSystemService(

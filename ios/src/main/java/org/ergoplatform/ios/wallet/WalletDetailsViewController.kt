@@ -5,6 +5,7 @@ import kotlinx.coroutines.delay
 import org.ergoplatform.uilogic.STRING_LABEL_NFT_NO_IMAGE
 import org.ergoplatform.uilogic.STRING_LABEL_NO_COLLECTIBLES
 import org.ergoplatform.uilogic.STRING_LABEL_NO_TOKENS
+import org.ergoplatform.uilogic.STRING_LABEL_SHOW_ALL_TOKENS
 import org.ergoplatform.uilogic.STRING_LABEL_TAB_COLLECTIBLES
 import org.ergoplatform.uilogic.STRING_LABEL_TAB_TOKENS
 import kotlinx.coroutines.Dispatchers
@@ -83,6 +84,7 @@ import org.ergoplatform.ios.ui.runOnMainThread
 import org.ergoplatform.ios.ui.superViewWrapsHeight
 import org.ergoplatform.ios.ui.tokenLogoImage
 import org.ergoplatform.ios.ui.topToBottomOf
+import org.ergoplatform.ios.ui.TextButton
 import org.ergoplatform.ios.ui.topToSuperview
 import org.ergoplatform.ios.ui.uiColorErgo
 import org.ergoplatform.ios.ui.widthMatchesSuperview
@@ -132,6 +134,9 @@ import org.robovm.apple.uikit.UIViewContentMode
 const val WIDTH_ICONS = 40.0
 
 private const val NFT_GRID_COLUMNS = 3
+
+// rows of the token list shown before "Show all tokens"
+private const val TOKEN_LIST_LIMIT = 40
 
 class WalletDetailsViewController(private val walletId: Int) : CoroutineViewController() {
 
@@ -509,6 +514,9 @@ class WalletDetailsViewController(private val walletId: Int) : CoroutineViewCont
         // Tokens and collectibles (NFTs) are shown on two tabs, tokens first.
         // Null until the user chose a tab.
         private var showCollectibles: Boolean? = null
+
+        // true when the user asked for the whole token list, see TOKEN_LIST_LIMIT
+        private var showAllTokens = false
         private val tabControl = UISegmentedControl(
             texts.get(STRING_LABEL_TAB_TOKENS), texts.get(STRING_LABEL_TAB_COLLECTIBLES)
         ).apply {
@@ -594,6 +602,8 @@ class WalletDetailsViewController(private val walletId: Int) : CoroutineViewCont
                 val nftTilesWithoutPicture = ArrayList<UIView>()
                 val nftCacheManager = IosCacheManager()
                 val nftInformation = ArrayList<TokenInformation>()
+                // tokens left out of a long list until the user asks for all of them
+                var tokensNotShown = 0
                 tokensList.forEach {
                     val tokenId = it.tokenId!!
                     val knownTokenInfo = infoHashMap[tokenId]
@@ -607,6 +617,10 @@ class WalletDetailsViewController(private val walletId: Int) : CoroutineViewCont
                             nftTokenIdsWithoutPicture.add(tokenId)
                         } else
                             nftTiles.add(tile)
+                        return@forEach
+                    }
+                    if (!showAllTokens && tokenRows.size >= TOKEN_LIST_LIMIT) {
+                        tokensNotShown++
                         return@forEach
                     }
                     val detailView = WalletDetailsTokenEntryView(it, texts) {
@@ -628,6 +642,24 @@ class WalletDetailsViewController(private val walletId: Int) : CoroutineViewCont
                 tokensListStack.addArrangedSubview(tabContainer)
                 if (!collectiblesTab) {
                     tokenRows.forEach { tokensListStack.addArrangedSubview(it) }
+                    // a wallet with hundreds of tokens would make this page endless: the list
+                    // stops after TOKEN_LIST_LIMIT rows and continues on request
+                    if (tokensNotShown > 0) {
+                        val showAllButton = TextButton(
+                            texts.format(STRING_LABEL_SHOW_ALL_TOKENS, (tokenRows.size + tokensNotShown).toString())
+                        )
+                        showAllButton.addOnTouchUpInsideListener { _, _ ->
+                            showAllTokens = true
+                            refresh()
+                        }
+                        val showAllContainer = UIView(CGRect.Zero()).apply {
+                            layoutMargins = UIEdgeInsets.Zero()
+                            addSubview(showAllButton)
+                            showAllButton.topToSuperview(topInset = DEFAULT_MARGIN).widthMatchesSuperview()
+                                .bottomToSuperview(bottomInset = DEFAULT_MARGIN)
+                        }
+                        tokensListStack.addArrangedSubview(showAllContainer)
+                    }
                 } else {
                     nftTiles.chunked(NFT_GRID_COLUMNS).forEach { rowTiles ->
                         tokensListStack.addArrangedSubview(buildNftRow(rowTiles))

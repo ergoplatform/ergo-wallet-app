@@ -71,6 +71,9 @@ const val IMAGE_DISCOVER = "safari"
 const val IMAGE_CHEVRON_RIGHT = "chevron.right"
 const val IMAGE_SHOW_BALANCES = "eye"
 const val IMAGE_HIDE_BALANCES = "eye.slash"
+
+// shown in place of a number while balances are hidden
+const val HIDDEN_AMOUNT = "\u2022\u2022\u2022\u2022\u2022\u2022"
 const val IMAGE_ARROW_RIGHT = "arrow.right"
 const val IMAGE_STAR_OUTLINED = "star"
 const val IMAGE_STAR_FILLED = "star.fill"

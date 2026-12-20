@@ -14,6 +14,17 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.updateLayoutParams
 import androidx.core.view.updatePadding
+import androidx.core.widget.NestedScrollView
+import androidx.fragment.app.DialogFragment
+import androidx.fragment.app.Fragment
+import androidx.fragment.app.FragmentManager
+import androidx.navigation.fragment.NavHostFragment
+import androidx.recyclerview.widget.RecyclerView
+import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
+import com.google.android.material.bottomsheet.BottomSheetDialogFragment
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import java.util.WeakHashMap
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
@@ -35,6 +46,7 @@ import org.ergoplatform.android.transactions.ChooseSpendingWalletFragmentDialog
 import org.ergoplatform.android.ui.AndroidStringProvider
 import org.ergoplatform.android.ui.QrScannerActivity
 import org.ergoplatform.android.ui.dpToPx
+import org.ergoplatform.android.ui.keepClearOfNavigationBar
 import org.ergoplatform.android.ui.postDelayed
 import org.ergoplatform.android.wallet.WalletFragmentDirections
 import org.ergoplatform.mosaik.getUnreadNotificationCount
@@ -44,12 +56,79 @@ class MainActivity : AppCompatActivity() {
     private val _keyboardStateFlow = MutableStateFlow(false)
     val keyboardStateFlow: StateFlow<Boolean> get() = _keyboardStateFlow
 
+    // The bottom bar floats above the screens, which reach down to the bottom edge behind it.
+    // For each screen, the view listed here gets as much bottom padding as the bar covers:
+    // its scrolling part where there is one, so the content scrolls behind the bar and can be
+    // scrolled clear of it, otherwise the whole screen. The value is the view's own padding.
+    private val viewsBehindFloatingBar = WeakHashMap<View, Int>()
+
+    private val screenCallbacks = object : FragmentManager.FragmentLifecycleCallbacks() {
+        override fun onFragmentViewCreated(
+            fm: FragmentManager, f: Fragment, v: View, savedInstanceState: Bundle?
+        ) {
+            if (f is BottomSheetDialogFragment) {
+                // sheets are windows of their own: their buttons stay above the system buttons
+                v.keepClearOfNavigationBar()
+            } else if (f !is DialogFragment && f.parentFragment is NavHostFragment) {
+                val scrollingPart = findScrollingPart(v)
+                (scrollingPart as? ViewGroup)?.clipToPadding = false
+                val target = scrollingPart ?: v
+                viewsBehindFloatingBar[target] = target.paddingBottom
+                v.post { updateRoomForFloatingBar() }
+            }
+        }
+    }
+
+    /**
+     * @return the part of a screen that scrolls and reaches its bottom edge, null if the
+     *         screen is not built that way
+     */
+    private fun findScrollingPart(screen: View): View? {
+        var view: View? = screen
+        while (view != null) {
+            val current: View = view
+            if (current is NestedScrollView || current is ScrollView || current is RecyclerView)
+                return current
+            view = when {
+                current is SwipeRefreshLayout -> {
+                    var scrollingChild: View? = null
+                    for (i in 0 until current.childCount) {
+                        val child = current.getChildAt(i)
+                        if (child is NestedScrollView || child is ScrollView || child is RecyclerView)
+                            scrollingChild = child
+                    }
+                    scrollingChild
+                }
+                // a title or status row on top, the content below it
+                current is LinearLayout && current.orientation == LinearLayout.VERTICAL
+                        && current.childCount > 0 -> current.getChildAt(current.childCount - 1)
+                else -> null
+            }
+        }
+        return null
+    }
+
+    private fun updateRoomForFloatingBar() {
+        val navView = findViewById<View>(R.id.nav_view) ?: return
+        val rootLayout = findViewById<View>(R.id.container) ?: return
+        // nothing is covered while the bar is hidden for the keyboard
+        val covered =
+            if (navView.visibility != View.VISIBLE || navView.height == 0) 0
+            else rootLayout.height - rootLayout.paddingBottom - navView.top + 8.dpToPx(resources)
+        viewsBehindFloatingBar.entries.toList().forEach { (view, ownPadding) ->
+            if (view != null && view.paddingBottom != ownPadding + covered)
+                view.updatePadding(bottom = ownPadding + covered)
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         // The app lays itself out behind the system bars and pads its views (see below).
         // Android 15 enforces this; asking for it makes older versions behave the same way,
         // so the system never adds its own offset on top of ours.
         WindowCompat.setDecorFitsSystemWindows(window, false)
+        // registered before any screen is built, so none is missed
+        supportFragmentManager.registerFragmentLifecycleCallbacks(screenCallbacks, true)
         setContentView(R.layout.activity_main)
         val navView: BottomNavigationView = findViewById(R.id.nav_view)
         setSupportActionBar(findViewById(R.id.toolbar))
@@ -130,9 +209,13 @@ class MainActivity : AppCompatActivity() {
             )
             _keyboardStateFlow.value = isImeOpen
 
+            rootLayout.post { updateRoomForFloatingBar() }
             insets
         }
         ViewCompat.requestApplyInsets(rootLayout)
+        navView.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
+            navView.post { updateRoomForFloatingBar() }
+        }
 
         if (savedInstanceState == null) {
             handleIntent(navController)

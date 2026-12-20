@@ -20,6 +20,7 @@ class ConnectionSettingsViewController : ViewControllerWithKeyboardLayoutGuide()
     private lateinit var explorerApiFallbackInput: UITextField
     private lateinit var nodeFallbackInput: UITextField
     private lateinit var ipfsGatewayInput: UITextField
+    private lateinit var nameServiceInput: UITextField
     private lateinit var nodeDetectionState: UIStackView
     private lateinit var preferNodeApiSwitch: UISwitch
 
@@ -51,6 +52,7 @@ class ConnectionSettingsViewController : ViewControllerWithKeyboardLayoutGuide()
             prefs.prefNodeFallbackUrl = nodeFallbackInput.text ?: ""
             prefs.prefTokenVerificationUrl = tokenVerificationInput.text
             prefs.prefIpfsGatewayUrl = ipfsGatewayInput.text
+            prefs.prefNameServiceUrl = nameServiceInput.text ?: ""
             prefs.isPreferNodeExplorer = preferNodeApiSwitch.isOn
 
             // reset api service of NodeConnector to load new settings
@@ -171,6 +173,29 @@ class ConnectionSettingsViewController : ViewControllerWithKeyboardLayoutGuide()
             clearButtonMode = UITextFieldViewMode.Always
         }
 
+        // optional: resolves names to addresses on the send screen, see NameServiceClient
+        val nameServiceTitle = Body1Label().apply {
+            text = texts.get(STRING_LABEL_NAME_SERVICE_URL)
+        }
+        nameServiceInput = EndIconTextField().apply {
+            returnKeyType = UIReturnKeyType.Done
+            keyboardType = UIKeyboardType.URL
+            autocapitalizationType = UITextAutocapitalizationType.None
+            autocorrectionType = UITextAutocorrectionType.No
+            delegate = object : UITextFieldDelegateAdapter() {
+                override fun shouldReturn(textField: UITextField?): Boolean {
+                    textField?.resignFirstResponder()
+                    return true
+                }
+            }
+            text = prefs.prefNameServiceUrl
+            clearButtonMode = UITextFieldViewMode.Always
+        }
+        val nameServiceDesc = Body2Label().apply {
+            text = texts.get(STRING_DESC_NAME_SERVICE)
+            textColor = UIColor.secondaryLabel()
+        }
+
         nodeDetectionState = UIStackView(CGRect.Zero()).apply {
             axis = UILayoutConstraintAxis.Vertical
         }
@@ -184,6 +209,7 @@ class ConnectionSettingsViewController : ViewControllerWithKeyboardLayoutGuide()
                 nodeFallbackInput.text = prefs.getDefaultNodeFallbackUrl()
                 tokenVerificationInput.text = prefs.defaultTokenVerificationUrl
                 ipfsGatewayInput.text = prefs.defaultIpfsGatewayUrl
+                nameServiceInput.text = ""
                 preferNodeApiSwitch.isOn = false
             }
         }
@@ -207,6 +233,9 @@ class ConnectionSettingsViewController : ViewControllerWithKeyboardLayoutGuide()
                     tokenVerificationInput,
                     ipfsGatewayTitle,
                     ipfsGatewayInput,
+                    nameServiceTitle,
+                    nameServiceInput,
+                    nameServiceDesc,
                     buttonContainer
                 )
             ).apply {
