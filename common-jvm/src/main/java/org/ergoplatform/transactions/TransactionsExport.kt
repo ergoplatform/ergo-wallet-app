@@ -34,9 +34,10 @@ object TransactionsExport {
                     )
 
                 tokens.forEach { token ->
+                    val nameEscaped = token.name.replace("\"", "\"\"")
                     out.write(
                         "${token.address};${token.txId};${ergValue.inclusionHeight};"
-                                + "$dateFormatted;${token.tokenAmount.toStringTrimTrailingZeros()};${token.name};"
+                                + "$dateFormatted;${token.tokenAmount.toStringTrimTrailingZeros()};\"$nameEscaped\";"
                                 + "${token.tokenId};\"$messageEscaped\"\n"
                     )
                 }
