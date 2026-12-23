@@ -92,7 +92,7 @@ fun getErgoPaySigningRequest(
 
 private fun ergoPayUrlToHttpUrl(ergopayUrl: String) =
     (if (isLocalOrIpAddress(ergopayUrl)) "http:" else "https:") +
-            ergopayUrl.substringAfter(uriSchemePrefix)
+            ergopayUrl.substring(uriSchemePrefix.length)
 
 private fun ergoPayAddressRequestSetAddress(requestData: String, p2pkAddress: String) =
     requestData.replace(placeHolderP2Pk, p2pkAddress)

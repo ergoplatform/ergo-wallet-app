@@ -13,11 +13,11 @@ fun isErgoAuthRequestUri(uri: String) = uri.startsWith(uriSchemePrefix, true)
 
 fun getErgoAuthRequest(ergoAuthUrl: String): ErgoAuthRequest {
     val httpProtocolPrefix = if (isLocalOrIpAddress(ergoAuthUrl)) "http://" else "https://"
-    val httpUrl = httpProtocolPrefix + ergoAuthUrl.substringAfter(uriSchemePrefix)
+    val urlWithoutPrefix = ergoAuthUrl.substring(uriSchemePrefix.length)
+    val httpUrl = httpProtocolPrefix + urlWithoutPrefix
 
     val httpsResponse = fetchHttpsGetStringSync(httpUrl, 30)
-    val requestHost =
-        httpProtocolPrefix + ergoAuthUrl.substringAfter(uriSchemePrefix).substringBefore('/')
+    val requestHost = httpProtocolPrefix + urlWithoutPrefix.substringBefore('/')
     val ergoAuthRequest = parseErgoAuthRequestFromJson(
         httpsResponse.first, requestHost,
         httpsResponse.second?.firstOrNull()?.getIssuerOrg()
