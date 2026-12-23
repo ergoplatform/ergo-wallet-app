@@ -57,6 +57,29 @@ class PersistenceTest {
         assertEquals(entities.size, entities2.size)
     }
 
+    @Test
+    fun transactionAfterFailedTransaction() {
+        val database = setupDb().walletDbProvider
+
+        runBlocking {
+            // the second failing transaction must be rolled back as well
+            listOf("9xxx", "9yyy").forEach { address ->
+                try {
+                    database.withTransaction {
+                        database.insertWalletConfig(
+                            WalletConfig(0, "Test", address, 0, null, false, null)
+                        )
+                        throw RuntimeException()
+                    }
+                } catch (t: RuntimeException) {
+                    // expected
+                }
+
+                assertEquals(0, database.getAllWalletConfigsSynchronous().size)
+            }
+        }
+    }
+
     fun testObserving() {
         val database = setupDb().walletDbProvider
         var changes = 0
