@@ -26,6 +26,7 @@ import org.ergoplatform.explorer.client.model.AdditionalRegister
 import org.ergoplatform.explorer.client.model.AdditionalRegisters
 import org.ergoplatform.explorer.client.model.OutputInfo
 import org.ergoplatform.restapi.client.PowSolutions
+import org.ergoplatform.sdk.ErgoToken
 import org.ergoplatform.transactions.TransactionInfoBox
 import org.ergoplatform.transactions.buildTransactionInfo
 import org.ergoplatform.transactions.getAttachmentText
@@ -33,6 +34,7 @@ import org.ergoplatform.transactions.toTransactionInfoBox
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.math.BigInteger
@@ -181,6 +183,30 @@ class ErgoFacadeAppKitTest {
         } finally {
             isErgoMainNet = prevMainNet
         }
+    }
+
+    @Test
+    fun babelFeesOnlyWhenBalanceIsNotSufficientTest() {
+        val tokens = listOf(
+            ErgoToken("74251ce2cb4eb2024a1a155e19ad1d1f58ff8b9e6eb034a3bb1fd58802757d23", 10)
+        )
+
+        fun babelAmount(
+            balance: Long,
+            amountToSend: Long = Parameters.MinChangeValue,
+            tokensToSend: List<ErgoToken> = tokens
+        ) = ErgoFacade.calcBabelFeeAmount(amountToSend, tokensToSend, Parameters.MinFee, balance)
+
+        // recipient box, change box and fee
+        val neededBalance = Parameters.MinChangeValue * 2 + Parameters.MinFee
+
+        assertEquals(1L, babelAmount(neededBalance - 1))
+        assertNull(babelAmount(neededBalance))
+        assertNull(babelAmount(neededBalance + 1))
+
+        // Babel Fees are for sending tokens with the minimum ERG amount only
+        assertNull(babelAmount(0, amountToSend = Parameters.MinChangeValue + 1))
+        assertNull(babelAmount(0, tokensToSend = emptyList()))
     }
 
     private fun createOfflineContext(networkType: NetworkType): BlockchainContextImpl {
