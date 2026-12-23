@@ -314,6 +314,49 @@ class ErgoPaySigningUiLogicTest : TestCase() {
         }
     }
 
+    fun testSeveralAddressesWithoutWallet() {
+        val reducedTx = STATIC_ERGO_PAY_URI.substringAfter("ergopay:")
+        fun buildResponse(vararg addresses: String) = MockResponse().setBody(
+            "{\"addresses\":[${addresses.joinToString { "\"$it\"" }}],\"reducedTx\":\"$reducedTx\"}"
+        )
+
+        val server = MockWebServer()
+        server.enqueue(buildResponse(TestUiWallet.firstAddress, TestUiWallet.secondAddress))
+        server.enqueue(buildResponse(TestUiWallet.firstAddress))
+        server.enqueue(buildResponse(TestUiWallet.firstAddress, "someAddressNotHere"))
+
+        runBlocking {
+            server.start()
+            val url = "ergopay://localhost:${server.port}/"
+
+            // both addresses belong to the wallet
+            buildUiLogic(url, twoAddresses = true, initWithWallet = false).apply {
+                waitWhileFetching(this)
+                assertEquals(ErgoPaySigningUiLogic.State.WAIT_FOR_CONFIRMATION, state)
+                assertEquals(
+                    listOf(TestUiWallet.firstAddress, TestUiWallet.secondAddress),
+                    getSigningDerivedAddresses()
+                )
+            }
+
+            // a single requested address is still the only one used
+            buildUiLogic(url, twoAddresses = true, initWithWallet = false).apply {
+                waitWhileFetching(this)
+                assertEquals(ErgoPaySigningUiLogic.State.WAIT_FOR_CONFIRMATION, state)
+                assertEquals(listOf(TestUiWallet.firstAddress), getSigningDerivedAddresses())
+            }
+
+            // an address that does not belong to the wallet is still refused
+            buildUiLogic(url, twoAddresses = true, initWithWallet = false).apply {
+                waitWhileFetching(this)
+                assertEquals(ErgoPaySigningUiLogic.State.DONE, state)
+                assertEquals(MessageSeverity.ERROR, getDoneSeverity())
+            }
+
+            server.shutdown()
+        }
+    }
+
     private suspend fun waitWhileFetching(uiLogic: TestErgoPaySigningUiLogic) {
         for (i in 1..50) {
             delay(100)
