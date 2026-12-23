@@ -9,8 +9,8 @@ import org.ergoplatform.SigningSecrets
 import org.ergoplatform.api.PasswordGenerator
 import org.ergoplatform.ergoauth.*
 import org.ergoplatform.persistance.IAppDatabase
-import org.ergoplatform.persistance.WalletAddress
 import org.ergoplatform.persistance.WalletConfig
+import org.ergoplatform.persistance.WalletDbProvider
 import org.ergoplatform.transactions.*
 import org.ergoplatform.uilogic.*
 import org.ergoplatform.uilogic.transactions.SigningPromptDialogDataSource
@@ -29,7 +29,7 @@ abstract class ErgoAuthUiLogic {
     var ergAuthRequest: ErgoAuthRequest? = null
         private set
     var walletConfig: WalletConfig? = null
-    private var walletAddresses: List<WalletAddress> = emptyList()
+    private lateinit var walletDbProvider: WalletDbProvider
     private var responseJob: Job? = null
 
     // are we on the cold device
@@ -48,6 +48,7 @@ abstract class ErgoAuthUiLogic {
 
     fun init(ergoAuthData: String, walletId: Int, texts: StringProvider, db: IAppDatabase) {
         if (requestJob == null) {
+            walletDbProvider = db.walletDbProvider
             requestJob = coroutineScope.launch(Dispatchers.IO) {
                 try {
                     notifyStateChanged(State.FETCHING_DATA)
@@ -62,12 +63,6 @@ abstract class ErgoAuthUiLogic {
                     if (walletConfig == null) {
                         throw IllegalStateException(texts.getString(STRING_ERROR_NO_WALLET))
                     }
-
-                    val firstAddress = walletConfig?.firstAddress!!
-                    walletAddresses = ensureWalletAddressListHasFirstAddress(
-                        db.walletDbProvider.loadWalletAddresses(firstAddress),
-                        firstAddress
-                    )
 
                     isColdAuth = !isErgoAuthRequestUri(ergoAuthData)
                     if (isColdAuth) {
@@ -153,10 +148,17 @@ abstract class ErgoAuthUiLogic {
 
     fun startResponse(secrets: SigningSecrets, texts: StringProvider) {
         val ergAuthRequest = this.ergAuthRequest!!
+        val firstAddress = walletConfig!!.firstAddress!!
         coroutineScope.launch(Dispatchers.IO) {
             try {
 
                 notifyStateChanged(State.FETCHING_DATA)
+
+                // the user can choose another wallet after init, so the addresses are loaded here
+                val walletAddresses = ensureWalletAddressListHasFirstAddress(
+                    walletDbProvider.loadWalletAddresses(firstAddress),
+                    firstAddress
+                )
 
                 val prefix = PasswordGenerator.generatePassword(20)
                 val suffix = PasswordGenerator.generatePassword(20)
