@@ -131,10 +131,13 @@ class MosaikViewController(
             mosaikRuntime.viewTree.uiLockedState.collectLatest { locked ->
                 if (locked)
                     delay(LOCK_INDICATOR_DELAY_MS)
-                if (waitingView.isHidden == locked) runOnMainThread {
-                    waitingView.isHidden = !locked
-                    if (locked)
-                        view.endEditing(true)
+                runOnMainThread {
+                    // check here: a change of the overlay may still wait for the main thread
+                    if (waitingView.isHidden == locked) {
+                        waitingView.isHidden = !locked
+                        if (locked)
+                            view.endEditing(true)
+                    }
                 }
             }
         }
