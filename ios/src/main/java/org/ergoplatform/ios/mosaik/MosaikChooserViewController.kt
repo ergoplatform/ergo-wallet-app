@@ -139,8 +139,7 @@ class MosaikChooserViewController(
                 it.bind(key, title, element.entryDetails[key], hasImages, key == selectedKey)
                 bindImage(it, element.entryImages[key])
                 it.clickListener = { chosenKey ->
-                    dismissViewController(true) {}
-                    onChoose.invoke(chosenKey)
+                    dismissViewController(true) { onChoose.invoke(chosenKey) }
                 }
             }
             return cell
