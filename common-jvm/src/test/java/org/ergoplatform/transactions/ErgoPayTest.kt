@@ -1,5 +1,7 @@
 package org.ergoplatform.transactions
 
+import okhttp3.mockwebserver.MockResponse
+import okhttp3.mockwebserver.MockWebServer
 import org.ergoplatform.*
 import org.junit.Assert.*
 import org.junit.Test
@@ -58,5 +60,18 @@ class ErgoPayTest {
         // commented since will fail when no server runs locally
         // val fetchedRequest = getErgoPaySigningRequest(DYNAMIC_ERGO_PAY_URI, "3Ww2oseMJ33tkQUcXANnwHhq8gVsQLUPthXRiPsisKzGB74Zc9HD")
         // assertNotNull(fetchedRequest)
+    }
+
+    @Test
+    fun dynamicRequestWithUpperCaseScheme() {
+        val server = MockWebServer()
+        server.enqueue(MockResponse().setBody("{\"message\":\"Hello\"}"))
+        server.start()
+
+        val request = getErgoPaySigningRequest("ERGOPAY://localhost:${server.port}/roundTrip")
+        assertEquals("Hello", request.message)
+        assertEquals("/roundTrip", server.takeRequest().path)
+
+        server.shutdown()
     }
 }
