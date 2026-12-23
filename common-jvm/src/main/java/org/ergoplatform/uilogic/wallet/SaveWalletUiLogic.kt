@@ -12,6 +12,7 @@ import org.ergoplatform.persistance.WalletDbProvider
 import org.ergoplatform.uilogic.STRING_LABEL_WALLET_DEFAULT
 import org.ergoplatform.uilogic.StringProvider
 import org.ergoplatform.utils.LogUtils
+import java.util.concurrent.CopyOnWriteArrayList
 
 class SaveWalletUiLogic(val mnemonic: SecretString, private val fromRestore: Boolean) {
 
@@ -29,7 +30,8 @@ class SaveWalletUiLogic(val mnemonic: SecretString, private val fromRestore: Boo
                 )
             ))
 
-    private val derivedAddressesFound = emptyList<String>().toMutableList()
+    // the search might still add addresses while the wallet is saved
+    private val derivedAddressesFound = CopyOnWriteArrayList<String>()
     private var derivedAddressesSearchJob: Job? = null
 
     // methods
