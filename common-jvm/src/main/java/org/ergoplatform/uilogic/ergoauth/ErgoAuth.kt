@@ -23,9 +23,12 @@ fun getErgoAuthRequest(ergoAuthUrl: String): ErgoAuthRequest {
         httpsResponse.second?.firstOrNull()?.getIssuerOrg()
     )
 
-    // check if reply to url matches our http url
+    // check if reply to url matches our http url. A dApp that could not build the request
+    // responds with a message only
 
-    if (ergoAuthRequest.replyToUrl?.take(requestHost.length + 1) != requestHost + "/") {
+    if (ergoAuthRequest.replyToUrl != null
+        && ergoAuthRequest.replyToUrl.take(requestHost.length + 1) != requestHost + "/"
+    ) {
         throw IllegalStateException("ErgoAuth reply URL not on host $requestHost")
     }
 
