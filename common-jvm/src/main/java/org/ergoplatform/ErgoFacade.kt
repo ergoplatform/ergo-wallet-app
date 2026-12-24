@@ -18,9 +18,9 @@ import org.ergoplatform.utils.getMessageOrName
 import org.ergoplatform.wallet.boxes.`ErgoBoxSerializer$`
 import org.ergoplatform.wallet.mnemonic.WordList
 import org.ergoplatform.sdk.wallet.secrets.ExtendedPublicKey;
-import scala.collection.JavaConversions
+import scala.collection.JavaConverters
 import sigmastate.interpreter.HintsBag
-import sigmastate.serialization.`SigmaSerializer$`
+import sigma.serialization.`SigmaSerializer$`
 import java.nio.charset.StandardCharsets
 import java.util.HashMap
 import kotlin.math.max
@@ -53,6 +53,14 @@ fun isValidErgoAddress(addressString: String): Boolean {
 fun getDefaultExplorerApiUrl() =
     if (isErgoMainNet) RestApiErgoClient.defaultMainnetExplorerUrl + "/"
     else RestApiErgoClient.defaultTestnetExplorerUrl + "/"
+
+/**
+ * The backup explorer on mainnet. It was the first choice in 2.5.3 and the test builds of
+ * 2.5.4, but it takes very long for lookups by token and often gives up on them, so the two
+ * changed places. The node default is still the p2p node: explorer and node then run on
+ * separate servers, and one of them failing does not take the other along.
+ */
+const val MAINNET_BACKUP_EXPLORER_API_URL = "https://api-p2p.ergoplatform.com/"
 
 fun getExplorerWebUrl() =
     if (isErgoMainNet) "https://explorer.ergoplatform.com/"
@@ -110,7 +118,7 @@ fun getSerializedXpubKeyFromMnemonic(signingSecrets: SigningSecrets) =
  * loads the word list used to generate new mnemonics into a list
  */
 fun loadAppKitMnemonicWordList(): List<String> {
-    return JavaConversions.seqAsJavaList(WordList.load(Mnemonic.LANGUAGE_ID_ENGLISH).get().words())
+    return JavaConverters.seqAsJavaList(WordList.load(Mnemonic.LANGUAGE_ID_ENGLISH).get().words())
 }
 
 object ErgoFacade {
@@ -476,7 +484,7 @@ object ErgoFacade {
     private fun getColdErgoClient() = ColdErgoClient(
         getErgoNetworkType(),
         Parameters.ColdClientMaxBlockCost,
-        Parameters.ColdClientBlockVersion
+        4 // Parameters.ColdClientBlockVersion is 3 in appkit 6.0.1; see ergoplatform/ergo-appkit#278
     )
 
     /**

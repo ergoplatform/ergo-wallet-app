@@ -37,7 +37,7 @@ class ReceiveToWalletViewController(private val walletId: Int, derivationIdx: In
 
         walletTitle = Headline2Label()
         walletTitle.numberOfLines = 1
-        walletTitle.textColor = uiColorErgo
+        walletTitle.textColor = uiColorErgoText
         val addressNameContainer = buildAddressSelectorView(this, walletId, false) {
             uiLogic.derivationIdx = it ?: 0
             addressChanged()

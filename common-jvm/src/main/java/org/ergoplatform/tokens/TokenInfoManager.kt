@@ -4,6 +4,7 @@ import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import org.ergoplatform.ApiServiceManager
+import org.ergoplatform.api.TOKEN_VERIFICATION_ENABLED
 import org.ergoplatform.api.TokenCheckResponse
 import org.ergoplatform.appkit.Eip4Token
 import org.ergoplatform.appkit.impl.Eip4TokenBuilder
@@ -84,8 +85,10 @@ class TokenInfoManager {
     ): TokenInformation? {
         return if (System.currentTimeMillis() - token.updatedMs > 1000L * 60 * 60) {
 
-            // check if genuine
-            val tokenVerifyResponse = try {
+            // check if genuine. Switched off at the moment, see TOKEN_VERIFICATION_ENABLED
+            val tokenVerifyResponse = if (!TOKEN_VERIFICATION_ENABLED) {
+                TokenCheckResponse(GENUINE_UNKNOWN, null)
+            } else try {
                 val checkTokenCall =
                     apiService.checkToken(token.tokenId, token.displayName).execute()
                 if (!checkTokenCall.isSuccessful)

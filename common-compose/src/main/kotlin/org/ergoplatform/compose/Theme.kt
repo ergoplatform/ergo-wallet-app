@@ -36,11 +36,11 @@ fun secondaryButtonColors() = buttonColors(
 fun appTextFieldColors() = TextFieldDefaults.outlinedTextFieldColors(
     focusedBorderColor = MaterialTheme.colors.onSurface,
     focusedLabelColor = MaterialTheme.colors.onSurface,
-    errorLabelColor = MosaikStyleConfig.primaryLabelColor,
-    errorBorderColor = MosaikStyleConfig.primaryLabelColor,
-    errorTrailingIconColor = MosaikStyleConfig.primaryLabelColor,
-    errorCursorColor = MosaikStyleConfig.primaryLabelColor,
-    errorLeadingIconColor = MosaikStyleConfig.primaryLabelColor,
+    errorLabelColor = MaterialTheme.colors.error,
+    errorBorderColor = MaterialTheme.colors.error,
+    errorTrailingIconColor = MaterialTheme.colors.error,
+    errorCursorColor = MaterialTheme.colors.error,
+    errorLeadingIconColor = MaterialTheme.colors.error,
 )
 
 @Composable
@@ -69,6 +69,7 @@ fun AppCard(modifier: Modifier, content: @Composable () -> Unit) {
         shape = RoundedCornerShape(MosaikStyleConfig.cardShapeRadius),
         modifier = modifier,
         backgroundColor = MaterialTheme.colors.surface,
+        elevation = 0.dp,
     ) {
         content()
     }

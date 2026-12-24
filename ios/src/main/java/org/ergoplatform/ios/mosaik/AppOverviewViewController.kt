@@ -61,7 +61,7 @@ class AppOverviewViewController : ViewControllerWithKeyboardLayoutGuide() {
 
         val favoritesLabel = Body1BoldLabel().apply {
             text = texts.get(STRING_TITLE_FAVORITES)
-            textColor = uiColorErgo
+            textColor = uiColorErgoText
         }
         container.addSubview(favoritesLabel)
         favoritesLabel.topToBottomOf(inputAddress, DEFAULT_MARGIN * 3)
@@ -69,23 +69,23 @@ class AppOverviewViewController : ViewControllerWithKeyboardLayoutGuide() {
 
         favoritesList = AppItemStackView()
         container.addSubview(favoritesList)
-        favoritesList.topToBottomOf(favoritesLabel).leftToLeftOf(favoritesLabel, DEFAULT_MARGIN)
+        favoritesList.topToBottomOf(favoritesLabel, DEFAULT_MARGIN).leftToLeftOf(favoritesLabel, DEFAULT_MARGIN)
             .rightToRightOf(favoritesLabel, DEFAULT_MARGIN)
 
         val lastVisitedLabel = Body1BoldLabel().apply {
             text = texts.get(STRING_TITLE_LAST_VISITED)
-            textColor = uiColorErgo
+            textColor = uiColorErgoText
         }
         container.addSubview(lastVisitedLabel)
         lastVisitedLabel.topToBottomOf(favoritesList, DEFAULT_MARGIN * 3).leftToLeftOf(favoritesLabel)
             .rightToRightOf(favoritesLabel)
         lastVisitedList = AppItemStackView()
         container.addSubview(lastVisitedList)
-        lastVisitedList.topToBottomOf(lastVisitedLabel).leftToLeftOf(favoritesList).rightToRightOf(favoritesList)
+        lastVisitedList.topToBottomOf(lastVisitedLabel, DEFAULT_MARGIN).leftToLeftOf(favoritesList).rightToRightOf(favoritesList)
 
         suggestionsLabel = Body1BoldLabel().apply {
             text = texts.get(STRING_TITLE_SUGGESTIONS)
-            textColor = uiColorErgo
+            textColor = uiColorErgoText
             isHidden = true
         }
         container.addSubview(suggestionsLabel)
@@ -93,7 +93,7 @@ class AppOverviewViewController : ViewControllerWithKeyboardLayoutGuide() {
             .rightToRightOf(favoritesLabel)
         suggestionsList = AppItemStackView()
         container.addSubview(suggestionsList)
-        suggestionsList.topToBottomOf(suggestionsLabel).leftToLeftOf(favoritesList).rightToRightOf(favoritesList)
+        suggestionsList.topToBottomOf(suggestionsLabel, DEFAULT_MARGIN).leftToLeftOf(favoritesList).rightToRightOf(favoritesList)
         suggestionsList.bottomToSuperview()
         suggestionsList.isHidden = true
 
@@ -175,11 +175,24 @@ class AppOverviewViewController : ViewControllerWithKeyboardLayoutGuide() {
                 })
             }
 
-            list.forEach { appEntry ->
-                if (appEntry is MosaikAppEntry)
-                    addArrangedSubview(AppItem().bind(appEntry))
-                else if (appEntry is MosaikAppSuggestion)
-                    addArrangedSubview(AppItem().bind(appEntry))
+            // two column grid: rows holding two tiles each
+            val tiles = list.mapNotNull { appEntry ->
+                when (appEntry) {
+                    is MosaikAppEntry -> AppItem().bind(appEntry)
+                    is MosaikAppSuggestion -> AppItem().bind(appEntry)
+                    else -> null
+                }
+            }
+            tiles.chunked(2).forEach { rowTiles ->
+                val row = UIStackView(CGRect.Zero()).apply {
+                    axis = UILayoutConstraintAxis.Horizontal
+                    distribution = UIStackViewDistribution.FillEqually
+                    spacing = DEFAULT_MARGIN
+                }
+                rowTiles.forEach { row.addArrangedSubview(it) }
+                // keep a single tile at half width
+                if (rowTiles.size == 1) row.addArrangedSubview(UIView(CGRect.Zero()))
+                addArrangedSubview(row)
             }
         }
 
@@ -195,7 +208,7 @@ class AppOverviewViewController : ViewControllerWithKeyboardLayoutGuide() {
         init {
             layoutMargins = UIEdgeInsets.Zero()
             titleLabel.apply {
-                textColor = uiColorErgo
+                textColor = uiColorErgoText
                 numberOfLines = 1
             }
             appIconImage.contentMode = UIViewContentMode.ScaleAspectFit
@@ -204,14 +217,16 @@ class AppOverviewViewController : ViewControllerWithKeyboardLayoutGuide() {
             addSubview(descLabel)
             addSubview(appIconImage)
 
-            appIconImage.centerVertical().topToSuperview(topInset = DEFAULT_MARGIN, canBeMore = true)
-                .bottomToSuperview(bottomInset = DEFAULT_MARGIN, canBeLess = true)
-                .leftToSuperview(inset = DEFAULT_MARGIN)
+            titleLabel.numberOfLines = 2
+            // grid tile: icon on top, title and description below
+            appIconImage.topToSuperview(topInset = DEFAULT_MARGIN * 2)
+                .leftToSuperview(inset = DEFAULT_MARGIN * 2)
                 .fixedWidth(WIDTH_ICONS).fixedHeight(WIDTH_ICONS)
-            titleLabel.topToSuperview(topInset = DEFAULT_MARGIN).leftToRightOf(appIconImage, DEFAULT_MARGIN)
-                .rightToSuperview(inset = DEFAULT_MARGIN)
-            descLabel.topToBottomOf(titleLabel).bottomToSuperview(bottomInset = DEFAULT_MARGIN).leftToLeftOf(titleLabel)
-                .rightToRightOf(titleLabel)
+            titleLabel.topToBottomOf(appIconImage, DEFAULT_MARGIN).leftToSuperview(inset = DEFAULT_MARGIN * 2)
+                .rightToSuperview(inset = DEFAULT_MARGIN * 2)
+            descLabel.topToBottomOf(titleLabel)
+                .bottomToSuperview(bottomInset = DEFAULT_MARGIN * 2, canBeLess = true)
+                .leftToLeftOf(titleLabel).rightToRightOf(titleLabel)
 
             isUserInteractionEnabled = true
             addGestureRecognizer(UITapGestureRecognizer {

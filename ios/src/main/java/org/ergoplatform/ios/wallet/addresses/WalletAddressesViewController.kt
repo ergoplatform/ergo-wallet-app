@@ -35,7 +35,7 @@ class WalletAddressesViewController(private val walletId: Int) : CoroutineViewCo
             addSubview(walletTitle)
             walletTitle.edgesToSuperview()
             walletTitle.textAlignment = NSTextAlignment.Center
-            walletTitle.textColor = uiColorErgo
+            walletTitle.textColor = uiColorErgoText
         }
 
         view.addSubview(tableView)

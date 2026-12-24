@@ -3,10 +3,9 @@ package org.ergoplatform
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.ergoplatform.api.OkHttpSingleton
-import org.ergoplatform.api.TokenPriceApi
 import org.ergoplatform.api.coingecko.CoinGeckoApi
-import org.ergoplatform.api.ergodex.ErgoDexPriceApi
-import org.ergoplatform.api.tokenjay.TokenJayApiClient
+import org.ergoplatform.api.coinpaprika.CoinPaprikaPriceApi
+import org.ergoplatform.api.dexpools.DexPoolPriceApi
 import org.ergoplatform.mosaik.MosaikNotificationSyncManager
 import org.ergoplatform.persistance.*
 import org.ergoplatform.uilogic.StringProvider
@@ -36,12 +35,22 @@ class WalletStateSyncManager {
     private val coinGeckoApi: CoinGeckoApi
 
     private val tokenPrices: HashMap<String, TokenPrice> = HashMap()
-    private val tokenPriceRefreshDurationMs = 1000L * 60
+    // Token prices are read from the DEX pools on chain (see DexPoolPriceApi). That is a download
+    // of some hundred kilobytes and takes the explorer up to a minute, so it is done once an hour
+    // at most and, unless the user allows it, not on a metered connection. The prices are kept
+    // in the database. Sources used up to 2.5.2 were the Spectrum API, which is gone, and
+    // TokenJay, which is one person's service and only had two prices left.
+    private val tokenPriceRefreshDurationMs = 1000L * 60 * 60
     private var lastTokenPriceRefreshMs: Long = 0
-    private val tokenPriceSources: List<TokenPriceApi> = listOf(
-        ErgoDexPriceApi(),
-        TokenJayApiClient()
-    )
+
+    @Volatile
+    private var tokenPriceRefreshRunning = false
+
+    /**
+     * Set by the platform: tells whether the connection is a metered one, like mobile data.
+     * Where the platform can't tell, the connection counts as not metered.
+     */
+    var isConnectionMetered: () -> Boolean = { false }
 
     init {
         val retrofitCoinGecko = Retrofit.Builder().baseUrl("https://api.coingecko.com/")
@@ -109,10 +118,8 @@ class WalletStateSyncManager {
                     refreshErgFiatValue(preferences)
                 }
 
-                val refreshTokenPriceJob =
-                    if (System.currentTimeMillis() - lastTokenPriceRefreshMs > tokenPriceRefreshDurationMs)
-                        launch { refreshTokenPrices(database.tokenDbProvider) }
-                    else null
+                // runs on its own, the refresh does not wait for it
+                startTokenPriceRefreshWhenDue(preferences, database)
 
                 // Refresh wallet states
                 try {
@@ -130,7 +137,6 @@ class WalletStateSyncManager {
                 }
 
                 refreshFiatValueJob.join()
-                refreshTokenPriceJob?.join()
 
                 if (!hadError && didSync) {
                     lastRefreshMs = System.currentTimeMillis()
@@ -143,24 +149,42 @@ class WalletStateSyncManager {
         }
     }
 
-    private suspend fun refreshTokenPrices(tokenDbProvider: TokenDbProvider) {
-        val tokenPriceList = tokenPriceSources.map { tokenPriceApi ->
+    @OptIn(DelicateCoroutinesApi::class)
+    private fun startTokenPriceRefreshWhenDue(preferences: PreferencesProvider, database: IAppDatabase) {
+        // pools are only known on mainnet
+        if (!isErgoMainNet || tokenPriceRefreshRunning) return
+        val lastRefresh = maxOf(lastTokenPriceRefreshMs, preferences.lastTokenPriceRefreshMs)
+        if (System.currentTimeMillis() - lastRefresh < tokenPriceRefreshDurationMs) return
+
+        val metered = try {
+            isConnectionMetered()
+        } catch (t: Throwable) {
+            false
+        }
+        if (metered && !preferences.tokenPricesOnMobileData) return
+
+        tokenPriceRefreshRunning = true
+        GlobalScope.launch(Dispatchers.IO) {
             try {
-                tokenPriceApi.getTokenPrices()
+                // nothing to price without a wallet
+                if (database.walletDbProvider.getAllWalletConfigsSynchronous().isNotEmpty()) {
+                    val prices = DexPoolPriceApi(preferences.prefExplorerApiUrl).getTokenPrices()
+                    if (prices.isNotEmpty()) {
+                        val pricesInMap = fillTokenPriceHashMap(prices)
+                        lastTokenPriceRefreshMs = System.currentTimeMillis()
+                        preferences.lastTokenPriceRefreshMs = lastTokenPriceRefreshMs
+                        database.tokenDbProvider.updateTokenPrices(pricesInMap.toList())
+                    }
+                }
             } catch (t: Throwable) {
                 LogUtils.logDebug(
-                    this.javaClass.simpleName,
+                    this@WalletStateSyncManager.javaClass.simpleName,
                     "refreshTokenPrices error: " + t.message,
                     t
                 )
-                null
-            } ?: emptyList()
-        }.flatten().sortedBy { it.second.ordinal }.map { it.first }
-
-        if (tokenPriceList.isNotEmpty()) {
-            val pricesInMap = fillTokenPriceHashMap(tokenPriceList)
-            lastTokenPriceRefreshMs = System.currentTimeMillis()
-            tokenDbProvider.updateTokenPrices(pricesInMap.toList())
+            } finally {
+                tokenPriceRefreshRunning = false
+            }
         }
     }
 
@@ -180,18 +204,54 @@ class WalletStateSyncManager {
         var fFiatValue = fiatValue.value
         if (fiatCurrency.isNotEmpty()) {
             LogUtils.logDebug(this.javaClass.simpleName, "Refresh fiat value")
-            try {
-                val currencyGetPrice =
-                    coinGeckoApi.currencyGetPrice(fiatCurrency).execute().body()
-                fFiatValue = currencyGetPrice?.ergoPrice?.get(fiatCurrency) ?: 0f
-            } catch (t: Throwable) {
-                LogUtils.logDebug(
-                    this.javaClass.simpleName,
-                    "refreshErgFiatValue error: " + t.message,
-                    t
-                )
-                // don't set to zero here, keep last value in case of connection error
+            // CoinGecko by default. The ERG/USD oracle pool on chain is asked first when the
+            // user chose that, and otherwise steps in when CoinGecko does not answer. The
+            // oracle gives a price in USD only. CoinPaprika is the last resort, and for every
+            // other currency the only backup.
+            val oracleUsable = isErgoMainNet
+                    && fiatCurrency.equals(FIAT_CURRENCY_DEFAULT, ignoreCase = true)
+            val oracleFirst = oracleUsable && preferences.ergPriceOnChain
+
+            val oraclePrice: () -> Float? = {
+                try {
+                    DexPoolPriceApi(preferences.prefExplorerApiUrl, preferences.prefNodeUrl)
+                        .getErgPriceInUsd()
+                } catch (t: Throwable) {
+                    LogUtils.logDebug(
+                        this.javaClass.simpleName, "ERG price from oracle pool failed: " + t.message, t
+                    )
+                    null
+                }
             }
+            val coinGeckoPrice: () -> Float? = {
+                try {
+                    coinGeckoApi.currencyGetPrice(fiatCurrency).execute().body()
+                        ?.ergoPrice?.get(fiatCurrency)?.takeIf { it > 0f }
+                } catch (t: Throwable) {
+                    LogUtils.logDebug(
+                        this.javaClass.simpleName, "refreshErgFiatValue error: " + t.message, t
+                    )
+                    null
+                }
+            }
+
+            val coinPaprikaPrice: () -> Float? = {
+                try {
+                    CoinPaprikaPriceApi.getErgPrice(fiatCurrency)
+                } catch (t: Throwable) {
+                    LogUtils.logDebug(
+                        this.javaClass.simpleName, "ERG price from CoinPaprika failed: " + t.message, t
+                    )
+                    null
+                }
+            }
+
+            val firstTwo =
+                if (oracleFirst) oraclePrice() ?: coinGeckoPrice()
+                else coinGeckoPrice() ?: (if (oracleUsable) oraclePrice() else null)
+            val newValue = firstTwo ?: coinPaprikaPrice()
+            // the last value is kept when no source answered
+            if (newValue != null && newValue > 0f) fFiatValue = newValue
         } else {
             fFiatValue = 0f
         }

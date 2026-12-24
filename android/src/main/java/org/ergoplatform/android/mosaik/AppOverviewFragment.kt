@@ -4,6 +4,7 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.FrameLayout
 import android.widget.LinearLayout
 import androidx.core.view.setPadding
 import androidx.fragment.app.Fragment
@@ -128,7 +129,30 @@ class AppOverviewFragment : Fragment() {
     }
 
     private fun addAppEntry(linearLayout: LinearLayout, mosaikApp: MosaikAppEntry) {
-        val binding = FragmentAppOverviewItemBinding.inflate(layoutInflater, linearLayout, true)
+        // two column grid: entries are added to rows holding two tiles each
+        val lastRow = if (linearLayout.childCount > 0)
+            linearLayout.getChildAt(linearLayout.childCount - 1) as? LinearLayout else null
+        val row = if (lastRow != null && lastRow.childCount < 2) lastRow
+        else LinearLayout(requireContext()).apply {
+            orientation = LinearLayout.HORIZONTAL
+            weightSum = 2f
+            linearLayout.addView(
+                this,
+                LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                )
+            )
+        }
+        // every tile sits in a cell that is exactly half the row, so a single tile in the
+        // last row is as wide as the tiles above it
+        val cell = FrameLayout(requireContext())
+        row.addView(cell, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f))
+        val binding = FragmentAppOverviewItemBinding.inflate(layoutInflater, cell, true)
+        binding.root.layoutParams = binding.root.layoutParams.apply {
+            width = ViewGroup.LayoutParams.MATCH_PARENT
+            height = ViewGroup.LayoutParams.MATCH_PARENT
+        }
         binding.labelAppTitle.text = mosaikApp.name
 
         binding.labelAppDesc.apply {
@@ -153,6 +177,8 @@ class AppOverviewFragment : Fragment() {
         mosaikApp.iconFile?.let { fileId ->
             AndroidCacheFiles(requireContext()).readFileContent(fileId)?.let { iconContent ->
                 try {
+                    // the app's own icon keeps its colors
+                    binding.imageAppIcon.imageTintList = null
                     binding.imageAppIcon.setImageBitmap(
                         decodeSampledBitmapFromByteArray(iconContent, 500, 500)
                     )

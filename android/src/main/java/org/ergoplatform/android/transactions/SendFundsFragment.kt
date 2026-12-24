@@ -1,5 +1,8 @@
 package org.ergoplatform.android.transactions
 
+import androidx.core.content.ContextCompat
+import androidx.core.graphics.drawable.RoundedBitmapDrawableFactory
+import org.ergoplatform.android.tokens.getBundledTokenIcon
 import android.animation.LayoutTransition
 import android.content.Intent
 import android.os.Bundle
@@ -99,6 +102,7 @@ class SendFundsFragment : SubmitTransactionFragment(), ChooseAddressDialogCallba
                 it.toStringRoundToDecimals()
             )
         })
+        viewModel.receiverNameChanged.observe(viewLifecycleOwner) { showReceiverNameInfo() }
         viewModel.grossAmount.observe(viewLifecycleOwner) { grossAmount ->
             binding.tvFee.text =
                 viewModel.uiLogic.getFeeDescriptionLabel(AndroidStringProvider(requireContext()))
@@ -272,6 +276,17 @@ class SendFundsFragment : SubmitTransactionFragment(), ChooseAddressDialogCallba
                         FragmentSendFundsTokenItemBinding.inflate(layoutInflater, this, true)
                     itemBinding.tvTokenName.text =
                         tokenDbEntity.name ?: getString(R.string.label_unnamed_token)
+                    // bundled icon in front of the name, when there is one for this token
+                    getBundledTokenIcon(requireContext(), tokenDbEntity.tokenId)?.let { icon ->
+                        val iconSize = (22 * resources.displayMetrics.density).toInt()
+                        val iconDrawable = RoundedBitmapDrawableFactory.create(resources, icon).apply {
+                            isCircular = true
+                            setBounds(0, 0, iconSize, iconSize)
+                        }
+                        itemBinding.tvTokenName.setCompoundDrawablesRelative(iconDrawable, null, null, null)
+                        itemBinding.tvTokenName.compoundDrawablePadding =
+                            (6 * resources.displayMetrics.density).toInt()
+                    }
 
                     val amountChosen = it.value.value
                     val tokenPrice = walletStateSyncManager.getTokenPrice(tokenDbEntity.tokenId)
@@ -420,6 +435,20 @@ class SendFundsFragment : SubmitTransactionFragment(), ChooseAddressDialogCallba
             )
         }
 
+    /**
+     * Below the receiver input: the address the name service gave for the entered name
+     */
+    private fun showReceiverNameInfo() {
+        val info = viewModel.uiLogic.getReceiverNameText(AndroidStringProvider(requireContext()))
+        binding.receiverNameInfo.visibility = if (info == null) View.GONE else View.VISIBLE
+        info?.let { (text, isError) ->
+            binding.receiverNameInfo.text = text
+            binding.receiverNameInfo.setTextColor(
+                ContextCompat.getColor(requireContext(), if (isError) R.color.error else R.color.darkgrey)
+            )
+        }
+    }
+
     private fun setReceiverText(recipientAddress: String) {
         tvReceiverShowsLabel = false
         binding.tvReceiver.editText?.setText(recipientAddress)
@@ -450,6 +479,8 @@ class SendFundsFragment : SubmitTransactionFragment(), ChooseAddressDialogCallba
         if (!tvReceiverShowsLabel) {
             uiLogic.receiverAddress = binding.tvReceiver.editText?.text?.toString() ?: ""
             checkRecipientLabel()
+            // a name in place of an address is looked up at the name service, if one is set up
+            uiLogic.checkReceiverName(Preferences(requireContext()))
         }
         uiLogic.message = binding.tiMessage.editText?.text?.toString() ?: ""
 

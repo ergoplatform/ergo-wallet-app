@@ -19,7 +19,11 @@
             <string>ru</string>
             <string>zh</string>
             <string>in</string>
+
             <string>jv</string>
+
+            <string>ms</string>
+
         </array>
         <key>CFBundleIdentifier</key>
         <string>${app.id}</string>
@@ -74,6 +78,27 @@
             <string>UIInterfaceOrientationPortraitUpsideDown</string>
             <string>UIInterfaceOrientationLandscapeLeft</string>
             <string>UIInterfaceOrientationLandscapeRight</string>
+        </array>
+        <key>UIApplicationSceneManifest</key>
+        <dict>
+            <key>UIApplicationSupportsMultipleScenes</key>
+            <false />
+            <key>UISceneConfigurations</key>
+            <dict>
+                <key>UIWindowSceneSessionRoleApplication</key>
+                <array>
+                    <dict>
+                        <key>UISceneConfigurationName</key>
+                        <string>Default Configuration</string>
+                    </dict>
+                </array>
+            </dict>
+        </dict>
+        <key>UIAppFonts</key>
+        <array>
+            <string>fonts/Inter-Regular.ttf</string>
+            <string>fonts/Inter-SemiBold.ttf</string>
+            <string>fonts/SpaceGrotesk-Bold.ttf</string>
         </array>
         <key>UILaunchStoryboardName</key>
         <string>LaunchScreen</string>

@@ -24,6 +24,7 @@ class ChooseAddressDialogViewController(
 
     override fun viewDidLoad() {
         super.viewDidLoad()
+        useHalfHeightSheet()
 
         view.backgroundColor = UIColor.systemBackground()
 
@@ -37,7 +38,7 @@ class ChooseAddressDialogViewController(
         val ownAddressesTitleLabel = Body1BoldLabel().apply {
             text = texts.get(STRING_LABEL_OWN_ADDRESSES)
             textAlignment = NSTextAlignment.Center
-            textColor = uiColorErgo
+            textColor = uiColorErgoText
         }
 
         ownAddressesStack = UIStackView().apply {
@@ -50,7 +51,7 @@ class ChooseAddressDialogViewController(
         val addressBookTitleLabel = Body1BoldLabel().apply {
             text = texts.get(STRING_LABEL_SAVED_ADDRESSES)
             textAlignment = NSTextAlignment.Center
-            textColor = uiColorErgo
+            textColor = uiColorErgoText
         }
 
         addressBookStack = UIStackView().apply {

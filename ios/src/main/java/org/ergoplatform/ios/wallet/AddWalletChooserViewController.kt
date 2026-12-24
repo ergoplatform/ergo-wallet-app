@@ -68,7 +68,7 @@ class AddWalletChooserStackView(val texts: I18NBundle) : UIView(CGRect.Zero()) {
 
         val headlineLabel = Headline2Label()
         headlineLabel.text = texts.get(titleLabel)
-        headlineLabel.textColor = uiColorErgo
+        headlineLabel.textColor = uiColorErgoText
         val descLabel = Body1Label()
         descLabel.text = texts.get(descLabelId)
         val stackView = UIStackView(

@@ -29,6 +29,7 @@ import org.ergoplatform.desktop.ui.DesktopStringProvider
 import org.ergoplatform.desktop.ui.initComposePlatformUtils
 import org.ergoplatform.desktop.ui.navigation.NavHostComponent
 import org.ergoplatform.desktop.ui.navigation.ScreenConfig
+import org.ergoplatform.desktop.ui.onBrandColor
 import org.ergoplatform.desktop.ui.uiErgoColor
 import org.ergoplatform.desktop.wallet.WalletListComponent
 import org.ergoplatform.mosaik.MosaikComposeConfig
@@ -114,7 +115,9 @@ fun main(args: Array<String>) {
         textButtonTextColor = uiErgoColor
         defaultLabelColor = secondaryButtonColor
         secondaryLabelColor = Color(0xFFBBBBBB)
-        cardShapeRadius = 8.dp
+        cardShapeRadius = 16.dp
+        buttonShapeRadius = 24.dp
+        primaryButtonTextColor = onBrandColor
         textFieldBackgroundColor = Color.Transparent
     }
 

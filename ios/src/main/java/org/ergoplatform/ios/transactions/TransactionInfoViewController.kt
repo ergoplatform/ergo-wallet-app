@@ -172,7 +172,7 @@ class TransactionInfoViewController(
         override val descOutboxes get() = STRING_DESC_TRANSACTION_OUTBOXES
 
         private val txIdLabel = Body1BoldLabel().apply {
-            textColor = uiColorErgo
+            textColor = uiColorErgoText
             numberOfLines = 1
             lineBreakMode = NSLineBreakMode.TruncatingMiddle
             textAlignment = NSTextAlignment.Center

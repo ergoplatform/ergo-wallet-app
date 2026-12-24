@@ -1,5 +1,6 @@
 package org.ergoplatform.compose.settings
 
+import org.ergoplatform.api.TOKEN_VERIFICATION_ENABLED
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -39,18 +40,27 @@ fun ColumnScope.ConnectionSettingsLayout(
         remember { mutableStateOf(TextFieldValue(preferences.prefExplorerApiUrl)) }
     val nodeApiUrl =
         remember { mutableStateOf(TextFieldValue(preferences.prefNodeUrl)) }
+    val explorerApiFallbackUrl =
+        remember { mutableStateOf(TextFieldValue(preferences.prefExplorerApiFallbackUrl)) }
+    val nodeFallbackUrl =
+        remember { mutableStateOf(TextFieldValue(preferences.prefNodeFallbackUrl)) }
     val tokenVerificationUrl =
         remember { mutableStateOf(TextFieldValue(preferences.prefTokenVerificationUrl)) }
     val ipfsGatewayUrl =
         remember { mutableStateOf(TextFieldValue(preferences.prefIpfsGatewayUrl)) }
+    val nameServiceUrl =
+        remember { mutableStateOf(TextFieldValue(preferences.prefNameServiceUrl)) }
     val preferNodeExplorerApi =
         remember { mutableStateOf(preferences.isPreferNodeExplorer) }
 
     val applySettings = {
         preferences.prefExplorerApiUrl = explorerApiUrl.value.text
         preferences.prefNodeUrl = nodeApiUrl.value.text
+        preferences.prefExplorerApiFallbackUrl = explorerApiFallbackUrl.value.text
+        preferences.prefNodeFallbackUrl = nodeFallbackUrl.value.text
         preferences.prefIpfsGatewayUrl = ipfsGatewayUrl.value.text
         preferences.prefTokenVerificationUrl = tokenVerificationUrl.value.text
+        preferences.prefNameServiceUrl = nameServiceUrl.value.text
         preferences.isPreferNodeExplorer = preferNodeExplorerApi.value
 
         // reset api service of NodeConnector to load new settings
@@ -129,13 +139,30 @@ fun ColumnScope.ConnectionSettingsLayout(
         CheckNodeStateView(checkNodesState, stringProvider)
     }
 
-    ConnectionTextField(tokenVerificationUrl, stringProvider, STRING_LABEL_TOKEN_VERIFICATION_URL)
+    // servers used when the ones above don't answer
+    ConnectionTextField(explorerApiFallbackUrl, stringProvider, STRING_LABEL_EXPLORER_API_FALLBACK_URL)
 
+    ConnectionTextField(nodeFallbackUrl, stringProvider, STRING_LABEL_NODE_FALLBACK_URL)
+
+    // hidden while the token verification service is not used
+    if (TOKEN_VERIFICATION_ENABLED)
+        ConnectionTextField(tokenVerificationUrl, stringProvider, STRING_LABEL_TOKEN_VERIFICATION_URL)
+
+    ConnectionTextField(ipfsGatewayUrl, stringProvider, STRING_LABEL_IPFS_HTTP_GATEWAY)
+
+    // optional: resolves names to addresses on the send screen, see NameServiceClient
     ConnectionTextField(
-        ipfsGatewayUrl,
+        nameServiceUrl,
         stringProvider,
-        STRING_LABEL_IPFS_HTTP_GATEWAY,
-        applySettings
+        STRING_LABEL_NAME_SERVICE_URL,
+        applySettings,
+        bottomPadding = defaultPadding / 4
+    )
+    Text(
+        remember { stringProvider.getString(STRING_DESC_NAME_SERVICE) },
+        Modifier.padding(bottom = defaultPadding),
+        style = labelStyle(LabelStyle.BODY2),
+        color = foregroundColor(ForegroundColor.SECONDARY)
     )
 
     Row(Modifier.align(Alignment.End)) {
@@ -143,10 +170,14 @@ fun ColumnScope.ConnectionSettingsLayout(
             onClick = {
                 explorerApiUrl.value = TextFieldValue(getDefaultExplorerApiUrl())
                 nodeApiUrl.value = TextFieldValue(preferences.getDefaultNodeApiUrl())
+                explorerApiFallbackUrl.value =
+                    TextFieldValue(preferences.getDefaultExplorerApiFallbackUrl())
+                nodeFallbackUrl.value = TextFieldValue(preferences.getDefaultNodeFallbackUrl())
                 tokenVerificationUrl.value =
                     TextFieldValue(preferences.defaultTokenVerificationUrl)
                 ipfsGatewayUrl.value =
                     TextFieldValue(preferences.defaultIpfsGatewayUrl)
+                nameServiceUrl.value = TextFieldValue("")
                 preferNodeExplorerApi.value = false
             },
             colors = secondaryButtonColors(),

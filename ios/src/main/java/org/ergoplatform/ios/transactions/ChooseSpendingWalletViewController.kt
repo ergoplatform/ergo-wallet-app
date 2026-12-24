@@ -25,6 +25,7 @@ class ChooseSpendingWalletViewController(
 
     override fun viewDidLoad() {
         super.viewDidLoad()
+        useHalfHeightSheet()
         texts = IosStringProvider(getAppDelegate().texts)
 
         view.backgroundColor = UIColor.systemBackground()
@@ -115,7 +116,7 @@ class ChooseSpendingWalletViewController(
     ) : UIView(CGRect.Zero()) {
         init {
             val name = Body1BoldLabel().apply {
-                textColor = uiColorErgo
+                textColor = uiColorErgoText
                 numberOfLines = 1
                 text = wallet.walletConfig.displayName
             }

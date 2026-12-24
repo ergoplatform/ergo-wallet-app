@@ -1,5 +1,6 @@
 package org.ergoplatform.ios.settings
 
+import org.ergoplatform.api.TOKEN_VERIFICATION_ENABLED
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import org.ergoplatform.ApiServiceManager
@@ -16,7 +17,10 @@ class ConnectionSettingsViewController : ViewControllerWithKeyboardLayoutGuide()
     private lateinit var explorerApiInput: UITextField
     private lateinit var nodeApiInput: UITextField
     private lateinit var tokenVerificationInput: UITextField
+    private lateinit var explorerApiFallbackInput: UITextField
+    private lateinit var nodeFallbackInput: UITextField
     private lateinit var ipfsGatewayInput: UITextField
+    private lateinit var nameServiceInput: UITextField
     private lateinit var nodeDetectionState: UIStackView
     private lateinit var preferNodeApiSwitch: UISwitch
 
@@ -44,8 +48,11 @@ class ConnectionSettingsViewController : ViewControllerWithKeyboardLayoutGuide()
         saveButton.setOnClickListener {
             prefs.prefNodeUrl = nodeApiInput.text
             prefs.prefExplorerApiUrl = explorerApiInput.text
+            prefs.prefExplorerApiFallbackUrl = explorerApiFallbackInput.text ?: ""
+            prefs.prefNodeFallbackUrl = nodeFallbackInput.text ?: ""
             prefs.prefTokenVerificationUrl = tokenVerificationInput.text
             prefs.prefIpfsGatewayUrl = ipfsGatewayInput.text
+            prefs.prefNameServiceUrl = nameServiceInput.text ?: ""
             prefs.isPreferNodeExplorer = preferNodeApiSwitch.isOn
 
             // reset api service of NodeConnector to load new settings
@@ -77,7 +84,8 @@ class ConnectionSettingsViewController : ViewControllerWithKeyboardLayoutGuide()
             returnKeyType = UIReturnKeyType.Next
             delegate = object : UITextFieldDelegateAdapter() {
                 override fun shouldReturn(textField: UITextField?): Boolean {
-                    tokenVerificationInput.becomeFirstResponder()
+                    if (TOKEN_VERIFICATION_ENABLED) tokenVerificationInput.becomeFirstResponder()
+                    else ipfsGatewayInput.becomeFirstResponder()
                     return true
                 }
             }
@@ -101,8 +109,40 @@ class ConnectionSettingsViewController : ViewControllerWithKeyboardLayoutGuide()
         preferNodeApiSwitch = preferNodeApiContainer.switch
         preferNodeApiSwitch.isOn = prefs.isPreferNodeExplorer
 
+        // servers used when the ones above don't answer
+        val explorerApiFallbackLabel = Body1Label().apply {
+            text = texts.get(STRING_LABEL_EXPLORER_API_FALLBACK_URL)
+        }
+        explorerApiFallbackInput = EndIconTextField().apply {
+            returnKeyType = UIReturnKeyType.Done
+            delegate = object : UITextFieldDelegateAdapter() {
+                override fun shouldReturn(textField: UITextField?): Boolean {
+                    textField?.resignFirstResponder()
+                    return true
+                }
+            }
+            text = prefs.prefExplorerApiFallbackUrl
+            clearButtonMode = UITextFieldViewMode.Always
+        }
+        val nodeFallbackLabel = Body1Label().apply {
+            text = texts.get(STRING_LABEL_NODE_FALLBACK_URL)
+        }
+        nodeFallbackInput = EndIconTextField().apply {
+            returnKeyType = UIReturnKeyType.Done
+            delegate = object : UITextFieldDelegateAdapter() {
+                override fun shouldReturn(textField: UITextField?): Boolean {
+                    textField?.resignFirstResponder()
+                    return true
+                }
+            }
+            text = prefs.prefNodeFallbackUrl
+            clearButtonMode = UITextFieldViewMode.Always
+        }
+
         val tokenVerificationLabel = Body1Label().apply {
             text = texts.get(STRING_LABEL_TOKEN_VERIFICATION_URL)
+            // hidden while the token verification service is not used
+            isHidden = !TOKEN_VERIFICATION_ENABLED
         }
 
         tokenVerificationInput = EndIconTextField().apply {
@@ -115,6 +155,7 @@ class ConnectionSettingsViewController : ViewControllerWithKeyboardLayoutGuide()
             }
             text = prefs.prefTokenVerificationUrl
             clearButtonMode = UITextFieldViewMode.Always
+            isHidden = !TOKEN_VERIFICATION_ENABLED
         }
 
         val ipfsGatewayTitle = Body1Label().apply {
@@ -132,6 +173,29 @@ class ConnectionSettingsViewController : ViewControllerWithKeyboardLayoutGuide()
             clearButtonMode = UITextFieldViewMode.Always
         }
 
+        // optional: resolves names to addresses on the send screen, see NameServiceClient
+        val nameServiceTitle = Body1Label().apply {
+            text = texts.get(STRING_LABEL_NAME_SERVICE_URL)
+        }
+        nameServiceInput = EndIconTextField().apply {
+            returnKeyType = UIReturnKeyType.Done
+            keyboardType = UIKeyboardType.URL
+            autocapitalizationType = UITextAutocapitalizationType.None
+            autocorrectionType = UITextAutocorrectionType.No
+            delegate = object : UITextFieldDelegateAdapter() {
+                override fun shouldReturn(textField: UITextField?): Boolean {
+                    textField?.resignFirstResponder()
+                    return true
+                }
+            }
+            text = prefs.prefNameServiceUrl
+            clearButtonMode = UITextFieldViewMode.Always
+        }
+        val nameServiceDesc = Body2Label().apply {
+            text = texts.get(STRING_DESC_NAME_SERVICE)
+            textColor = UIColor.secondaryLabel()
+        }
+
         nodeDetectionState = UIStackView(CGRect.Zero()).apply {
             axis = UILayoutConstraintAxis.Vertical
         }
@@ -141,8 +205,11 @@ class ConnectionSettingsViewController : ViewControllerWithKeyboardLayoutGuide()
             addOnTouchUpInsideListener { _, _ ->
                 nodeApiInput.text = prefs.getDefaultNodeApiUrl()
                 explorerApiInput.text = getDefaultExplorerApiUrl()
+                explorerApiFallbackInput.text = prefs.getDefaultExplorerApiFallbackUrl()
+                nodeFallbackInput.text = prefs.getDefaultNodeFallbackUrl()
                 tokenVerificationInput.text = prefs.defaultTokenVerificationUrl
                 ipfsGatewayInput.text = prefs.defaultIpfsGatewayUrl
+                nameServiceInput.text = ""
                 preferNodeApiSwitch.isOn = false
             }
         }
@@ -158,10 +225,17 @@ class ConnectionSettingsViewController : ViewControllerWithKeyboardLayoutGuide()
                     nodeApiInput,
                     preferNodeApiContainer,
                     nodeDetectionState,
+                    explorerApiFallbackLabel,
+                    explorerApiFallbackInput,
+                    nodeFallbackLabel,
+                    nodeFallbackInput,
                     tokenVerificationLabel,
                     tokenVerificationInput,
                     ipfsGatewayTitle,
                     ipfsGatewayInput,
+                    nameServiceTitle,
+                    nameServiceInput,
+                    nameServiceDesc,
                     buttonContainer
                 )
             ).apply {
@@ -173,6 +247,8 @@ class ConnectionSettingsViewController : ViewControllerWithKeyboardLayoutGuide()
                 setCustomSpacing(DEFAULT_MARGIN, nodeApiInput)
                 setCustomSpacing(DEFAULT_MARGIN * 2, preferNodeApiContainer)
                 setCustomSpacing(DEFAULT_MARGIN, nodeDetectionState)
+                setCustomSpacing(DEFAULT_MARGIN * 2, explorerApiFallbackInput)
+                setCustomSpacing(DEFAULT_MARGIN * 2, nodeFallbackInput)
                 setCustomSpacing(DEFAULT_MARGIN * 2, tokenVerificationInput)
             }
 
@@ -223,7 +299,7 @@ class ConnectionSettingsViewController : ViewControllerWithKeyboardLayoutGuide()
                 // show error message
                 val errorLabel = Body1Label().apply {
                     text = texts.get(STRING_LABEL_NODE_NONE_FOUND)
-                    textColor = uiColorErgo
+                    textColor = uiColorErgoText
                     textAlignment = NSTextAlignment.Center
                 }
                 nodeDetectionState.addArrangedSubview(errorLabel)

@@ -1,225 +1,195 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Wallet card on the wallets screen. The whole card opens the wallet; its settings are on the
+     wallet's own screen. -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="wrap_content">
 
-    <androidx.cardview.widget.CardView
+    <com.google.android.material.card.MaterialCardView
         android:id="@+id/card_view"
         style="@style/width_match_parent_max_500"
         android:layout_height="wrap_content"
-        android:layout_margin="@dimen/activity_horizontal_margin"
+        android:layout_marginHorizontal="@dimen/activity_horizontal_margin"
+        android:layout_marginVertical="5dp"
         android:clickable="true"
         android:focusable="true"
-        android:foreground="?android:attr/selectableItemBackground"
-        app:layout_constraintTop_toTopOf="parent">
+        android:foreground="?android:attr/selectableItemBackground">
 
-        <androidx.constraintlayout.widget.ConstraintLayout
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_margin="@dimen/activity_horizontal_margin"
-            android:animateLayoutChanges="true">
-
-            <ImageView
-                android:id="@+id/wallet_logo"
-                android:layout_width="@dimen/big_icon_size"
-                android:layout_height="@dimen/big_icon_size"
-                android:contentDescription="@null"
-                android:src="@drawable/ic_wallet_24"
-                app:layout_constraintBottom_toBottomOf="@id/wallet_fiat"
-                app:layout_constraintStart_toStartOf="parent"
-                app:layout_constraintTop_toTopOf="@id/wallet_name" />
-
-            <TextView
-                android:id="@+id/wallet_name"
-                style="@style/TextAppearance.App.Body1"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="@dimen/activity_horizontal_margin"
-                android:ellipsize="end"
-                android:maxLines="1"
-                android:textColor="?attr/colorSecondary"
-                android:textStyle="bold"
-                app:layout_constraintEnd_toStartOf="@id/wallet_settings"
-                app:layout_constraintStart_toEndOf="@id/wallet_logo"
-                app:layout_constraintTop_toTopOf="parent"
-                tools:text="@string/label_wallet_default" />
-
-            <ImageView
-                android:id="@+id/wallet_settings"
-                android:layout_width="@dimen/medium_icon_size"
-                android:layout_height="@dimen/medium_icon_size"
-                android:background="?selectableItemBackgroundBorderless"
-                android:contentDescription="@string/title_settings"
-                android:scaleType="center"
-                android:src="@drawable/ic_settings_24"
-                app:layout_constraintBottom_toTopOf="@id/wallet_balance"
-                app:layout_constraintEnd_toEndOf="parent"
-                app:layout_constraintTop_toTopOf="parent" />
-
-            <org.fabiomsr.moneytextview.MoneyTextView
-                android:id="@+id/wallet_balance"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                app:baseTextSize="@dimen/headline1_textsize"
-                app:baseTextStyle="bold"
-                app:decimalDigitsTextSize="@dimen/body1_textsize"
-                app:decimalMargin="4dp"
-                app:layout_constraintStart_toStartOf="@id/wallet_name"
-                app:layout_constraintTop_toBottomOf="@id/wallet_name"
-                app:symbolMargin="6dp"
-                tools:amount="191256.45" />
-
-            <org.fabiomsr.moneytextview.MoneyTextView
-                android:id="@+id/wallet_fiat"
-                style="@style/MoneyTextViewFiatStyle"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:visibility="gone"
-                app:baseTextColor="@color/lightgrey"
-                app:layout_constraintStart_toStartOf="@id/wallet_balance"
-                app:layout_constraintTop_toBottomOf="@id/wallet_balance"
-                tools:amount="1912564.531"
-                tools:symbol="EUR"
-                tools:visibility="visible" />
-
-            <TextView
-                android:id="@+id/wallet_token_num"
-                style="@style/TextAppearance.App.Headline2"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/activity_vertical_margin"
-                app:layout_constraintStart_toStartOf="@id/wallet_name"
-                app:layout_constraintTop_toBottomOf="@id/wallet_unconfirmed"
-                tools:text="999" />
-
-            <ImageView
-                android:id="@+id/wallet_token_unfold"
-                android:layout_width="wrap_content"
-                android:layout_height="0dp"
-                android:layout_marginEnd="@dimen/half_horizontal_margin"
-                android:contentDescription="@string/label_tokens"
-                android:src="@drawable/ic_add_circle_24"
-                app:layout_constraintBottom_toBottomOf="@id/wallet_token_num"
-                app:layout_constraintEnd_toStartOf="@id/wallet_token_num"
-                app:layout_constraintTop_toTopOf="@id/wallet_token_num"
-                app:tint="?android:textColor" />
+            android:orientation="vertical"
+            android:paddingStart="14dp"
+            android:paddingTop="14dp"
+            android:paddingEnd="10dp"
+            android:paddingBottom="14dp">
 
             <LinearLayout
-                android:id="@+id/wallet_token_entries"
-                android:layout_width="0dp"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginEnd="@dimen/activity_horizontal_margin"
-                android:orientation="vertical"
-                app:layout_constraintEnd_toEndOf="parent"
-                app:layout_constraintStart_toStartOf="@id/wallet_token_num"
-                app:layout_constraintTop_toBottomOf="@id/wallet_token_num">
+                android:baselineAligned="false"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
 
-                <include layout="@layout/entry_wallet_token" />
+                <!-- initials on a color that belongs to the wallet -->
+                <TextView
+                    android:id="@+id/wallet_avatar"
+                    android:layout_width="44dp"
+                    android:layout_height="44dp"
+                    android:background="@drawable/bg_token_avatar"
+                    android:fontFamily="@font/inter"
+                    android:gravity="center"
+                    android:includeFontPadding="false"
+                    android:maxLines="1"
+                    android:textColor="@color/white"
+                    android:textSize="15sp"
+                    android:textStyle="bold"
+                    tools:text="MW" />
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="12dp"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:id="@+id/wallet_name"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:ellipsize="end"
+                        android:fontFamily="@font/inter"
+                        android:singleLine="true"
+                        android:textColor="@color/text_color"
+                        android:textSize="16sp"
+                        android:textStyle="bold"
+                        tools:text="@string/label_wallet_default" />
+
+                    <TextView
+                        android:id="@+id/wallet_readonly"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:background="@drawable/bg_tag_outline"
+                        android:paddingHorizontal="8dp"
+                        android:paddingVertical="2dp"
+                        android:singleLine="true"
+                        android:text="@string/label_read_only"
+                        android:textColor="@color/darkgrey"
+                        android:textSize="11sp"
+                        android:textStyle="bold"
+                        android:visibility="gone"
+                        tools:visibility="visible" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="8dp"
+                    android:gravity="end"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:id="@+id/wallet_balance"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="@font/inter"
+                        android:singleLine="true"
+                        android:textColor="@color/text_color"
+                        android:textSize="16sp"
+                        android:textStyle="bold"
+                        tools:text="11,208.4877 ERG" />
+
+                    <TextView
+                        android:id="@+id/wallet_fiat"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:singleLine="true"
+                        android:textColor="@color/darkgrey"
+                        android:textSize="13sp"
+                        android:visibility="gone"
+                        tools:text="1,619.60 USD"
+                        tools:visibility="visible" />
+                </LinearLayout>
+
+                <ImageView
+                    android:layout_width="20dp"
+                    android:layout_height="20dp"
+                    android:layout_marginStart="4dp"
+                    android:contentDescription="@null"
+                    android:rotation="-90"
+                    android:src="@drawable/ic_chevron_down_24"
+                    app:tint="@color/darkgrey" />
             </LinearLayout>
 
             <TextView
-                android:id="@+id/label_token_num"
-                style="@style/TextAppearance.App.Body1"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_marginHorizontal="@dimen/half_horizontal_margin"
-                android:text="@string/label_tokens"
-                android:textStyle="bold"
-                app:layout_constraintBottom_toBottomOf="@id/wallet_token_num"
-                app:layout_constraintStart_toEndOf="@id/wallet_token_num"
-                app:layout_constraintTop_toTopOf="@id/wallet_token_num" />
-
-            <org.fabiomsr.moneytextview.MoneyTextView
-                android:id="@+id/wallet_token_value"
-                style="@style/MoneyTextViewFiatStyle"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="@dimen/half_horizontal_margin"
-                android:ellipsize="end"
-                android:textColor="@color/lightgrey"
-                app:baseTextColor="@color/lightgrey"
-                app:layout_constraintBottom_toBottomOf="@id/wallet_token_num"
-                app:layout_constraintEnd_toEndOf="parent"
-                app:layout_constraintHorizontal_bias="0.0"
-                app:layout_constraintStart_toEndOf="@id/label_token_num"
-                app:layout_constraintTop_toTopOf="@id/wallet_token_num"
-                tools:amount="1912332564.531"
-                tools:symbol="EUR" />
-
-            <org.fabiomsr.moneytextview.MoneyTextView
                 android:id="@+id/wallet_unconfirmed"
-                style="@style/MoneyTextViewDefaultStyle"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:singleLine="true"
+                android:textColor="@color/darkgrey"
+                android:textSize="13sp"
                 android:visibility="gone"
-                app:baseTextSize="@dimen/headline2_textsize"
-                app:baseTextStyle="bold"
-                app:decimalMargin="3dp"
-                app:layout_constraintStart_toStartOf="@id/wallet_name"
-                app:layout_constraintTop_toBottomOf="@id/wallet_fiat"
-                tools:amount="-123.2536"
-                tools:visibility="visible" />
+                tools:text="0.5 ERG unconfirmed" />
 
-            <TextView
-                android:id="@+id/label_wallet_unconfirmed"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_marginHorizontal="@dimen/half_horizontal_margin"
-                android:ellipsize="end"
-                android:maxLines="1"
-                android:text="@string/label_unconfirmed"
-                android:visibility="gone"
-                app:layout_constraintBottom_toBottomOf="@id/wallet_unconfirmed"
-                app:layout_constraintEnd_toEndOf="parent"
-                app:layout_constraintStart_toEndOf="@id/wallet_unconfirmed"
-                app:layout_constraintTop_toTopOf="@id/wallet_unconfirmed"
-                tools:visibility="visible" />
-
-            <Button
-                android:id="@+id/button_details"
-                style="@style/Widget.App.Button.OutlinedButton"
+            <!-- icons of some of the wallet's tokens, filled in code, then how many more there are -->
+            <LinearLayout
+                android:id="@+id/wallet_token_strip"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/activity_vertical_margin"
-                android:text="@string/label_details"
-                app:layout_constraintStart_toStartOf="parent"
-                app:layout_constraintTop_toBottomOf="@id/wallet_token_entries" />
+                android:layout_marginTop="12dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:visibility="gone"
+                tools:visibility="visible">
 
-            <Button
-                android:id="@+id/button_receive"
-                style="@style/Widget.App.Button.PrimaryTint"
-                android:layout_width="0dp"
+                <LinearLayout
+                    android:id="@+id/wallet_token_icons"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal" />
+
+                <TextView
+                    android:id="@+id/wallet_token_more"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="10dp"
+                    android:singleLine="true"
+                    android:textColor="@color/darkgrey"
+                    android:textSize="13sp"
+                    tools:text="+61 more tokens" />
+            </LinearLayout>
+
+            <!-- only shown when the balance card of the screen, which has these actions, is not -->
+            <LinearLayout
+                android:id="@+id/wallet_buttons"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/half_horizontal_margin"
-                android:layout_marginEnd="@dimen/half_horizontal_margin"
-                android:text="@string/button_receive"
-                app:layout_constraintBottom_toBottomOf="parent"
-                app:layout_constraintEnd_toEndOf="@id/guideline"
-                app:layout_constraintHorizontal_weight="100"
-                app:layout_constraintStart_toStartOf="parent"
-                app:layout_constraintTop_toBottomOf="@id/button_details" />
+                android:layout_marginTop="10dp"
+                android:layout_marginEnd="4dp"
+                android:orientation="horizontal">
 
-            <androidx.constraintlayout.widget.Guideline
-                android:id="@+id/guideline"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:orientation="vertical"
-                app:layout_constraintGuide_percent="0.5" />
+                <Button
+                    android:id="@+id/button_receive"
+                    style="@style/Widget.App.Button.PrimaryTint"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="@dimen/half_horizontal_margin"
+                    android:layout_weight="1"
+                    android:text="@string/button_receive" />
 
-            <Button
-                android:id="@+id/button_send"
-                style="?attr/materialButtonStyle"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="@dimen/half_horizontal_margin"
-                android:text="@string/button_send"
-                app:layout_constraintEnd_toEndOf="parent"
-                app:layout_constraintHorizontal_weight="100"
-                app:layout_constraintStart_toEndOf="@id/guideline"
-                app:layout_constraintTop_toTopOf="@id/button_receive" />
-
-        </androidx.constraintlayout.widget.ConstraintLayout>
-    </androidx.cardview.widget.CardView>
+                <Button
+                    android:id="@+id/button_send"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="@dimen/half_horizontal_margin"
+                    android:layout_weight="1"
+                    android:text="@string/button_send" />
+            </LinearLayout>
+        </LinearLayout>
+    </com.google.android.material.card.MaterialCardView>
 </FrameLayout>

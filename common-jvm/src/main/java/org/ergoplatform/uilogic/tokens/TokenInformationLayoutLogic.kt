@@ -82,6 +82,15 @@ abstract class TokenInformationLayoutLogic {
     }
 
     fun updateNftPreview(uiLogic: TokenInformationModelLogic) {
+        // second line under the content link: the server the shown content was loaded from
+        uiLogic.contentSource?.let { source ->
+            val server = try {
+                java.net.URI(source).host
+            } catch (t: Throwable) {
+                null
+            } ?: source
+            uiLogic.eip4Token?.nftContentLink?.let { setContentLinkText("$it\n\u2192 $server") }
+        }
         showNftPreview(uiLogic.downloadState, uiLogic.downloadPercent, uiLogic.downloadedData)
         showNftHashValidation(uiLogic.sha256Check)
     }

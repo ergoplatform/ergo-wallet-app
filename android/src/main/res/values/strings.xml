@@ -51,14 +51,24 @@
 
     <!-- Wallet -->
     <string name="label_tokens">tokens</string>
+    <string name="label_read_only">Read only</string>
     <string name="label_more_tokens">more tokens</string>
     <string name="label_unnamed_token">(unnamed token)</string>
+    <string name="label_tab_tokens">Tokens</string>
+    <string name="label_tab_collectibles">Collectibles</string>
+    <string name="label_no_collectibles">No collectibles in this wallet</string>
+    <string name="label_no_tokens">No tokens in this wallet</string>
+    <string name="label_nft_no_image">No image available</string>
     <string name="label_unconfirmed">unconfirmed</string>
     <string name="button_receive">Receive</string>
     <string name="button_send">Send</string>
     <string name="button_display_currency">Display currency: %1$s</string>
     <string name="label_last_sync">synced %1$s</string>
     <string name="label_erg_price">1 ERG ≈</string>
+    <string name="check_erg_price_on_chain">Read the ERG price from the ERG/USD oracle pool on chain. This works for USD only: with any other display currency the price comes from CoinGecko.</string>
+    <string name="check_token_prices_mobile_data">Update token prices on mobile data too. Token prices are read from the DEX pools on chain about once an hour, by default only on Wi-Fi.</string>
+    <string name="check_show_balance_hero">Show total balance card on the wallets screen (with two or more wallets)</string>
+    <string name="menu_hide_balances">Hide or show balances</string>
     <string name="label_fiat_amount">≈ %1$s</string>
     <string name="label_wallet_default">My wallet</string>
     <string name="label_readonly_wallet_default">My wallet (Read only)</string>
@@ -342,7 +352,7 @@
     <string name="label_token_video">Video</string>
 
     <!-- Mosaik view -->
-    <string name="title_mosaik">dApps</string>
+    <string name="title_mosaik">Discover</string>
     <string name="hint_app_url">App URL</string>
     <string name="desc_mosaik">You can use and add dApps that support wallet integration here.
         Decentralized applications (dApps) are third-party plug-ins that connect your wallet to smart
@@ -376,9 +386,7 @@
     <!-- Settings -->
     <string name="desc_about">Brought to you by Benjamin Schulte, %1$s</string>
     <string name="about_year" translatable="false">2023</string>
-    <string name="desc_about_moreinfo">Licensed under <a href="https://github.com/ergoplatform/ergo-wallet-app/blob/master/LICENSE">Apache 2 License</a>\n
-        This project is <a href="https://github.com/ergoplatform/ergo-wallet-app">open source software</a>\n
-    Find help on <a href="https://discord.gg/kj7s7nb">Discord</a> or <a href="https://t.me/ErgoWalletApp">Telegram</a></string>
+    <string name="desc_about_moreinfo">Licensed under <a href="https://github.com/ergoplatform/ergo-wallet-app/blob/master/LICENSE">Apache 2 License</a>\nThis project is <a href="https://github.com/ergoplatform/ergo-wallet-app">open source software</a>\nFind help on <a href="https://discord.gg/kj7s7nb">Discord</a> or <a href="https://t.me/ErgoWalletApp">Telegram</a></string>
     <string name="desc_coingecko">Ergo price powered by <a href="https://www.coingecko.com/en/coins/ergo">CoinGecko</a></string>
     <string name="label_cg_conn_error">Error connecting to CoinGecko, please try again later.</string>
     <string name="desc_dark_mode">Dark or light mode?</string>
@@ -386,6 +394,7 @@
     <string name="button_dark_mode_day">Light</string>
     <string name="button_dark_mode_night">Dark</string>
     <string name="desc_token_settings">Token and NFT settings</string>
+    <string name="desc_token_verification_off">Ergo Wallet does not check whether a token is genuine. Anyone can create a token with any name, so compare the token ID with a source you trust before you rely on a name.</string>
     <string name="desc_token_verification">Ergo Wallet verifies token authenticity by using <a href="https://www.tokenjay.app">TokenJay</a>\'s services.
       You can set to use another service in\n\'Node and API connections\'.</string>
     <string name="desc_expert_settings">Expert settings</string>
@@ -403,6 +412,21 @@
     <string name="label_token_verification_url">Token verification service URL</string>
     <string name="button_show_debug_info">Show debug information</string>
     <string name="label_ipfs_http_gateway">IPFS HTTP gateway</string>
+    <string name="label_name_service_url">Name service URL (optional)</string>
+    <string name="desc_name_service">With a name service you can send to a name in place of an address. The service is a third party: it sees the names you look up, and Ergo Wallet cannot check its answers.</string>
+    <string name="label_name_resolving">Resolving name…</string>
+    <string name="label_name_resolved_by">Resolved by %1$s. Unverified third-party result: check the address before you send.</string>
+    <string name="label_name_resolved_as">Resolved as \"%1$s\"</string>
+    <string name="label_name_service">The name service</string>
+    <string name="error_name_invalid">%1$s does not handle this name. Enter an address, or a name of this service.</string>
+    <string name="error_name_not_registered">This name is not registered with %1$s.</string>
+    <string name="error_name_expired">This name has expired.</string>
+    <string name="error_name_service_unusable">The name service did not answer as expected. Check its address in the connection settings, it must start with https://</string>
+    <string name="error_name_service_network">%1$s is for another network than this wallet.</string>
+    <string name="error_name_failed">%1$s could not resolve this name. Try again or enter an address.</string>
+    <string name="label_show_all_tokens">Show all %1$s tokens</string>
+    <string name="label_explorer_api_fallback_url">Backup Explorer API URL</string>
+    <string name="label_node_fallback_url">Backup node URL</string>
     <string name="desc_register_handler">You can register this application to handle Ergo specific protocols like ErgoPay and ErgoAuth.</string>
     <string name="button_register_handler">Register as Ergo protocol handler</string>
     <string name="title_background_sync">Check balance and dApp messages and notify on changes</string>

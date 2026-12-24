@@ -10,65 +10,97 @@
         android:layout_height="match_parent"
         tools:context=".settings.SettingsFragment">
 
-        <LinearLayout
+        <!-- About box: logo, name and version, credits. The card has the color of the screen,
+             so the logo clip, which has that color as its background, blends in -->
+        <FrameLayout
             android:id="@+id/screen_header"
-            style="@style/Widget.App.Group.Header"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="vertical"
+            android:paddingHorizontal="@dimen/activity_horizontal_margin"
+            android:paddingTop="@dimen/activity_horizontal_margin"
             app:layout_constraintTop_toTopOf="parent">
 
-            <ImageView
-                android:id="@+id/ergo_logo"
-                android:layout_width="match_parent"
-                android:layout_height="90dp"
-                android:layout_gravity="center"
-                android:layout_margin="@dimen/activity_horizontal_margin"
-                android:contentDescription="@null"
-                android:src="@drawable/ic_ergologo"
-                app:layout_constraintBottom_toBottomOf="parent"
-                app:layout_constraintStart_toStartOf="parent"
-                app:layout_constraintTop_toTopOf="parent" />
-
-            <TextView
-                style="@style/TextAppearance.App.Headline1"
-                android:layout_width="wrap_content"
+            <com.google.android.material.card.MaterialCardView
+                style="@style/width_match_parent_max_500"
                 android:layout_height="wrap_content"
-                android:layout_gravity="center"
-                android:ellipsize="middle"
-                android:singleLine="true"
-                android:text="@string/app_name" />
+                android:layout_gravity="center_horizontal"
+                app:cardBackgroundColor="?attr/colorSurface">
 
-            <TextView
-                android:id="@+id/label_version"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_gravity="center"
-                tools:text="0.1.2" />
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="@dimen/activity_horizontal_margin">
 
-            <TextView
-                android:id="@+id/label_build_by"
-                style="@style/TextAppearance.App.Body1"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_margin="@dimen/half_horizontal_margin"
-                android:gravity="center"
-                app:layout_constraintTop_toBottomOf="@id/screen_header"
-                tools:text="@string/desc_about" />
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
 
-            <TextView
-                android:id="@+id/label_more_info"
-                style="@style/TextAppearance.App.Body1"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginHorizontal="@dimen/half_horizontal_margin"
-                android:layout_marginBottom="@dimen/activity_vertical_margin"
-                android:gravity="center"
-                android:text="@string/desc_about_moreinfo"
-                app:layout_constraintTop_toBottomOf="@id/screen_header" />
+                        <!-- Animated logo: the video plays on top of the static logo, which stays as fallback -->
+                        <FrameLayout
+                            android:layout_width="96dp"
+                            android:layout_height="96dp">
 
+                            <ImageView
+                                android:id="@+id/ergo_logo"
+                                android:layout_width="match_parent"
+                                android:layout_height="match_parent"
+                                android:layout_margin="16dp"
+                                android:contentDescription="@null"
+                                android:src="@drawable/ic_ergologo" />
 
-        </LinearLayout>
+                            <TextureView
+                                android:id="@+id/logo_video"
+                                android:layout_width="match_parent"
+                                android:layout_height="match_parent" />
+                        </FrameLayout>
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="12dp"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+
+                            <TextView
+                                style="@style/TextAppearance.App.Headline1"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:ellipsize="end"
+                                android:singleLine="true"
+                                android:text="@string/app_name" />
+
+                            <TextView
+                                android:id="@+id/label_version"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:textColor="@color/darkgrey"
+                                tools:text="0.1.2" />
+                        </LinearLayout>
+                    </LinearLayout>
+
+                    <TextView
+                        android:id="@+id/label_build_by"
+                        style="@style/TextAppearance.App.Body1"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/half_horizontal_margin"
+                        android:gravity="start"
+                        tools:text="@string/desc_about" />
+
+                    <TextView
+                        android:id="@+id/label_more_info"
+                        style="@style/TextAppearance.App.Body1"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/half_horizontal_margin"
+                        android:gravity="start"
+                        android:text="@string/desc_about_moreinfo" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+        </FrameLayout>
 
         <LinearLayout
             android:layout_width="0dp"
@@ -81,7 +113,7 @@
             app:layout_constraintTop_toBottomOf="@id/screen_header"
             app:layout_constraintWidth_max="@dimen/horizontal_max_width">
 
-            <androidx.cardview.widget.CardView
+            <com.google.android.material.card.MaterialCardView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content">
 
@@ -97,7 +129,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_margin="@dimen/half_horizontal_margin"
-                        android:gravity="center"
+                        android:gravity="start"
                         android:text="@string/desc_coingecko" />
 
                     <Button
@@ -107,10 +139,29 @@
                         android:layout_height="wrap_content"
                         android:layout_marginHorizontal="@dimen/activity_vertical_margin"
                         tools:text="@string/button_display_currency" />
-                </LinearLayout>
-            </androidx.cardview.widget.CardView>
 
-            <androidx.cardview.widget.CardView
+                    <!-- where prices come from -->
+                    <com.google.android.material.switchmaterial.SwitchMaterial
+                        android:id="@+id/switch_erg_price_on_chain"
+                        style="@style/TextAppearance.App.Body1"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginHorizontal="@dimen/half_horizontal_margin"
+                        android:layout_marginTop="@dimen/activity_vertical_margin"
+                        android:text="@string/check_erg_price_on_chain" />
+
+                    <com.google.android.material.switchmaterial.SwitchMaterial
+                        android:id="@+id/switch_token_prices_mobile_data"
+                        style="@style/TextAppearance.App.Body1"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginHorizontal="@dimen/half_horizontal_margin"
+                        android:layout_marginTop="@dimen/activity_vertical_margin"
+                        android:text="@string/check_token_prices_mobile_data" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <com.google.android.material.card.MaterialCardView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="@dimen/activity_vertical_margin">
@@ -126,7 +177,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_margin="@dimen/half_horizontal_margin"
-                        android:gravity="center"
+                        android:gravity="start"
                         android:text="@string/title_background_sync" />
 
                     <Button
@@ -137,9 +188,23 @@
                         android:layout_marginHorizontal="@dimen/activity_vertical_margin"
                         tools:text="@string/button_balance_notif_never" />
                 </LinearLayout>
-            </androidx.cardview.widget.CardView>
+            </com.google.android.material.card.MaterialCardView>
 
-            <androidx.cardview.widget.CardView
+            <com.google.android.material.card.MaterialCardView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/activity_vertical_margin">
+
+                <com.google.android.material.switchmaterial.SwitchMaterial
+                    android:id="@+id/switch_balance_hero"
+                    style="@style/TextAppearance.App.Body1"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_margin="@dimen/activity_vertical_margin"
+                    android:text="@string/check_show_balance_hero" />
+            </com.google.android.material.card.MaterialCardView>
+
+            <com.google.android.material.card.MaterialCardView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="@dimen/activity_vertical_margin">
@@ -156,7 +221,7 @@
                         android:layout_height="wrap_content"
                         android:layout_margin="@dimen/half_horizontal_margin"
                         android:autoLink="web"
-                        android:gravity="center"
+                        android:gravity="start"
                         android:text="@string/desc_dark_mode" />
 
                     <com.google.android.material.button.MaterialButton
@@ -189,9 +254,9 @@
                             android:text="@string/button_dark_mode_night" />
                     </androidx.appcompat.widget.LinearLayoutCompat>
                 </LinearLayout>
-            </androidx.cardview.widget.CardView>
+            </com.google.android.material.card.MaterialCardView>
 
-            <androidx.cardview.widget.CardView
+            <com.google.android.material.card.MaterialCardView
                 android:id="@+id/container_nft"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -207,9 +272,9 @@
                         style="@style/TextAppearance.App.Body1"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_gravity="center"
+                        android:layout_gravity="start"
                         android:layout_marginBottom="@dimen/activity_vertical_margin"
-                        android:gravity="center"
+                        android:gravity="start"
                         android:text="@string/desc_token_settings"
                         android:textStyle="bold" />
 
@@ -218,9 +283,9 @@
                         style="@style/TextAppearance.App.Body1"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_gravity="center"
+                        android:layout_gravity="start"
                         android:layout_marginBottom="@dimen/activity_vertical_margin"
-                        android:gravity="center"
+                        android:gravity="start"
                         android:text="@string/desc_token_verification" />
 
                     <View
@@ -233,8 +298,8 @@
                         style="@style/TextAppearance.App.Body1"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_gravity="center"
-                        android:gravity="center"
+                        android:layout_gravity="start"
+                        android:gravity="start"
                         android:text="@string/desc_download_content" />
 
                     <Button
@@ -246,9 +311,9 @@
                         android:layout_marginHorizontal="@dimen/activity_vertical_margin"
                         android:text="@string/button_download_content_on" />
                 </androidx.appcompat.widget.LinearLayoutCompat>
-            </androidx.cardview.widget.CardView>
+            </com.google.android.material.card.MaterialCardView>
 
-            <androidx.cardview.widget.CardView
+            <com.google.android.material.card.MaterialCardView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="@dimen/activity_vertical_margin">
@@ -263,9 +328,9 @@
                         style="@style/TextAppearance.App.Body1"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_gravity="center"
+                        android:layout_gravity="start"
                         android:layout_marginBottom="@dimen/activity_vertical_margin"
-                        android:gravity="center"
+                        android:gravity="start"
                         android:text="@string/title_app_lock"
                         android:textStyle="bold" />
 
@@ -273,9 +338,9 @@
                         style="@style/TextAppearance.App.Body1"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_gravity="center"
+                        android:layout_gravity="start"
                         android:layout_marginBottom="@dimen/activity_vertical_margin"
-                        android:gravity="center"
+                        android:gravity="start"
                         android:text="@string/desc_app_lock" />
 
                     <Button
@@ -287,9 +352,9 @@
                         android:layout_marginHorizontal="@dimen/activity_vertical_margin"
                         android:text="@string/button_download_content_on" />
                 </androidx.appcompat.widget.LinearLayoutCompat>
-            </androidx.cardview.widget.CardView>
+            </com.google.android.material.card.MaterialCardView>
 
-            <androidx.cardview.widget.CardView
+            <com.google.android.material.card.MaterialCardView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="@dimen/activity_vertical_margin"
@@ -306,7 +371,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_margin="@dimen/half_horizontal_margin"
-                        android:gravity="center"
+                        android:gravity="start"
                         android:text="@string/desc_expert_settings" />
 
                     <Button
@@ -318,9 +383,9 @@
                         android:text="@string/button_connection_settings" />
 
                 </LinearLayout>
-            </androidx.cardview.widget.CardView>
+            </com.google.android.material.card.MaterialCardView>
 
-            <androidx.cardview.widget.CardView
+            <com.google.android.material.card.MaterialCardView
                 android:id="@+id/container_debug_information"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -341,7 +406,7 @@
                         android:layout_marginHorizontal="@dimen/activity_vertical_margin"
                         android:text="@string/button_show_debug_info" />
                 </FrameLayout>
-            </androidx.cardview.widget.CardView>
+            </com.google.android.material.card.MaterialCardView>
         </LinearLayout>
     </androidx.constraintlayout.widget.ConstraintLayout>
 </androidx.core.widget.NestedScrollView>

@@ -15,6 +15,7 @@ class TokenInformationLayoutView(private val binding: FragmentTokenInformationBi
 
     override fun setTokenTextFields(displayName: String, tokenId: String, description: String) {
         binding.labelTokenName.text = displayName
+        binding.tokenAvatar.bindTokenAvatar(tokenId, displayName)
         binding.labelTokenId.text = tokenId
         binding.labelTokenDescription.text = description
     }

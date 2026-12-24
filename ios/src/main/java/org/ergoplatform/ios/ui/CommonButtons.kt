@@ -7,7 +7,7 @@ open class CommonButton(caption: String, image: UIImage? = null) :
 
     init {
         contentEdgeInsets = UIEdgeInsets(8.0, 12.0, 8.0, 12.0)
-        layer.cornerRadius = 12.0
+        layer.cornerRadius = 20.0
         layer.setMasksToBounds(false)
 
         setTitleColor(UIColor.label(), UIControlState.Normal)
@@ -24,9 +24,8 @@ open class CommonButton(caption: String, image: UIImage? = null) :
 open class TextButton(caption: String, bold: Boolean = true, fontSize: Double = FONT_SIZE_TEXTBUTTON) :
     UIButton(UIButtonType.System) {
     init {
-        titleLabel?.font =
-            UIFont.getSystemFont(fontSize, if (bold) UIFontWeight.Semibold else UIFontWeight.Regular)
-        setTitleColor(uiColorErgo, UIControlState.Normal)
+        titleLabel?.font = appFont(fontSize, bold)
+        setTitleColor(uiColorErgoText, UIControlState.Normal)
         setTitleColor(UIColor.secondaryLabel(), UIControlState.Highlighted)
         setTitleColor(UIColor.systemGray(), UIControlState.Disabled)
         setTitle(
@@ -40,5 +39,7 @@ class PrimaryButton(caption: String, image: UIImage? = null) : CommonButton(capt
 
     init {
         backgroundColor = uiColorErgo
+        setTitleColor(uiColorOnErgo, UIControlState.Normal)
+        tintColor = uiColorOnErgo
     }
 }

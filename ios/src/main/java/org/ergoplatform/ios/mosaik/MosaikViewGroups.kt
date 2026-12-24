@@ -3,6 +3,7 @@ package org.ergoplatform.ios.mosaik
 import org.ergoplatform.ios.ui.*
 import org.ergoplatform.mosaik.MosaikViewGroupHolder
 import org.ergoplatform.mosaik.TreeElement
+import org.ergoplatform.mosaik.model.ui.ForegroundColor
 import org.ergoplatform.mosaik.model.ui.layout.*
 import org.ergoplatform.utils.LogUtils
 import org.robovm.apple.coregraphics.CGRect
@@ -27,9 +28,17 @@ class BoxViewHolder(
                 this.widthMatchesSuperview().superViewWrapsHeight()
 
                 this.layer.setMasksToBounds(true)
-                this.layer.cornerRadius = 6.0
+                this.layer.cornerRadius = 16.0
                 this.layer.borderWidth = 1.0
-                this.layer.borderColor = UIColor.systemGray().cgColor
+                val tint = (treeElement.element as Card).tint
+                if (tint == ForegroundColor.DEFAULT) {
+                    this.layer.borderColor = uiColorOutline.cgColor
+                } else {
+                    // a banner in a light shade of the tint color
+                    val tintColor = tint.toUiColor()
+                    this.layer.borderColor = tintColor.addAlpha(0.6).cgColor
+                    this.backgroundColor = tintColor.addAlpha(0.12)
+                }
             }
         else
         // for a normal box, outer uiview holds the content as well

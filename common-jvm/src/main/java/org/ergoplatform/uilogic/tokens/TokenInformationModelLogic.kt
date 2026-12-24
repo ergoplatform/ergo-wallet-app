@@ -1,5 +1,7 @@
 package org.ergoplatform.uilogic.tokens
 
+import org.ergoplatform.persistance.CacheFileManager
+import org.ergoplatform.tokens.NftContentCache
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -18,6 +20,11 @@ import java.security.MessageDigest
 abstract class TokenInformationModelLogic {
     abstract val coroutineScope: CoroutineScope
 
+    /**
+     * Set this before calling [init] to keep downloaded NFT content, so it is downloaded only once
+     */
+    var cacheFileManager: CacheFileManager? = null
+
     var initialized = false
         private set
     var eip4Token: Eip4Token? = null
@@ -31,6 +38,12 @@ abstract class TokenInformationModelLogic {
     var downloadedData: ByteArray? = null
         private set
     var sha256Check: Boolean? = null
+        private set
+
+    /**
+     * Address the shown NFT content was downloaded from, null when not known
+     */
+    var contentSource: String? = null
         private set
 
     fun init(
@@ -91,8 +104,13 @@ abstract class TokenInformationModelLogic {
             downloadState = StateDownload.RUNNING
             onDownloadStateUpdated()
             try {
-                val responseBytes = fetchHttpGetWithListener(
-                    eip4Token!!.getHttpContentLink(preferencesProvider)!!,
+                val tokenId = tokenInformation?.tokenId
+                val cachedContent = tokenId?.let { id ->
+                    cacheFileManager?.let { NftContentCache.read(it, id) }
+                }
+                val downloadedContent = if (cachedContent != null) null else NftContentCache.downloadContent(
+                    tokenId ?: "",
+                    eip4Token!!.getHttpContentLink(preferencesProvider),
                     object : ProgressListener {
                         override fun update(bytesRead: Long, contentLength: Long, done: Boolean) {
                             downloadState = if (done) StateDownload.DONE else StateDownload.RUNNING
@@ -101,6 +119,9 @@ abstract class TokenInformationModelLogic {
                             onDownloadStateUpdated()
                         }
                     })
+                val responseBytes = cachedContent ?: downloadedContent!!.bytes
+                contentSource = downloadedContent?.source
+                    ?: tokenId?.let { id -> cacheFileManager?.let { NftContentCache.readSource(it, id) } }
                 downloadedData = responseBytes
                 downloadState = StateDownload.DONE
 
@@ -110,6 +131,13 @@ abstract class TokenInformationModelLogic {
                         contentSha256.contentEquals(it)
                     } catch (t: Throwable) {
                         null
+                    }
+                }
+
+                // what the user sees here is also what the NFT's tile shows
+                if (downloadedContent != null && tokenId != null) {
+                    cacheFileManager?.let {
+                        NftContentCache.save(it, tokenId, responseBytes, downloadedContent.source)
                     }
                 }
 

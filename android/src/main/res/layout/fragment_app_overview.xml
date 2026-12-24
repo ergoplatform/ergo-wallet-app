@@ -63,7 +63,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="@dimen/margin_and_half"
                     android:text="@string/title_favorites"
-                    android:textColor="@color/primary"
+                    android:textColor="@color/primary_text"
                     android:textStyle="bold" />
 
                 <TextView
@@ -87,7 +87,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="@dimen/margin_and_half"
                     android:text="@string/title_last_visited"
-                    android:textColor="@color/primary"
+                    android:textColor="@color/primary_text"
                     android:textStyle="bold" />
 
                 <TextView
@@ -111,7 +111,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="@dimen/margin_and_half"
                     android:text="@string/title_suggestions"
-                    android:textColor="@color/primary"
+                    android:textColor="@color/primary_text"
                     android:textStyle="bold"
                     android:visibility="gone"
                     tools:visibility="visible" />

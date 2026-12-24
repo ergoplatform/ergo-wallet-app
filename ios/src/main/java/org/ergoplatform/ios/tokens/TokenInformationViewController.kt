@@ -1,5 +1,6 @@
 package org.ergoplatform.ios.tokens
 
+import org.ergoplatform.ios.IosCacheManager
 import kotlinx.coroutines.CoroutineScope
 import org.ergoplatform.ios.ui.*
 import org.ergoplatform.persistance.TokenInformation
@@ -41,6 +42,7 @@ class TokenInformationViewController(
         if (!uiLogic.initialized) {
             val appDelegate = getAppDelegate()
             activityView.startAnimating()
+            uiLogic.cacheFileManager = IosCacheManager()
             uiLogic.init(tokenId, appDelegate.database, appDelegate.prefs)
         }
     }

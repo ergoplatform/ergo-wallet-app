@@ -31,7 +31,7 @@
             style="@style/width_match_parent_max_500"
             android:layout_height="wrap_content">
 
-            <androidx.cardview.widget.CardView
+            <com.google.android.material.card.MaterialCardView
                 android:id="@+id/cardview_tx_edit"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -120,7 +120,7 @@
                         app:endIconMode="custom"
                         app:layout_constraintEnd_toEndOf="@id/tv_receiver"
                         app:layout_constraintStart_toStartOf="@id/tv_receiver"
-                        app:layout_constraintTop_toBottomOf="@id/tv_receiver">
+                        app:layout_constraintTop_toBottomOf="@id/receiver_name_info">
 
                         <com.google.android.material.textfield.TextInputEditText
                             android:layout_width="match_parent"
@@ -151,6 +151,24 @@
 
                     </com.google.android.material.textfield.TextInputLayout>
 
+                    <!-- Address the name service gave for an entered name, or why it gave none -->
+                    <TextView
+                        android:id="@+id/receiver_name_info"
+                        style="@style/TextAppearance.App.Body2"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:paddingHorizontal="4dp"
+                        android:paddingTop="4dp"
+                        android:paddingBottom="8dp"
+                        android:textColor="@color/darkgrey"
+                        android:textIsSelectable="true"
+                        android:visibility="gone"
+                        app:layout_constraintEnd_toEndOf="@id/tv_receiver"
+                        app:layout_constraintStart_toStartOf="@id/tv_receiver"
+                        app:layout_constraintTop_toBottomOf="@id/tv_receiver"
+                        tools:text="9f4QF8AD1nQ3nJahQVkMj8hFSVVzVom77b52JU7EW71Zexg6N8v\nResolved by Example Names"
+                        tools:visibility="visible" />
+
                     <com.google.android.material.textfield.TextInputLayout
                         android:id="@+id/tv_receiver"
                         android:layout_width="0dp"
@@ -167,7 +185,7 @@
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:imeOptions="actionNext"
-                            android:inputType="text"
+                            android:inputType="textNoSuggestions"
                             android:maxLines="1" />
 
                     </com.google.android.material.textfield.TextInputLayout>
@@ -266,9 +284,9 @@
                         app:layout_constraintEnd_toEndOf="parent"
                         app:layout_constraintTop_toBottomOf="@id/label_token_amount_error" />
                 </androidx.constraintlayout.widget.ConstraintLayout>
-            </androidx.cardview.widget.CardView>
+            </com.google.android.material.card.MaterialCardView>
 
-            <androidx.cardview.widget.CardView
+            <com.google.android.material.card.MaterialCardView
                 android:id="@+id/cardview_tx_done"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -350,13 +368,13 @@
                         android:layout_height="wrap_content"
                         android:minWidth="120dp"
                         android:text="@string/button_please_rate"
-                        android:textColor="@color/primary"
+                        android:textColor="@color/primary_text"
                         app:layout_constraintEnd_toEndOf="parent"
                         app:layout_constraintStart_toStartOf="parent"
                         app:layout_constraintTop_toBottomOf="@id/tv_rate" />
 
                 </androidx.constraintlayout.widget.ConstraintLayout>
-            </androidx.cardview.widget.CardView>
+            </com.google.android.material.card.MaterialCardView>
 
         </FrameLayout>
     </androidx.core.widget.NestedScrollView>

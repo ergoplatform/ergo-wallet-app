@@ -10,8 +10,12 @@ import org.ergoplatform.addressbook.getAddressLabelFromDatabase
 import org.ergoplatform.getExplorerTxUrl
 import org.ergoplatform.ios.addressbook.ChooseAddressDialogViewController
 import org.ergoplatform.ios.tokens.SendTokenEntryView
+import org.ergoplatform.ios.ui.OUTLINE_CORNER_RADIUS
+import org.ergoplatform.ios.ui.uiColorErgoText
+import org.ergoplatform.ios.ui.appFont
 import org.ergoplatform.ios.ui.Body1BoldLabel
 import org.ergoplatform.ios.ui.Body1Label
+import org.ergoplatform.ios.ui.Body2Label
 import org.ergoplatform.ios.ui.CardView
 import org.ergoplatform.ios.ui.CommonButton
 import org.ergoplatform.ios.ui.DEFAULT_MARGIN
@@ -109,6 +113,8 @@ import org.robovm.apple.uikit.UILayoutConstraintAxis
 import org.robovm.apple.uikit.UIReturnKeyType
 import org.robovm.apple.uikit.UIStackView
 import org.robovm.apple.uikit.UITapGestureRecognizer
+import org.robovm.apple.uikit.UITextAutocapitalizationType
+import org.robovm.apple.uikit.UITextAutocorrectionType
 import org.robovm.apple.uikit.UITextField
 import org.robovm.apple.uikit.UITextFieldDelegateAdapter
 import org.robovm.apple.uikit.UITextFieldViewMode
@@ -138,6 +144,9 @@ class SendFundsViewController(
     private lateinit var addTokenButton: UIButton
 
     private lateinit var inputReceiver: EndIconTextField
+
+    // below the receiver input: the address the name service gave for an entered name
+    private lateinit var receiverNameInfo: UILabel
     private var inputReceiverShowsLabel = false
         set(value) {
             field = value
@@ -202,15 +211,18 @@ class SendFundsViewController(
             setHtmlText(texts.get(STRING_HINT_READ_ONLY).replace("href=\"\"", "href=\"$URL_COLD_WALLET_HELP\""))
             textAlignment = NSTextAlignment.Center
             layer.borderWidth = 1.0
-            layer.cornerRadius = 4.0
+            layer.cornerRadius = OUTLINE_CORNER_RADIUS
             layer.borderColor = uiColorErgo.cgColor
-            font = UIFont.getSystemFont(FONT_SIZE_BODY1, UIFontWeight.Semibold)
+            font = appFont(FONT_SIZE_BODY1, true)
 
         }
 
         inputReceiver = EndIconTextField().apply {
             placeholder = texts.get(STRING_LABEL_RECEIVER_ADDRESS)
             returnKeyType = UIReturnKeyType.Next
+            // addresses and names are taken as typed
+            autocapitalizationType = UITextAutocapitalizationType.None
+            autocorrectionType = UITextAutocorrectionType.No
             delegate = object : UITextFieldDelegateAdapter() {
                 override fun shouldReturn(textField: UITextField?): Boolean {
                     inputMessage.becomeFirstResponder()
@@ -225,6 +237,8 @@ class SendFundsViewController(
             addOnEditingChangedListener {
                 setHasError(false)
                 uiLogic.receiverAddress = text
+                // a name in place of an address is looked up at the name service, if one is set up
+                uiLogic.checkReceiverName(getAppDelegate().prefs)
                 if (text.isBlank())
                     inputReceiverShowsLabel = false
                 else
@@ -255,6 +269,11 @@ class SendFundsViewController(
                     setReceiverText(addressWithLabel.address)
                 }, true) {}
             }
+        }
+
+        receiverNameInfo = Body2Label().apply {
+            textColor = UIColor.secondaryLabel()
+            isHidden = true
         }
 
         inputMessage = EndIconTextField().apply {
@@ -345,7 +364,7 @@ class SendFundsViewController(
             text = texts.get(STRING_ERROR_TOKEN_AMOUNT)
             isHidden = true
             textAlignment = NSTextAlignment.Center
-            textColor = uiColorErgo
+            textColor = uiColorErgoText
         }
 
         sendButton = PrimaryButton(
@@ -385,6 +404,7 @@ class SendFundsViewController(
                 readOnlyHint,
                 introLabel,
                 inputReceiver,
+                receiverNameInfo,
                 inputMessage,
                 inputAmount,
                 otherCurrencyContainer,
@@ -539,6 +559,18 @@ class SendFundsViewController(
             runOnMainThread {
                 addressNameLabel.text = derivedAddress?.getAddressLabel(IosStringProvider(texts))
                     ?: texts.format(STRING_LABEL_ALL_ADDRESSES, wallet?.getNumOfAddresses())
+            }
+        }
+
+        override fun notifyReceiverNameChanged() {
+            runOnMainThread {
+                val info = getReceiverNameText(IosStringProvider(texts))
+                receiverNameInfo.isHidden = info == null
+                info?.let { (text, isError) ->
+                    receiverNameInfo.text = text
+                    receiverNameInfo.textColor =
+                        if (isError) UIColor.systemRed() else UIColor.secondaryLabel()
+                }
             }
         }
 

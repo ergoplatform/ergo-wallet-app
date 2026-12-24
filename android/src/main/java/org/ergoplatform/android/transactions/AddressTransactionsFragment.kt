@@ -17,6 +17,7 @@ import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
+import org.ergoplatform.utils.getDayHeadline
 import org.ergoplatform.ApiServiceManager
 import org.ergoplatform.android.AppDatabase
 import org.ergoplatform.android.Preferences
@@ -255,14 +256,22 @@ class AddressTransactionsFragment : Fragment(), AddressChooserCallback {
             val item = getItem(position)
             // Note that item may be null. ViewHolder must support binding a
             // null item as a placeholder.
-            holder.bind(item, position == itemCount - 1 && adapterFinishedLoading)
+            val previousTimestamp =
+                if (position > 0) peek(position - 1)?.addressTransaction?.timestamp else null
+            holder.bind(
+                item,
+                position == itemCount - 1 && adapterFinishedLoading,
+                item?.let { getDayHeadline(it.addressTransaction.timestamp, previousTimestamp) }
+            )
         }
     }
 
     inner class TransactionViewHolder(private val binding: FragmentAddressTransactionsItemBinding) :
         RecyclerView.ViewHolder(binding.root) {
 
-        fun bind(item: AddressTransactionWithTokens?, isLast: Boolean) {
+        fun bind(item: AddressTransactionWithTokens?, isLast: Boolean, dayHeadline: String?) {
+            binding.labelDay.text = dayHeadline
+            binding.labelDay.visibility = if (dayHeadline == null) View.GONE else View.VISIBLE
             item?.let {
                 binding.entryAddress.bindData(
                     LayoutInflater.from(binding.root.context),

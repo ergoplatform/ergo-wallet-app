@@ -28,6 +28,7 @@ class SendTokenEntryView(
 
     private val inputTokenVal: UITextField
     private val labelTokenName = Body1Label()
+    private val avatarLabel = TokenAvatarLabel(24.0)
     private val isSingular: Boolean
     private val amountDelegate = object : OnlyNumericInputTextFieldDelegate() {
         override fun shouldReturn(textField: UITextField?): Boolean {
@@ -43,9 +44,9 @@ class SendTokenEntryView(
     }
 
     init {
-        layer.cornerRadius = 6.0
+        layer.cornerRadius = OUTLINE_CORNER_RADIUS
         layer.borderWidth = 1.0
-        layer.borderColor = UIColor.systemGray().cgColor
+        layer.borderColor = uiColorOutline.cgColor
 
         val amountChosen = ergoToken.value
         isSingular = token.isSingularToken() && amountChosen == 1L && tokenPrice == null
@@ -67,8 +68,10 @@ class SendTokenEntryView(
             }
 
         addSubview(labelTokenName)
+        addSubview(avatarLabel)
         addSubview(removeImageView)
-        labelTokenName.topToSuperview(topInset = DEFAULT_MARGIN).leftToSuperview(inset = DEFAULT_MARGIN)
+        avatarLabel.leftToSuperview(inset = DEFAULT_MARGIN).centerVerticallyTo(labelTokenName)
+        labelTokenName.topToSuperview(topInset = DEFAULT_MARGIN).leftToRightOf(avatarLabel, DEFAULT_MARGIN)
 
         if (!isSingular) {
             val maxAmountImageView =
@@ -125,6 +128,7 @@ class SendTokenEntryView(
         amountDelegate.decimals = token.decimals > 0
         balanceAmount.text = token.toTokenAmount().toStringPrettified()
         labelTokenName.text = token.name ?: texts.get(STRING_LABEL_UNNAMED_TOKEN)
+        avatarLabel.bind(token.tokenId, labelTokenName.text)
         inputTokenVal.keyboardType =
             if (token.decimals > 0) UIKeyboardType.NumbersAndPunctuation else UIKeyboardType.NumberPad
         inputTokenVal.text = uiLogic.tokenAmountToText(amountChosen, token.decimals)

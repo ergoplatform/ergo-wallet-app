@@ -1,5 +1,6 @@
 package org.ergoplatform.mosaik
 
+import org.ergoplatform.isErgoMainNet
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -18,6 +19,53 @@ abstract class MosaikAppOverviewUiLogic {
     val lastVisitedFlow = MutableStateFlow<List<MosaikAppEntry>>(emptyList())
     val favoritesFlow = MutableStateFlow<List<MosaikAppEntry>>(emptyList())
     private var downloadedAppSuggestions = emptyList<MosaikAppSuggestion>()
+
+    // Suggestions that ship with the wallet and are shown without loading the list from the web.
+    // Mainnet apps, so they are not suggested on testnet.
+    private val builtInAppSuggestions: List<MosaikAppSuggestion> =
+        if (!isErgoMainNet) emptyList()
+        else listOf(
+            MosaikAppSuggestion(
+                "SigmaSwap",
+                "Swap ERG and tokens on the ErgoDEX liquidity pools",
+                "https://my.ergoport.dev/cgi-bin/sigmaswap/"
+            ),
+            MosaikAppSuggestion(
+                "SigmaLP",
+                "Add and remove liquidity on the ErgoDEX pools",
+                "https://my.ergoport.dev/cgi-bin/sigmaswap/sigmalp/"
+            ),
+            MosaikAppSuggestion(
+                "SigmaMint",
+                "Mint your own token or NFT",
+                "https://my.ergoport.dev/cgi-bin/sigmaswap/sigmamint/"
+            ),
+            MosaikAppSuggestion(
+                "SigmaBridge",
+                "Move ERG and tokens to other chains over the Rosen bridge, or sell ERG through Swapuz",
+                "https://my.ergoport.dev/cgi-bin/sigmaswap/sigmabridge/"
+            ),
+            MosaikAppSuggestion(
+                "SigmaStats",
+                "Network figures, portfolio of any address and price alerts. Read-only",
+                "https://my.ergoport.dev/cgi-bin/sigmaswap/sigmastats/"
+            ),
+            MosaikAppSuggestion(
+                "SigmaLithos",
+                "Lithos mining pool: dashboard, earnings, LIT trading, liquidity and lending",
+                "https://my.ergoport.dev/cgi-bin/sigmaswap/sigmalithos/"
+            ),
+            MosaikAppSuggestion(
+                "SigmaFi",
+                "Peer-to-peer loans: borrow ERG against tokens, lend it, or post an offer to lend",
+                "https://my.ergoport.dev/cgi-bin/sigmaswap/sigmafi/"
+            ),
+            MosaikAppSuggestion(
+                "SigmaContribute",
+                "Write, publish and edit posts on ergoplatform.org with a community contributor token",
+                "https://my.ergoport.dev/cgi-bin/sigmaswap/sigmacontribute/"
+            ),
+        )
     val suggestionFlow = MutableStateFlow<List<MosaikAppSuggestion>>(emptyList())
 
     private var initialized = false
@@ -67,8 +115,13 @@ abstract class MosaikAppOverviewUiLogic {
         val isSameUrl: (x: String, y: String) -> Boolean =
             { x, y -> x.trimEnd('/') == y.trimEnd('/') }
 
+        // built-in suggestions first, then the downloaded ones that are not among them
+        val allSuggestions = builtInAppSuggestions + downloadedAppSuggestions.filter { downloaded ->
+            builtInAppSuggestions.none { isSameUrl(it.appUrl, downloaded.appUrl) }
+        }
+
         suggestionFlow.value =
-            downloadedAppSuggestions.filter { suggestion ->
+            allSuggestions.filter { suggestion ->
                 favoritesFlow.value.none { isSameUrl(it.url, suggestion.appUrl) }
                         && lastVisitedFlow.value.none { isSameUrl(it.url, suggestion.appUrl) }
             }
