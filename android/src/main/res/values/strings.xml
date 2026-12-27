@@ -305,6 +305,8 @@
     <string name="label_ergo_pay_choose_address">Please choose an address to process the Ergo Pay Request.</string>
     <string name="label_ergo_pay_choose_wallet">Please choose a wallet to process the Ergo Pay Request.</string>
     <string name="title_choose_wallet">Choose a wallet</string>
+    <string name="mosaik_connect_wallet">Connect</string>
+    <string name="mosaik_disconnect_wallet">Disconnect wallet</string>
     <string name="error_prover_cant_sign">The transaction or message could not be signed with this wallet\'s keys.</string>
     <string name="warning_old_creation_height">The transaction contains output boxes with a self-reported age of more than a year.</string>
     <string name="warning_burning_tokens">The transaction burns tokens.</string>
