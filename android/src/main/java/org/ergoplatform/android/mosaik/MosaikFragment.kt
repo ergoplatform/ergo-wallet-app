@@ -1,28 +1,39 @@
 package org.ergoplatform.android.mosaik
 
 import android.content.Intent
+import android.graphics.Color
 import android.os.Bundle
 import android.view.*
+import android.widget.TextView
 import androidx.activity.OnBackPressedCallback
+import androidx.appcompat.widget.Toolbar
 import androidx.compose.material.DropdownMenu
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.DropdownMenuItem
 import androidx.compose.material.MaterialTheme
 import androidx.compose.material.Surface
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.collectAsState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.PermContactCalendar
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
+import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.fragment.findNavController
 import androidx.navigation.fragment.navArgs
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.zxing.integration.android.IntentIntegrator
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.ergoplatform.ApiServiceManager
@@ -41,11 +52,14 @@ import org.ergoplatform.android.wallet.WalletChooserCallback
 import org.ergoplatform.android.wallet.addresses.AddressChooserCallback
 import org.ergoplatform.android.wallet.addresses.ChooseAddressListDialogFragment
 import org.ergoplatform.compose.tokens.getAppMosaikTokenLabelBuilder
+import org.ergoplatform.mosaik.LocalMosaikToolbarAddressId
 import org.ergoplatform.mosaik.MosaikComposeConfig
 import org.ergoplatform.mosaik.MosaikStyleConfig
 import org.ergoplatform.mosaik.MosaikViewTree
+import org.ergoplatform.mosaik.TreeElement
 import org.ergoplatform.mosaik.model.MosaikContext
 import org.ergoplatform.mosaik.model.ui.input.ErgAddressInputField
+import org.ergoplatform.mosaik.model.ui.input.ErgoAddressChooseButton
 import org.ergoplatform.persistance.IAddressWithLabel
 import org.ergoplatform.persistance.WalletConfig
 
@@ -56,6 +70,7 @@ class MosaikFragment : Fragment(), WalletChooserCallback, AddressChooserCallback
 
     private val viewModel: MosaikViewModel by viewModels()
     private val args by navArgs<MosaikFragmentArgs>()
+    private var toolbarWalletName: Pair<String, String>? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -124,7 +139,7 @@ class MosaikFragment : Fragment(), WalletChooserCallback, AddressChooserCallback
             }
         }
         viewModel.manifestLiveData.observe(viewLifecycleOwner) { manifest ->
-            binding.fragmentTitle.text = manifest?.appName
+            updateTitle(manifest?.appName)
             requireActivity().invalidateOptionsMenu()
             hideForcedSoftKeyboard(requireContext(), binding.composeView)
 
@@ -192,6 +207,34 @@ class MosaikFragment : Fragment(), WalletChooserCallback, AddressChooserCallback
             }
         }
 
+        val viewTree = viewModel.mosaikRuntime.viewTree
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                viewTree.contentState.combine(viewTree.valueState) { (_, root), _ ->
+                    toolbarWallet(root)?.let { node ->
+                        Triple(node.id, (node.element as ErgoAddressChooseButton).isEnabled, selectedAddress(node))
+                    }
+                }.distinctUntilChanged().collectLatest { selection ->
+                    toolbarWalletName = null
+                    updateTitle(viewModel.manifestLiveData.value?.appName)
+                    activity?.invalidateOptionsMenu()
+                    val address = selection?.third
+                    if (address != null) {
+                        val provider = AppDatabase.getInstance(requireContext()).walletDbProvider
+                        val name = withContext(Dispatchers.IO) {
+                            val walletAddress = provider.loadWalletAddress(address)
+                            provider.loadWalletByFirstAddress(walletAddress?.walletFirstAddress ?: address)
+                                ?.displayName?.trim()?.takeIf { it.isNotEmpty() }
+                        }
+                        if (name != null) {
+                            toolbarWalletName = address to name
+                            activity?.invalidateOptionsMenu()
+                        }
+                    }
+                }
+            }
+        }
+
         // set up Compose view
         MosaikComposeConfig.apply {
             val dpToPx = binding.root.resources.displayMetrics.density
@@ -256,7 +299,10 @@ class MosaikFragment : Fragment(), WalletChooserCallback, AddressChooserCallback
         binding.composeView.setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
         binding.composeView.setContent {
             AppComposeTheme {
-                MosaikViewTree(viewModel.mosaikRuntime.viewTree)
+                val root = viewTree.contentState.collectAsState().value.second
+                CompositionLocalProvider(LocalMosaikToolbarAddressId provides toolbarWallet(root)?.id) {
+                    MosaikViewTree(viewTree)
+                }
             }
         }
 
@@ -280,10 +326,33 @@ class MosaikFragment : Fragment(), WalletChooserCallback, AddressChooserCallback
     override fun onCreateOptionsMenu(menu: Menu, inflater: MenuInflater) {
         super.onCreateOptionsMenu(menu, inflater)
         inflater.inflate(R.menu.fragment_mosaik_app, menu)
+        val connect = menu.findItem(R.id.menu_mosaik_connect)
+        connect.actionView?.setOnClickListener { onOptionsItemSelected(connect) }
     }
 
     override fun onPrepareOptionsMenu(menu: Menu) {
         super.onPrepareOptionsMenu(menu)
+        val chooser = toolbarWallet(viewModel.mosaikRuntime.viewTree.content)
+        val button = chooser?.element as? ErgoAddressChooseButton
+        val address = selectedAddress(chooser)
+        val walletName = toolbarWalletName?.takeIf { it.first == address }?.second
+        val connectTitle = walletName ?: address?.let { it.take(4) + "…" + it.takeLast(4) }
+            ?: getString(R.string.mosaik_connect_wallet)
+        menu.findItem(R.id.menu_mosaik_connect).apply {
+            isVisible = button != null
+            isEnabled = button?.isEnabled == true
+            title = connectTitle
+            (actionView as? TextView)?.apply {
+                text = connectTitle
+                isEnabled = button?.isEnabled == true
+                contentDescription = connectTitle
+                tooltipText = connectTitle
+            }
+        }
+        menu.findItem(R.id.menu_mosaik_disconnect).apply {
+            isVisible = address != null && button?.isMandatory == false
+            isEnabled = button?.isEnabled == true
+        }
         menu.findItem(R.id.menu_switch_favorite).apply {
             setIcon(
                 if (viewModel.mosaikRuntime.isFavoriteApp) R.drawable.ic_favorite_24
@@ -296,11 +365,44 @@ class MosaikFragment : Fragment(), WalletChooserCallback, AddressChooserCallback
 
     override fun onResume() {
         super.onResume()
+        updateTitle(viewModel.manifestLiveData.value?.appName)
         viewModel.mosaikRuntime.checkViewTreeValidity()
     }
 
+    override fun onPause() {
+        activity?.findViewById<Toolbar>(R.id.toolbar)?.setTitleTextColor(Color.TRANSPARENT)
+        super.onPause()
+    }
+
+    private fun updateTitle(appName: String?) {
+        val title = appName ?: args.title ?: args.url
+        val usesToolbar = toolbarWallet(viewModel.mosaikRuntime.viewTree.content) != null
+        binding.fragmentTitle.text = title
+        binding.fragmentTitle.visibility = if (usesToolbar) View.GONE else View.VISIBLE
+        if (isResumed) {
+            activity?.findViewById<Toolbar>(R.id.toolbar)?.apply {
+                if (usesToolbar) this.title = title
+                setTitleTextColor(
+                    if (usesToolbar) ContextCompat.getColor(requireContext(), R.color.text_color)
+                    else Color.TRANSPARENT
+                )
+            }
+        }
+    }
+
     override fun onOptionsItemSelected(item: MenuItem): Boolean {
-        if (item.itemId == R.id.menu_switch_favorite) {
+        if (item.itemId == R.id.menu_mosaik_connect || item.itemId == R.id.menu_mosaik_disconnect) {
+            val runtime = viewModel.mosaikRuntime
+            val chooser = toolbarWallet(runtime.viewTree.content)
+            val button = chooser?.element as? ErgoAddressChooseButton
+            if (chooser != null && button?.isEnabled == true && !runtime.viewTree.uiLocked) {
+                if (item.itemId == R.id.menu_mosaik_connect) chooser.clicked()
+                else if (!button.isMandatory && selectedAddress(chooser) != null) {
+                    chooser.id?.let { runtime.setValue(it, null) }
+                }
+            }
+            return true
+        } else if (item.itemId == R.id.menu_switch_favorite) {
             viewModel.mosaikRuntime.switchFavorite()
             return true
         } else if (item.itemId == R.id.menu_delete_data) {
@@ -310,6 +412,20 @@ class MosaikFragment : Fragment(), WalletChooserCallback, AddressChooserCallback
 
         return super.onOptionsItemSelected(item)
     }
+
+    private fun toolbarWallet(root: TreeElement?): TreeElement? {
+        var result: TreeElement? = null
+        root?.visitAllElements { node ->
+            val chooser = node.element as? ErgoAddressChooseButton
+            if (result == null && node.id != null &&
+                chooser?.isShowInToolbar == true && chooser.isVisible
+            ) result = node
+        }
+        return result
+    }
+
+    private fun selectedAddress(node: TreeElement?): String? =
+        (node?.currentValue as? String)?.takeIf { it.isNotBlank() }
 
     override fun onWalletChosen(walletConfig: WalletConfig) {
         // ok, let's see if we have multiple addresses

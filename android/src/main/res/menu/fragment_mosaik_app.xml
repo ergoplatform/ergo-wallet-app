@@ -2,6 +2,19 @@
 <menu xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto">
     <item
+        android:id="@+id/menu_mosaik_connect"
+        android:title="@string/mosaik_connect_wallet"
+        android:visible="false"
+        app:actionLayout="@layout/mosaik_toolbar_wallet_button"
+        app:showAsAction="always" />
+    <item
+        android:id="@+id/menu_mosaik_disconnect"
+        android:icon="@drawable/ic_close_24"
+        android:title="@string/mosaik_disconnect_wallet"
+        android:visible="false"
+        app:iconTint="@color/text_color"
+        app:showAsAction="always" />
+    <item
         android:id="@+id/menu_switch_favorite"
         android:icon="@drawable/ic_favorite_no_24"
         android:title="@string/menu_favorite"
